@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.angular/
+.wrangler/
+coverage/
+
+# Secretos locales
+.dev.vars*
+.env*
+!.env.example
+
+# Datos reales de clientes
+private/
+*.csv
+*.xlsx
+
+.DS_Store

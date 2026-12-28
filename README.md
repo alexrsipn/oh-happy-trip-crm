@@ -1,0 +1,36 @@
+# Oh Happy Trip
+
+App de gestión de leads para la agencia de viajes de Andy. Este paquete es el punto de partida de la fase 1; todavía no contiene código de la aplicación.
+
+## Empezar
+
+1. Descomprime la carpeta, entra en ella y crea el repositorio:
+
+   ```bash
+   cd oh-happy-trip
+   git init -b main
+   git add .
+   git commit -m "Project brief and phase 1 schema"
+   ```
+
+2. Conéctalo a tu repositorio privado de GitHub y sube `main`.
+3. Abre Claude Code en la carpeta con `claude`. Después, `/model opus` y `/effort high`.
+4. Entra en modo plan (Shift+Tab hasta que lo indique) y pega:
+
+   > Lee CLAUDE.md, docs/fase-1.md y docs/modelo-de-datos.md. Haz solo la tarea 1. Consulta la documentación vigente de cada herramienta, preséntame el plan con las versiones que propones y espera mi aprobación antes de escribir código.
+
+5. Para cada tarea siguiente, empieza una sesión limpia con `/clear` y pega:
+
+   > Continúa con la tarea N de docs/fase-1.md. Revisa docs/decisiones.md, presenta el plan y espera mi aprobación.
+
+## Contenido
+
+| Archivo | Para qué sirve |
+| --- | --- |
+| `CLAUDE.md` | Reglas que Claude Code lee en cada sesión |
+| `docs/fase-1.md` | Pasos manuales y diez tareas con criterio de aceptación |
+| `docs/modelo-de-datos.md` | Tablas, uso de JSON e importación de la hoja |
+| `docs/decisiones.md` | Lo ya decidido y por qué |
+| `docs/borrador-fases-3-y-4.sql` | Guía futura, no se aplica todavía |
+| `migrations/0001_fase1.sql` | Esquema de la fase 1 con estados y destinos |
+| `fixtures/tally-ejemplo.json` | Envío inventado para las primeras pruebas |

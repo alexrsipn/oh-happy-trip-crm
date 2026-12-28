@@ -1,0 +1,41 @@
+{
+  "eventId": "evento-de-ejemplo",
+  "eventType": "FORM_RESPONSE",
+  "createdAt": "2026-12-28T20:00:00.000Z",
+  "data": {
+    "responseId": "resp-ejemplo",
+    "submissionId": "resp-ejemplo",
+    "respondentId": "persona-ejemplo",
+    "formId": "form-ejemplo",
+    "formName": "Ejemplo inventado, sustituir por un envío real de la copia",
+    "createdAt": "2026-12-28T20:00:00.000Z",
+    "fields": [
+      {
+        "key": "question_destino",
+        "label": "¿Qué destino te interesa cotizar?",
+        "type": "MULTIPLE_CHOICE",
+        "value": ["op-dw"],
+        "options": [
+          { "id": "op-dl", "text": "Disneyland, CA" },
+          { "id": "op-dw", "text": "Disney World, FL" }
+        ]
+      },
+      { "key": "question_nombre", "label": "Nombre completo", "type": "INPUT_TEXT", "value": "Persona de Prueba" },
+      { "key": "question_telefono", "label": "Teléfono de contacto con WhatsApp", "type": "INPUT_PHONE_NUMBER", "value": "+525500000000" },
+      { "key": "question_inicio", "label": "Fecha de inicio del viaje", "type": "INPUT_DATE", "value": "2027-07-19" },
+      { "key": "question_personas", "label": "¿Cuántas personas viajan?", "type": "INPUT_TEXT", "value": "5" },
+      {
+        "key": "question_parques",
+        "label": "¿Cuáles parques te gustaría conocer?",
+        "type": "CHECKBOXES",
+        "value": ["op-mk"],
+        "options": [
+          { "id": "op-mk", "text": "Magic Kingdom" },
+          { "id": "op-ep", "text": "Epcot" }
+        ]
+      },
+      { "key": "question_parques_op-mk", "label": "¿Cuáles parques te gustaría conocer? (Magic Kingdom)", "type": "CHECKBOXES", "value": true },
+      { "key": "question_parques_op-ep", "label": "¿Cuáles parques te gustaría conocer? (Epcot)", "type": "CHECKBOXES", "value": false }
+    ]
+  }
+}

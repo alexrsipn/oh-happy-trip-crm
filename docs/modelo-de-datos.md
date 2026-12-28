@@ -1,0 +1,52 @@
+# Modelo de datos
+
+Base relacional (D1, SQLite) con documentos JSON solo donde la forma cambia.
+
+## Por qué no una base de documentos
+
+| Dato | Forma | Cómo se guarda |
+| --- | --- | --- |
+| Respuestas del formulario | Cambia cada vez que se edita Tally | JSON en `leads.answers` |
+| Envío original | Lo define Tally | JSON en `submissions.payload` |
+| Estado, teléfono, destino, fechas | Fija; se filtra y ordena | Columnas |
+| Reservaciones, comisiones, tareas | Fija; se cruza y se suma | Tablas relacionadas |
+
+Con documentos, el teléfono o el estado de un cliente se copiaría en varios lugares y los reportes habría que armarlos en código. Con tablas, "comisiones por vencer con el nombre del cliente" es una consulta. El volumen, menos de 1,000 leads al mes, tampoco exige otra cosa.
+
+## Tablas de la fase 1
+
+- `submissions`: el envío tal como llegó. Su llave es el Submission ID, así que un reintento de Tally no crea duplicados.
+- `form_questions`: cada pregunta vista y, si aplica, el campo que alimenta. Varias preguntas pueden apuntar al mismo campo.
+- `leads`: el cliente. Combina columnas para operar y `answers` para mostrar todo lo contestado.
+- `lead_events`: historial de cambios.
+- `lead_statuses` y `destinations`: catálogos con sus valores iniciales.
+- `system_alerts`: problemas que Alex debe revisar, sin repetir uno que siga abierto.
+- `users`, `passkeys`, `auth_challenges`, `access_codes`, `sessions`: acceso.
+
+## Formato de `leads.answers`
+
+```json
+[
+  { "key": "question_abc", "label": "¿Cuántas personas viajan?", "type": "INPUT_TEXT", "value": "5" },
+  { "key": "question_def", "label": "¿Cuáles parques te gustaría conocer?", "type": "CHECKBOXES", "value": ["Epcot", "Magic Kingdom"] }
+]
+```
+
+Se guarda el texto de la pregunta y de la opción, no sus ids. Así un lead viejo se lee igual aunque el formulario cambie. En los leads importados, `key` es `null` y `label` es el encabezado de la hoja.
+
+## De la hoja actual a los estados nuevos
+
+| Hoja | App |
+| --- | --- |
+| Nuevo | `nuevo` |
+| Contactado | `contactado` |
+| Cotización enviada | `cotizacion_enviada` |
+| En seguimiento | `cotizacion_enviada` |
+| Confirmado | `reservado` |
+| Perdido | `perdido` |
+
+El azul de Andy (`por_cotizar`) es un color de celda y no viaja en el CSV. Ella lo asigna después de importar.
+
+## Lo que viene
+
+`borrador-fases-3-y-4.sql` muestra cómo se conectarán reservaciones, comisiones y tareas. Es una guía, no una migración.
