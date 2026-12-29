@@ -80,3 +80,9 @@
 | 2026-12-29 | `wrangler d1 execute --file` en local aplica todo o nada: un archivo que falla a la mitad no deja filas | Comprobado con una tabla desechable; en remoto no se probó, y por eso cada sentencia es repetible |
 | 2026-12-29 | Los datos reales de la hoja se cargan solo en la base local por ahora; producción, después de la tarea 10 y con aprobación | Staging lleva datos inventados; la revisión de seguridad va antes de cargar datos reales |
 | 2026-12-29 | `.gitignore` sigue excluyendo todo `*.csv`, con excepción explícita de `fixtures/sheet-tally-ejemplo.csv` y `fixtures/sheet-seguimiento-ejemplo.csv` | Un CSV real nunca entra por descuido; los de ejemplo, con datos inventados, los necesitan las pruebas en CI |
+| 2026-12-29 | `docs/diseno.md` es la referencia de diseño; si `docs/prototipo.html` no coincide, manda `diseno.md` | Andy aprobó la dirección; así el código, el prototipo y las tareas no se contradicen |
+| 2026-12-29 | En la fase 1 la barra inferior lleva solo Hoy y Clientes; Ganancias entra en la fase 3 y Viajes en la 4 | `diseno.md` pide no mostrar botones que todavía no funcionan |
+| 2026-12-29 | El buscador de Clientes (nombre, destino o teléfono) entra en la tarea 8 y busca en el servidor | Con 1,000 leads no basta el filtro por estado |
+| 2026-12-29 | Botón de cuenta con las iniciales en el encabezado de Hoy: Cerrar sesión y, para admin, Campos | Cerrar sesión ya existe y la tarea 9 necesita una entrada; la barra no tiene lugar para ellos |
+| 2026-12-29 | En la fase 1 las notas del detalle son de solo lectura | Editar leads no entra en la fase 1; el prototipo sí permite editarlas |
+| 2026-12-29 | La tarea 9 empieza solo cuando la auditoría de diseño con impeccable de la tarea 8 no deja hallazgos graves abiertos | Corregir la base visual antes de que la usen más pantallas |

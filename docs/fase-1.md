@@ -82,12 +82,19 @@
 
 ### 8. Lista y detalle
 
-- [ ] Lista pensada para el iPhone: nombre, destino, fechas, personas, estado con color y antigüedad. Paginada, con filtro por estado.
-- [ ] Detalle con datos clave, "Otras respuestas" e historial.
+Sigue `docs/diseno.md`: Base visual, Hoy, Clientes, Detalle, Navegación y Carga. Lo que esa guía asigna a otra fase no se construye ni se muestra: ni la barra de acciones, ni "+", ni Viajes, ni Ganancias, ni tareas.
+
+- [ ] Base visual: fuentes servidas por la app, colores por estado, texto de al menos 13 px, campos de 16 px, controles de 44 px y `prefers-reduced-motion`.
+- [ ] Hoy: ilustración que se encoge al desplazar y avión que entra una sola vez. Categorías Por contactar, Por cotizar, Cotización enviada y En espera, con conteo; cada una abre Clientes con ese filtro. Botón de cuenta con Cerrar sesión.
+- [ ] Barra inferior solo con Hoy y Clientes: íconos, `aria-label` y punto en la activa.
+- [ ] Clientes, pensada para el iPhone: buscador por nombre, destino o teléfono, filtros por estado y renglones con iniciales, nombre, destino, fechas, personas, estado (color y nombre) y antigüedad. Paginada desde el servidor.
+- [ ] Detalle: entra por la derecha y, al volver, la lista sigue donde estaba. El nombre queda en la barra superior al desplazar. Pestañas Viaje (datos clave y notas, solo lectura), Respuestas (todo `answers`) e Historial. Sin barra de acciones.
+- [ ] Carga con `docs/trazo-carga.svg`, solo si la espera pasa de 300 ms. El detalle usa lo que ya trae la lista y completa el resto sin pantalla de carga.
 - [ ] Refrescar al volver a la app y con un gesto o botón.
 - [ ] Contraste suficiente; el estado se lee también sin color.
+- [ ] Auditoría de diseño con `/impeccable audit` de Hoy, Clientes, detalle y carga, en el ancho del iPhone y con `docs/diseno.md` como brief. Corrige cada hallazgo o anota en `docs/decisiones.md` por qué se queda. **Sin esta casilla no empieza la tarea 9.**
 
-**Aceptación:** en staging con 1,000 leads inventados, la lista y el detalle responden en menos de 1 segundo con red 4G.
+**Aceptación:** en staging, con 1,000 leads inventados, la lista y el detalle responden en menos de 1 segundo con red 4G, y la auditoría no deja hallazgos graves abiertos.
 
 ### 9. Pantalla "Campos" (solo admin)
 

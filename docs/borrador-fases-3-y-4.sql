@@ -26,6 +26,10 @@ CREATE TABLE reservations (
   booked_on            TEXT NOT NULL,
   travel_start         TEXT NOT NULL,
   travel_end           TEXT NOT NULL,
+  -- Se completan después de reservar.
+  hotel                TEXT,
+  confirmation_number  TEXT,
+  payment_due_on       TEXT,
   payment_status       TEXT NOT NULL DEFAULT 'pendiente'
                        CHECK (payment_status IN ('pendiente', 'liquidado', 'cancelado')),
   settled_on           TEXT,
@@ -52,6 +56,10 @@ CREATE TABLE tasks (
   reservation_id TEXT REFERENCES reservations(id),
   kind           TEXT NOT NULL,
   title          TEXT NOT NULL,
+  source         TEXT NOT NULL DEFAULT 'manual' CHECK (source IN ('auto', 'manual')),
+  -- target_on: día en que abre la compra o vence la entrega. NULL en tareas manuales.
+  target_on      TEXT,
+  -- due_on: día del aviso. En las automáticas, un día antes de target_on.
   due_on         TEXT NOT NULL,
   completed_at   TEXT
 );
