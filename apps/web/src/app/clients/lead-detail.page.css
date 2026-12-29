@@ -1,0 +1,169 @@
+/* Encima de la lista y de la barra inferior: la navegación desaparece en el detalle. */
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  transform: translateX(100%);
+  transition: transform var(--entrada);
+}
+
+:host(.dentro) {
+  transform: none;
+  box-shadow: -8px 0 24px rgb(11 41 59 / 25%);
+}
+
+.barra {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: calc(0.5rem + env(safe-area-inset-top)) 0.875rem 0.375rem;
+  background: var(--st-fondo);
+}
+
+.nombre-barra {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.18s,
+    transform 0.18s;
+}
+
+.nombre-barra.visible {
+  opacity: 1;
+  transform: none;
+}
+
+.vista {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(1.75rem + env(safe-area-inset-bottom));
+}
+
+.cabeza {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  padding: 0.25rem 1rem 1.25rem;
+  background: var(--st-fondo);
+}
+
+.avatar.grande {
+  width: 3.375rem;
+  height: 3.375rem;
+  font-size: 1.1875rem;
+}
+
+.cabeza h1 {
+  margin: 0;
+  font-size: 1.5625rem;
+  overflow-wrap: anywhere;
+}
+
+.cabeza p {
+  margin: 0.125rem 0 0;
+  font-size: 0.97rem;
+}
+
+.pestanas {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #fff;
+  border-bottom: 4px solid #e0ebf2;
+}
+
+.pestanas button {
+  min-height: 3.25rem;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  color: var(--tinta-suave);
+  cursor: pointer;
+}
+
+.pestanas button[aria-selected='true'] {
+  color: var(--azul-profundo);
+  font-weight: 700;
+}
+
+.subrayado {
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 33.333%;
+  height: 4px;
+  background: var(--azul);
+  transition: transform 0.28s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+.panel {
+  padding: 0.5rem 1rem 1rem;
+}
+
+.panel:focus-visible {
+  outline-offset: -3px;
+}
+
+dl {
+  margin: 0;
+}
+
+dl div {
+  padding: 0.625rem 0;
+  border-bottom: 1px solid var(--linea);
+}
+
+dt {
+  font-size: 0.875rem;
+  color: var(--tinta-suave);
+}
+
+dd {
+  margin: 0.0625rem 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.quien {
+  font-weight: 400;
+  color: var(--tinta-suave);
+}
+
+h2 {
+  font-size: 1.1875rem;
+  margin: 1.5rem 0 0.5rem;
+}
+
+.notas {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tenue,
+.falta {
+  margin: 0.75rem 0 0;
+  color: var(--tinta-suave);
+}
+
+.aviso p {
+  margin: 0 0 0.75rem;
+}
+
+.vacio,
+.vista > .aviso {
+  margin: 1rem;
+}

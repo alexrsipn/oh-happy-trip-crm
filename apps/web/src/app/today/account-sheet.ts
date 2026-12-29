@@ -1,0 +1,149 @@
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { Router } from '@angular/router';
+import { AuthService } from '../auth/auth.service';
+import { initials } from '../leads/format';
+import { LeadsApi } from '../leads/leads.api';
+
+/**
+ * Botón de cuenta de Hoy (docs/diseno.md): las iniciales de quien entró. Abre una hoja con
+ * Cerrar sesión; en la tarea 9 tendrá también Campos, solo para admin.
+ */
+@Component({
+  selector: 'oht-account-sheet',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <button
+      type="button"
+      class="cuenta"
+      [attr.aria-label]="'Tu cuenta: ' + (auth.user()?.name ?? '')"
+      aria-haspopup="dialog"
+      (click)="open()"
+    >
+      {{ letters() }}
+    </button>
+    <dialog #dialog aria-labelledby="cuenta-titulo" (close)="error.set(false)">
+      <div class="hoja">
+        <h2 id="cuenta-titulo">{{ auth.user()?.name }}</h2>
+        <p class="rol">Entraste como {{ roleLabel() }}.</p>
+        <button type="button" class="boton" [disabled]="busy()" (click)="logout()">
+          {{ busy() ? 'Cerrando sesión…' : 'Cerrar sesión' }}
+        </button>
+        @if (error()) {
+          <p class="aviso" role="alert">
+            No se pudo cerrar la sesión. Revisa tu conexión y vuelve a intentar.
+          </p>
+        }
+        <button #stay type="button" class="boton secundario" (click)="close()">Volver</button>
+      </div>
+    </dialog>
+  `,
+  styles: `
+    .cuenta {
+      width: 2.75rem;
+      height: 2.75rem;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      background: var(--azul-profundo);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.9375rem;
+      cursor: pointer;
+    }
+    dialog {
+      width: 100%;
+      max-width: 28rem;
+      margin: auto auto 0;
+      padding: 0;
+      border: 0;
+      border-radius: 1.25rem 1.25rem 0 0;
+      color: var(--tinta);
+    }
+    dialog[open] {
+      animation: subir 0.22s ease-out;
+    }
+    dialog::backdrop {
+      background: rgb(11 41 59 / 60%);
+    }
+    .hoja {
+      display: grid;
+      gap: 0.75rem;
+      padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+    }
+    h2 {
+      margin: 0;
+    }
+    .rol {
+      margin: 0 0 0.25rem;
+      color: var(--tinta-suave);
+    }
+    .aviso {
+      margin: 0;
+    }
+    @keyframes subir {
+      from {
+        transform: translateY(4rem);
+        opacity: 0.2;
+      }
+    }
+  `,
+})
+export class AccountSheet {
+  protected readonly auth = inject(AuthService);
+  private readonly leads = inject(LeadsApi);
+  private readonly router = inject(Router);
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly stay = viewChild.required<ElementRef<HTMLButtonElement>>('stay');
+
+  protected readonly letters = computed(() => initials(this.auth.user()?.name ?? null));
+  protected readonly roleLabel = computed(() =>
+    this.auth.user()?.role === 'owner' ? 'dueña' : 'administrador',
+  );
+  protected readonly busy = signal(false);
+  protected readonly error = signal(false);
+
+  protected open(): void {
+    this.dialog().nativeElement.showModal();
+    // Foco en «Volver», no en «Cerrar sesión»: un Enter de más no debe sacar a nadie.
+    this.stay().nativeElement.focus();
+  }
+
+  protected close(): void {
+    this.dialog().nativeElement.close();
+  }
+
+  constructor() {
+    // Tocar fuera de la hoja la cierra. Con teclado, Escape lo hace el propio <dialog>.
+    afterNextRender(() => {
+      const dialog = this.dialog().nativeElement;
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) this.close();
+      });
+    });
+  }
+
+  protected async logout(): Promise<void> {
+    this.busy.set(true);
+    this.error.set(false);
+    try {
+      await this.auth.logout();
+    } catch {
+      // La sesión sigue abierta en el servidor: quedarse aquí y decirlo.
+      this.error.set(true);
+      return;
+    } finally {
+      this.busy.set(false);
+    }
+    this.leads.clear();
+    this.close();
+    await this.router.navigateByUrl('/entrar');
+  }
+}

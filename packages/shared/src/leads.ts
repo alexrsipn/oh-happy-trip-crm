@@ -1,0 +1,96 @@
+// Contrato de /api/leads/* entre la API y la web.
+
+/** Igual que `lead_statuses` en migrations/0001_fase1.sql, en el mismo orden. */
+export const LEAD_STATUSES = [
+  { id: 'nuevo', name: 'Nuevo' },
+  { id: 'contactado', name: 'Contactado' },
+  { id: 'por_cotizar', name: 'Por cotizar' },
+  { id: 'cotizacion_enviada', name: 'Cotización enviada' },
+  { id: 'reservado', name: 'Reservado' },
+  { id: 'en_espera', name: 'En espera de apertura' },
+  { id: 'perdido', name: 'Perdido' },
+] as const;
+
+export type LeadStatusId = (typeof LEAD_STATUSES)[number]['id'];
+
+export function isLeadStatus(value: unknown): value is LeadStatusId {
+  return LEAD_STATUSES.some((s) => s.id === value);
+}
+
+export function leadStatusName(id: LeadStatusId): string {
+  return LEAD_STATUSES.find((s) => s.id === id)?.name ?? id;
+}
+
+/** Un renglón de la lista. El detalle lo usa para mostrarse sin esperar. */
+export interface LeadListItem {
+  id: string;
+  name: string | null;
+  destination: string | null;
+  /** YYYY-MM-DD. */
+  startDate: string | null;
+  /** YYYY-MM-DD. */
+  endDate: string | null;
+  partySize: number | null;
+  status: LeadStatusId;
+  /** Instante ISO 8601 UTC en que la persona envió el formulario. */
+  createdAt: string;
+}
+
+/** `GET /api/leads`. */
+export interface LeadListResponse {
+  items: LeadListItem[];
+  /** Para pedir la página siguiente; null si no hay más. */
+  nextCursor: string | null;
+}
+
+/** `GET /api/leads/summary`. */
+export interface LeadSummary {
+  total: number;
+  counts: Record<LeadStatusId, number>;
+}
+
+export interface LeadAnswerView {
+  label: string;
+  value: string | number | boolean | string[] | null;
+}
+
+export interface LeadEventView {
+  id: string;
+  type: string;
+  fromStatus: LeadStatusId | null;
+  toStatus: LeadStatusId | null;
+  /** Quién lo hizo; null si fue el sistema (formulario, importación). */
+  userName: string | null;
+  createdAt: string;
+}
+
+/** `GET /api/leads/:id`. */
+export interface LeadDetail extends LeadListItem {
+  phone: string | null;
+  email: string | null;
+  budget: string | null;
+  channel: string | null;
+  priority: 'alta' | 'media' | 'baja' | null;
+  notes: string;
+  lostReason: string | null;
+  missingFields: string[];
+  answers: LeadAnswerView[];
+  /** Del más reciente al más antiguo. */
+  events: LeadEventView[];
+}
+
+export type LeadErrorCode = 'invalid_request' | 'not_found';
+
+/** Página de la lista: 50 por omisión y nunca más de 200. */
+export const LEADS_PAGE_SIZE = 50;
+export const LEADS_MAX_PAGE_SIZE = 200;
+/** Más largo que esto no es una búsqueda real. */
+export const LEADS_MAX_QUERY = 100;
+
+/**
+ * Texto para buscar: minúsculas, sin acentos y con espacios simples. La API compara contra
+ * columnas transformadas igual (src/leads/search.ts).
+ */
+export function normalizeSearch(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}

@@ -1,0 +1,110 @@
+:host {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+/* La altura la pone el código según el desplazamiento; --k va de 0 (completa) a 1 (encogida). */
+.hero {
+  --k: 0;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  overflow: hidden;
+  background: var(--azul);
+  color: #fff;
+}
+
+.arte {
+  position: absolute;
+  inset: 0;
+  opacity: calc(1 - var(--k) * 1.15);
+  transform: translateY(calc(var(--k) * -34px)) scale(calc(1 + var(--k) * 0.12));
+}
+
+.saludo {
+  position: absolute;
+  left: 1.125rem;
+  right: 4.5rem;
+  bottom: 1rem;
+  transform-origin: left bottom;
+  /* Al encogerse baja lo que ocupaba la frase y el título se reduce: solo transform. */
+  transform: translateY(calc(var(--k) * 1.6rem)) scale(calc(1 - var(--k) * 0.3));
+}
+
+h1 {
+  margin: 0;
+  font-size: 2.125rem;
+  text-shadow: 0 1px 6px rgb(17 74 110 / 45%);
+}
+
+.saludo p {
+  margin: 0.3rem 0 0;
+  font-size: 1rem;
+  font-weight: 600;
+  opacity: calc(1 - var(--k) * 2);
+}
+
+.cuenta {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+}
+
+.vista {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 1rem 1.5rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mosaico {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.625rem;
+}
+
+.ficha {
+  min-height: 6rem;
+  padding: 0.8rem 0.95rem;
+  border-radius: 1.25rem;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: space-between;
+  gap: 0.5rem;
+  background: var(--st-fondo);
+  color: var(--tinta);
+  text-decoration: none;
+  transition: transform 0.12s;
+}
+
+.ficha:active {
+  transform: scale(0.975);
+}
+
+.ficha oht-icon ::ng-deep svg {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+
+.ficha strong {
+  font: 700 1.875rem/1 var(--titulos);
+  min-height: 1.875rem;
+  text-align: right;
+}
+
+.ficha span {
+  grid-column: 1 / -1;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.aviso p {
+  margin: 0 0 0.75rem;
+}

@@ -8,6 +8,7 @@ import { requireSession } from './auth/session';
 import { createDb } from './db/client';
 import { d1Message, logEvent } from './log';
 import { processPendingSubmissions } from './leads/process';
+import { leadRoutes } from './leads/routes';
 import { tallyWebhook } from './webhooks/tally';
 
 export const app = new Hono<AppEnv>().basePath('/api');
@@ -24,6 +25,8 @@ app.get('/health', (c) => c.json<HealthResponse>({ status: 'ok' }));
 app.route('/webhooks/tally', tallyWebhook);
 
 app.route('/auth', authRoutes);
+
+app.route('/leads', leadRoutes);
 
 // Una ruta /api/* desconocida responde JSON, nunca la página de Angular.
 app.notFound((c) => c.json({ error: 'not_found' }, 404));

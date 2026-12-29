@@ -1,15 +1,49 @@
-/* Base de docs/diseno.md: colores y tipografía. El diseño completo llega con la lista (tarea 8). */
+/* Base visual de docs/diseno.md. Las pantallas llevan sus propios estilos. */
 :root {
   --azul: #1b6594;
   --azul-profundo: #114a6e;
   --cielo: #d8ecf8;
   --amarillo: #ffd43b;
   --tinta: #12303f;
+  --tinta-suave: #4a6472;
+  --linea: #d5e1e8;
   --urgente: #b3261e;
   --urgente-fondo: #ffe1dd;
   --titulos: 'Poppins', system-ui, sans-serif;
   --texto: 'Figtree', system-ui, sans-serif;
+  /* Detalle: entra por la derecha en 340 ms. */
+  --entrada: 340ms cubic-bezier(0.22, 0.8, 0.3, 1);
   color-scheme: light;
+}
+
+/* Estados: fondo del renglón y color del círculo con iniciales. Siempre van con su nombre. */
+.st-nuevo {
+  --st-fondo: #ffe38a;
+  --st-avatar: #805a00;
+}
+.st-contactado {
+  --st-fondo: #dcd3fb;
+  --st-avatar: #5b45b0;
+}
+.st-por_cotizar {
+  --st-fondo: #b5dafa;
+  --st-avatar: #14639f;
+}
+.st-cotizacion_enviada {
+  --st-fondo: #ffcfa8;
+  --st-avatar: #a34a00;
+}
+.st-reservado {
+  --st-fondo: #bde8b8;
+  --st-avatar: #1c7a3c;
+}
+.st-en_espera {
+  --st-fondo: #aee7df;
+  --st-avatar: #0f7268;
+}
+.st-perdido {
+  --st-fondo: #dde1e4;
+  --st-avatar: #56636b;
 }
 
 *,
@@ -27,14 +61,16 @@ body {
 body {
   font-family: var(--texto);
   font-size: 1.0625rem;
-  line-height: 1.5;
+  line-height: 1.45;
   color: var(--tinta);
   background: var(--cielo);
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 h1,
-h2 {
+h2,
+h3 {
   font-family: var(--titulos);
   font-weight: 700;
   line-height: 1.2;
@@ -53,7 +89,94 @@ a {
 button,
 input {
   font: inherit;
+  color: inherit;
 }
+
+::selection {
+  background: #b5dafa;
+  color: var(--tinta);
+}
+
+input {
+  caret-color: var(--azul);
+}
+
+/* Amarillo con borde de tinta: se ve sobre blanco, sobre azul y sobre cualquier estado. */
+:focus-visible {
+  outline: 3px solid var(--amarillo);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--tinta);
+}
+
+.icono {
+  display: inline-flex;
+  flex: none;
+}
+
+.icono svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Botón redondo de 44 px: volver, refrescar, cuenta. */
+.redondo {
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: rgb(255 255 255 / 80%);
+  color: var(--tinta);
+  cursor: pointer;
+}
+
+/* Círculo con iniciales, del color del estado. */
+.avatar {
+  width: 2.625rem;
+  height: 2.625rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--st-avatar, var(--azul));
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+
+.vacio {
+  padding: 1.75rem 0.5rem;
+  text-align: center;
+  color: var(--tinta-suave);
+}
+
+/* Aviso que no es urgente: sin red, por ejemplo. El rojo queda para lo urgente. */
+.aviso {
+  margin: 1rem 0 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: #fff;
+  border: 2px solid var(--tinta);
+  font-weight: 600;
+}
+
+/* ---------- Pantallas de acceso ---------- */
 
 .pagina {
   max-width: 28rem;
@@ -92,13 +215,6 @@ input {
   border: 2px solid var(--azul);
 }
 
-.boton:focus-visible,
-input:focus-visible,
-a:focus-visible {
-  outline: 3px solid var(--amarillo);
-  outline-offset: 2px;
-}
-
 label {
   display: block;
   font-weight: 600;
@@ -133,4 +249,14 @@ input[type='text'] {
 
 .pila > * + * {
   margin-top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

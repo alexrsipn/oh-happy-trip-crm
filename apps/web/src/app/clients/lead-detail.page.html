@@ -1,0 +1,171 @@
+<div class="barra st-{{ lead()?.status ?? 'perdido' }}">
+  <button #backButton type="button" class="redondo" aria-label="Volver a Clientes" (click)="back()">
+    <oht-icon name="back" />
+  </button>
+  <span class="nombre-barra" [class.visible]="scrolled()" aria-hidden="true">{{ name() }}</span>
+</div>
+
+<div class="vista" (scroll)="onScroll($event)">
+  @if (notFound()) {
+    <p class="vacio" role="alert">Este cliente ya no existe.</p>
+  } @else if (lead(); as l) {
+    <header class="cabeza st-{{ l.status }}">
+      <span class="avatar grande">{{ letters() }}</span>
+      <div>
+        <h1 #title>{{ name() }}</h1>
+        <p>
+          <strong>{{ statusName() }}</strong>, {{ l.destination ?? 'destino por definir' }}
+        </p>
+      </div>
+    </header>
+
+    <div class="pestanas" role="tablist" aria-label="Información del cliente">
+      @for (t of tabs; track t.id) {
+        <button
+          type="button"
+          role="tab"
+          [id]="'pestana-' + t.id"
+          [attr.aria-selected]="tab() === t.id"
+          [attr.aria-controls]="tab() === t.id ? 'panel-' + t.id : null"
+          [tabIndex]="tab() === t.id ? 0 : -1"
+          (click)="selectTab(t.id)"
+          (keydown)="tabKey($event)"
+        >
+          {{ t.label }}
+        </button>
+      }
+      <i class="subrayado" [style.transform]="'translateX(' + tabIndex() * 100 + '%)'"></i>
+    </div>
+
+    <section
+      class="panel"
+      role="tabpanel"
+      [id]="'panel-' + tab()"
+      [attr.aria-labelledby]="'pestana-' + tab()"
+      tabindex="0"
+    >
+      @switch (tab()) {
+        @case ('viaje') {
+          <dl>
+            <div>
+              <dt>Destino</dt>
+              <dd>{{ l.destination ?? 'Por definir' }}</dd>
+            </div>
+            <div>
+              <dt>Fechas</dt>
+              <dd>{{ dates() }}</dd>
+            </div>
+            <div>
+              <dt>Personas</dt>
+              <dd>{{ party() }}</dd>
+            </div>
+            @if (full(); as d) {
+              <div>
+                <dt>Presupuesto</dt>
+                <dd>{{ d.budget ?? 'Por definir' }}</dd>
+              </div>
+              <div>
+                <dt>Teléfono</dt>
+                <dd>{{ d.phone ?? 'No llegó' }}</dd>
+              </div>
+              <div>
+                <dt>Correo</dt>
+                <dd>{{ d.email ?? 'No llegó' }}</dd>
+              </div>
+              @if (d.channel) {
+                <div>
+                  <dt>Cómo se enteró</dt>
+                  <dd>{{ d.channel }}</dd>
+                </div>
+              }
+              @if (priority(); as p) {
+                <div>
+                  <dt>Prioridad</dt>
+                  <dd>{{ p }}</dd>
+                </div>
+              }
+              @if (d.lostReason) {
+                <div>
+                  <dt>Motivo</dt>
+                  <dd>{{ d.lostReason }}</dd>
+                </div>
+              }
+            }
+            <div>
+              <dt>Llegó</dt>
+              <dd>{{ arrived() }}</dd>
+            </div>
+          </dl>
+          @if (missing(); as m) {
+            <p class="falta">{{ m }}</p>
+          }
+          @if (full(); as d) {
+            <h2>Notas</h2>
+            @if (d.notes.trim()) {
+              <p class="notas">{{ d.notes }}</p>
+            } @else {
+              <p class="tenue">Sin notas.</p>
+            }
+          } @else if (failed()) {
+            <div class="aviso" role="alert">
+              <p>No se pudo cargar el resto. Revisa tu conexión.</p>
+              <button type="button" class="boton secundario" (click)="retry()">Reintentar</button>
+            </div>
+          }
+        }
+        @case ('respuestas') {
+          @if (full(); as d) {
+            @if (d.answers.length) {
+              <dl>
+                @for (a of d.answers; track $index) {
+                  <div>
+                    <dt>{{ a.label }}</dt>
+                    <dd>{{ answerText(a.value) }}</dd>
+                  </div>
+                }
+              </dl>
+            } @else {
+              <p class="tenue">No hay respuestas guardadas.</p>
+            }
+          } @else if (failed()) {
+            <div class="aviso" role="alert">
+              <p>No se pudieron cargar las respuestas. Revisa tu conexión.</p>
+              <button type="button" class="boton secundario" (click)="retry()">Reintentar</button>
+            </div>
+          }
+        }
+        @case ('historial') {
+          @if (full(); as d) {
+            @if (d.events.length) {
+              <dl>
+                @for (e of d.events; track e.id) {
+                  <div>
+                    <dt>{{ instantLabel(e.createdAt) }}</dt>
+                    <dd>
+                      {{ eventText(e) }}
+                      @if (e.userName) {
+                        <span class="quien">· {{ e.userName }}</span>
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
+            } @else {
+              <p class="tenue">Sin movimientos todavía.</p>
+            }
+          } @else if (failed()) {
+            <div class="aviso" role="alert">
+              <p>No se pudo cargar el historial. Revisa tu conexión.</p>
+              <button type="button" class="boton secundario" (click)="retry()">Reintentar</button>
+            </div>
+          }
+        }
+      }
+    </section>
+  } @else if (failed()) {
+    <div class="aviso" role="alert">
+      <p>No se pudo cargar este cliente. Revisa tu conexión.</p>
+      <button type="button" class="boton secundario" (click)="retry()">Reintentar</button>
+    </div>
+  }
+</div>

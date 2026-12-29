@@ -12,7 +12,8 @@
     "typecheck": "wrangler types --check && tsc --noEmit -p tsconfig.json && tsc -p scripts",
     "test": "vitest run",
     "invite": "node scripts/invite.ts",
-    "import:sheet": "node scripts/import-sheet.ts"
+    "import:sheet": "node scripts/import-sheet.ts",
+    "fake-leads": "node scripts/fake-leads.ts"
   },
   "dependencies": {
     "@oht/shared": "*",
