@@ -13,6 +13,7 @@
   ],
   "scripts": {
     "dev": "concurrently --names api,web --prefix-colors blue,magenta --kill-others-on-fail \"npm run dev -w @oht/api\" \"npm run start -w @oht/web\"",
+    "demo": "npm run demo -w @oht/web",
     "preview": "npm run build -w @oht/web && npm run dev -w @oht/api",
     "build": "npm run build -w @oht/web",
     "check": "npm run format:check && npm run secrets && npm run lint && npm run typecheck && npm test",

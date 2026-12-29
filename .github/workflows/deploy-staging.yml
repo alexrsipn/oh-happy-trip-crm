@@ -30,6 +30,8 @@ jobs:
         run: npm run check
       - name: Compilar la web
         run: npm run build
+      - name: Comprobar que el modo demo no entra en la compilación
+        run: npm run test:no-demo -w @oht/web
 
       - name: Aplicar migraciones en staging
         working-directory: apps/api

@@ -1,0 +1,97 @@
+name: Deploy staging (branch)
+
+# Solo a mano: Actions → Deploy staging (branch) → Run workflow, con el nombre de la rama.
+# Publica esa rama en staging para revisarla sin pasar por main. No aplica migraciones: si la
+# rama trae alguna que staging no tiene, se detiene. Staging corre esta rama hasta el próximo
+# push a main, que vuelve a publicar main.
+# Producción no cambia: deploy-production.yml solo acepta commits publicados por
+# deploy-staging.yml, no por este flujo.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Rama que se publica en staging (no main)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# El mismo grupo que deploy-staging.yml: nunca publican a la vez.
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+env:
+  WRANGLER_SEND_METRICS: 'false'
+  WRANGLER_HIDE_BANNER: 'true'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Comprobar la rama
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          git check-ref-format --branch "$BRANCH" >/dev/null || { echo "::error::Nombre de rama no válido"; exit 1; }
+          test "$BRANCH" != main || { echo "::error::main se publica sola con Deploy staging, con sus migraciones"; exit 1; }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/${{ inputs.branch }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Formato, secretos, lint, tipos y pruebas
+        run: npm run check
+      - name: Compilar la web
+        run: npm run build
+      - name: Comprobar que el modo demo no entra en la compilación
+        run: npm run test:no-demo -w @oht/web
+
+      # Solo lee. Si el texto de Wrangler cambia, también se detiene: mejor no publicar.
+      - name: Comprobar que staging no tiene migraciones pendientes
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx wrangler d1 migrations list DB --env staging --remote | tee migrations.log
+          grep -q 'No migrations to apply' migrations.log || {
+            echo "::error::Esta rama trae migraciones que staging no tiene; llévala a main"
+            exit 1
+          }
+
+      - name: Publicar en staging
+        id: deploy
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx wrangler deploy --env staging | tee deploy.log
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -n 1)
+          test -n "$url" || { echo "::error::Wrangler no informó la dirección workers.dev"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Probar /api/health
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          body=$(curl --fail --silent --show-error --retry 5 --retry-delay 3 --retry-all-errors "$URL/api/health")
+          test "$body" = '{"status":"ok"}' || { echo "::error::Respuesta inesperada de /api/health"; exit 1; }
+          echo "Staging responde en $URL"
+
+      - name: Resumen
+        env:
+          BRANCH: ${{ inputs.branch }}
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          {
+            echo "### Staging corre la rama \`$BRANCH\`"
+            echo
+            echo "- Commit: \`$(git rev-parse --short HEAD)\`"
+            echo "- Dirección: $URL"
+            echo "- Sin migraciones aplicadas. El próximo push a main vuelve a publicar main."
+          } >> "$GITHUB_STEP_SUMMARY"

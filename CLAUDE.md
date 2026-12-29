@@ -49,4 +49,6 @@ Antes de instalar o configurar algo, consulta la documentación vigente de Cloud
 - Una tarea termina cuando pasan lint, tipos, pruebas y su criterio de aceptación. Marca la casilla y anota cualquier decisión nueva en `docs/decisiones.md`.
 - Pide aprobación antes de desplegar a producción, aplicar migraciones remotas, borrar datos o agregar un servicio de pago.
 - Solo GitHub Actions publica. Al llegar a `main`, CI aplica las migraciones de staging y publica staging; producción solo con el flujo manual "Deploy production". Todo `wrangler deploy` o comando `--remote` lleva `--env`.
+- Para revisar una rama en staging, el flujo manual "Deploy staging (branch)". No aplica migraciones, se detiene si la rama trae alguna y no habilita producción.
+- `npm run demo` es solo local: la web con datos inventados y sin sesión. Nada fuera de `src/main.demo.ts` y `src/app/demo/` lo importa.
 - No adelantes funciones de otras fases. Si algo hace falta, anótalo y pregunta.
