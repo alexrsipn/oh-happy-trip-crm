@@ -66,3 +66,5 @@
 | 2026-12-29 | El cron también borra retos y sesiones vencidos | Las tablas no crecen sin límite |
 | 2026-12-29 | Un error no previsto en `/api/*` responde `{"error":"internal_error"}` | Nunca texto de Hono ni detalles de D1 al cliente |
 | 2026-12-29 | Fuentes Poppins y Figtree desde `@fontsource` 6.0.0, solo latín | `docs/diseno.md` pide servirlas desde la propia app |
+| 2026-12-29 | El binding Rate Limiting funciona en el plan gratuito | La publicación de staging con `AUTH_LIMITER` terminó sin error; Cloudflare no muestra cobro por él |
+| 2026-12-29 | «Cerrar sesión» solo lleva a la pantalla de entrada cuando el servidor confirma que borró la sesión; un 401 cuenta como cerrada. Si falla, la app se queda en el inicio y lo dice | En staging, un cierre que no llegó al servidor dejó la cookie vigente mientras la app mostraba la pantalla de entrada |
