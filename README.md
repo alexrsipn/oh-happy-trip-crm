@@ -37,7 +37,7 @@ App de gestión de leads para la agencia de viajes de Andy.
 
 ## Comandos
 
-Requiere Node 26 (`.nvmrc`). Instala con `npm ci`.
+Requiere Node 26 (`.nvmrc`). Instala con `npm ci` y copia `apps/api/.dev.vars.example` como `apps/api/.dev.vars`.
 
 | Comando | Qué hace |
 | --- | --- |
@@ -66,3 +66,17 @@ Requiere Node 26 (`.nvmrc`). Instala con `npm ci`.
 - Producción solo acepta un commit de `main` que ya se publicó con éxito en staging.
 - Los secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` viven en GitHub; no se guardan en el repositorio.
 - No publiques desde tu máquina. Si alguna vez hace falta, usa siempre `--env staging` o `--env production`.
+
+## Webhook de Tally
+
+`POST /api/webhooks/tally` guarda cada envío en `submissions`, sin sesión: lo protege la firma `Tally-Signature`.
+
+- El secreto de cada ambiente se carga a mano, sin que pase por el repositorio: `npx wrangler secret put TALLY_SIGNING_SECRET --env staging` (o `--env production`), desde `apps/api`. Debe ser el mismo valor que el "Signing secret" del webhook en Tally.
+- Prueba local con `npm run dev` corriendo, desde `apps/api`:
+
+  ```bash
+  secret=$(sed -n 's/^TALLY_SIGNING_SECRET=//p' .dev.vars)
+  body=$(node -e 'process.stdout.write(JSON.stringify(require("../../fixtures/tally-ejemplo.json")))')
+  sig=$(printf '%s' "$body" | openssl dgst -sha256 -hmac "$secret" -binary | base64)
+  curl -X POST localhost:8787/api/webhooks/tally -H "tally-signature: $sig" --data-binary "$body"
+  ```

@@ -10,7 +10,13 @@ export default defineConfig({
     cloudflareTest({
       wrangler: { configPath: './wrangler.jsonc' },
       // Base propia de las pruebas, en memoria; no es la de `wrangler dev` ni una remota.
-      miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+      miniflare: {
+        bindings: {
+          TEST_MIGRATIONS: migrations,
+          // Secreto exclusivo de las pruebas; nunca el de staging ni el de producción.
+          TALLY_SIGNING_SECRET: 'secreto-solo-para-pruebas',
+        },
+      },
     }),
   ],
   test: {

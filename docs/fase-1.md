@@ -12,9 +12,9 @@
 - [x] Crear la cuenta de Cloudflare en el plan gratuito, con verificación en dos pasos.
 - [x] Ejecutar `npx wrangler login` en la Mac.
 - [x] Duplicar el formulario en Tally. Todas las pruebas se hacen con la copia.
-- [ ] Antes de terminar la tarea 3, crear en Cloudflare un token de API personalizado, limitado a la cuenta, con vencimiento y con permisos Workers Scripts Edit, D1 Edit y Account Settings Read.
-- [ ] Guardarlo en GitHub como secreto del repositorio `CLOUDFLARE_API_TOKEN`, junto con `CLOUDFLARE_ACCOUNT_ID` (Settings → Secrets and variables → Actions).
-- [ ] Confirmar que la cuenta tiene subdominio `workers.dev` (Workers → Settings).
+- [x] Antes de terminar la tarea 3, crear en Cloudflare un token de API personalizado, limitado a la cuenta, con vencimiento y con permisos Workers Scripts Edit, D1 Edit y Account Settings Read.
+- [x] Guardarlo en GitHub como secreto del repositorio `CLOUDFLARE_API_TOKEN`, junto con `CLOUDFLARE_ACCOUNT_ID` (Settings → Secrets and variables → Actions).
+- [x] Confirmar que la cuenta tiene subdominio `workers.dev` (Workers → Settings).
 - [ ] Antes de la tarea 7, exportar a CSV las pestañas `Tally(ReadOnly)` y `Seguimiento` a la carpeta `private/`.
 
 ## Tareas
@@ -35,16 +35,16 @@
 
 ### 3. Publicación
 
-- [ ] Ambientes `staging` y `production` en Cloudflare, con dirección temporal `workers.dev`.
-- [ ] GitHub Actions: verificar cada pull request, publicar `main` en staging y producción solo con aprobación manual.
+- [x] Ambientes `staging` y `production` en Cloudflare, con dirección temporal `workers.dev`.
+- [x] GitHub Actions: verificar cada pull request, publicar `main` en staging y producción solo con aprobación manual.
 
 **Aceptación:** un cambio en `main` llega solo a staging. Los secretos no aparecen en el repositorio ni en los logs.
 
 ### 4. Recepción de Tally
 
-- [ ] `POST /api/webhooks/tally`: verificar `Tally-Signature` (HMAC SHA-256 en base64) sobre el **cuerpo crudo** y en tiempo constante. Rechazar si falta el secreto.
-- [ ] Limitar el tamaño del cuerpo.
-- [ ] Guardar en `submissions` y responder 200, también si el id ya existía.
+- [x] `POST /api/webhooks/tally`: verificar `Tally-Signature` (HMAC SHA-256 en base64) sobre el **cuerpo crudo** y en tiempo constante. Rechazar si falta el secreto.
+- [x] Limitar el tamaño del cuerpo.
+- [x] Guardar en `submissions` y responder 200, también si el id ya existía.
 - [ ] Guardar un envío real de la copia como ejemplo, con datos inventados, y sustituir `fixtures/tally-ejemplo.json`.
 
 **Aceptación:** firma inválida da 401 y no guarda nada; el mismo envío tres veces deja una sola fila. Se confirma que el `submissionId` del webhook es igual al `Submission ID` de la hoja, porque la importación depende de eso.

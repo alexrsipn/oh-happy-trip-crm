@@ -6,6 +6,7 @@ coverage/
 
 # Secretos locales
 .dev.vars*
+!.dev.vars.example
 .env*
 !.env.example
 

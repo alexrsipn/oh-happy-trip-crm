@@ -16,6 +16,8 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"],
   },
+  // Secretos: en local van en .dev.vars; en Cloudflare, con `wrangler secret put --env ...`.
+  "secrets": { "required": ["TALLY_SIGNING_SECRET"] },
   // Nivel superior: solo desarrollo local. Las pruebas usan otra base, en memoria.
   // Publicar siempre con --env staging o --env production.
   "d1_databases": [
@@ -28,6 +30,7 @@
   // Los bindings no se heredan: cada ambiente declara su propia base.
   "env": {
     "staging": {
+      "secrets": { "required": ["TALLY_SIGNING_SECRET"] },
       "d1_databases": [
         {
           "binding": "DB",
@@ -38,6 +41,7 @@
       ],
     },
     "production": {
+      "secrets": { "required": ["TALLY_SIGNING_SECRET"] },
       "d1_databases": [
         {
           "binding": "DB",

@@ -30,3 +30,10 @@
 | 2026-12-28 | Publicar con `npx wrangler` del lockfile, no con `cloudflare/wrangler-action`; acciones de GitHub fijadas a un commit | Ninguna acción de terceros recibe el token, y una etiqueta movida no cambia lo que corre |
 | 2026-12-28 | `secretlint` 15.0.1 dentro de `npm run check` | Detecta secretos antes de subirlos; se eligió la última versión con una semana publicada |
 | 2026-12-28 | Workers Logs activado | En el plan gratuito incluye 0.5 GB diarios sin cobro; si se pasa, deja de registrar hasta el día siguiente |
+| 2026-12-29 | Aceptación de la tarea 3 verificada | El merge del PR #3 publicó solo staging, con su migración aplicada; el Worker de producción no existe y su migración sigue pendiente. El token y el id de cuenta no aparecen en el repositorio ni en los registros de Actions |
+| 2026-12-29 | El webhook verifica la firma sobre el cuerpo crudo y, si no coincide, sobre `JSON.stringify(JSON.parse(cuerpo))`; el log anota el modo | El ejemplo de Tally firma el JSON re-serializado; con envíos reales se decide si el respaldo sobra |
+| 2026-12-29 | Límite de 512 KiB para el cuerpo del webhook (413) | Un envío pesa unos KB y los archivos llegan como URL; D1 admite hasta 2 MB por fila |
+| 2026-12-29 | Sin `TALLY_SIGNING_SECRET` el webhook responde 500 y no guarda | Es un error de configuración: Tally reintenta hasta un día y el envío llega cuando se corrige |
+| 2026-12-29 | JSON firmado sin `submissionId` o `createdAt` responde 422; otro `eventType` responde 200 sin guardar | Sin id no hay llave para `submissions`; Tally solo documenta `FORM_RESPONSE` |
+| 2026-12-29 | `submissions.payload` guarda el cuerpo crudo exacto | Permite volver a verificar la firma y reinterpretar sin pérdidas |
+| 2026-12-29 | `TALLY_SIGNING_SECRET` declarado en `secrets.required` de cada ambiente; en local va en `.dev.vars` | `wrangler types` lo tipa y `wrangler dev` avisa si falta; el valor real nunca entra al repositorio |
