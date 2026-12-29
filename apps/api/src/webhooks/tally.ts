@@ -54,7 +54,6 @@ tallyWebhook.post(
       submissionId: envelope.submissionId,
       formId: envelope.formId,
       eventId: envelope.eventId,
-      signatureMode: signature.mode,
     };
 
     if (envelope.eventType !== 'FORM_RESPONSE') {

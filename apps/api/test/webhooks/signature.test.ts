@@ -31,13 +31,13 @@ describe('verifyTallySignature', () => {
 
   it('acepta la firma del cuerpo crudo', async () => {
     const result = await verifyTallySignature(encoder.encode(body), await sign(body), secret);
-    expect(result).toEqual({ valid: true, mode: 'raw' });
+    expect(result).toEqual({ valid: true });
   });
 
-  it('acepta la firma del JSON re-serializado cuando el crudo difiere', async () => {
+  it('rechaza el mismo JSON con otro formato: la firma es sobre los bytes exactos', async () => {
     const pretty = JSON.stringify(JSON.parse(body), null, 2);
     const result = await verifyTallySignature(encoder.encode(pretty), await sign(body), secret);
-    expect(result).toEqual({ valid: true, mode: 'reserialized' });
+    expect(result).toEqual({ valid: false, reason: 'mismatch' });
   });
 
   it('rechaza si falta el encabezado', async () => {

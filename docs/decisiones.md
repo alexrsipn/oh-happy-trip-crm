@@ -37,3 +37,8 @@
 | 2026-12-29 | JSON firmado sin `submissionId` o `createdAt` responde 422; otro `eventType` responde 200 sin guardar | Sin id no hay llave para `submissions`; Tally solo documenta `FORM_RESPONSE` |
 | 2026-12-29 | `submissions.payload` guarda el cuerpo crudo exacto | Permite volver a verificar la firma y reinterpretar sin pérdidas |
 | 2026-12-29 | `TALLY_SIGNING_SECRET` declarado en `secrets.required` de cada ambiente; en local va en `.dev.vars` | `wrangler types` lo tipa y `wrangler dev` avisa si falta; el valor real nunca entra al repositorio |
+| 2026-12-29 | La URL del webhook en Tally debe incluir `/api` | Sin ese prefijo la petición la atienden los archivos estáticos y Tally recibe 405 |
+| 2026-12-29 | Tally firma el cuerpo tal como lo envía: el primer envío real (14 KB, con acentos) era idéntico a su `JSON.stringify(JSON.parse())` y coincidió en modo `raw` | Confirma que verificar el cuerpo crudo basta |
+| 2026-12-29 | `fixtures/tally-ejemplo.json` es el envío real de la copia con nombre, teléfono, correo, textos libres, ids del envío y tokens de los enlaces sustituidos | Conserva la forma real del formulario (52 campos, ids de preguntas y opciones) sin datos personales |
+| 2026-12-29 | Se quita el respaldo de firma: solo se verifica el cuerpo crudo | Tally envía exactamente el texto que firma; el respaldo no podía dar un resultado distinto y la tarea pide el cuerpo crudo |
+| 2026-12-29 | Aceptación de la tarea 4 verificada: el `submissionId` del webhook (`vX7l4Md`) es igual al `Submission ID` de la hoja de prueba | La importación de la tarea 7 une la hoja y los envíos por ese id |

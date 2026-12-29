@@ -1,15 +1,11 @@
-// Verificación de `Tally-Signature`: HMAC SHA-256 del cuerpo, en base64.
+// Verificación de `Tally-Signature`: HMAC SHA-256 del cuerpo crudo, en base64.
 //
 // La comparación la hace crypto.subtle.verify, que Cloudflare recomienda frente a comparar
-// cadenas (tiempo constante). Primero se verifica sobre los bytes crudos; si no coincide, una
-// sola vez sobre JSON.stringify(JSON.parse(cuerpo)), que es lo que muestra el ejemplo de Tally.
-// El modo que coincidió se registra para decidir, con envíos reales, si el respaldo sobra.
-
-export type SignatureMode = 'raw' | 'reserialized';
+// cadenas (tiempo constante). Se verifica sobre los bytes exactos que llegaron: el primer
+// envío real confirmó que Tally firma el cuerpo tal como lo envía (docs/decisiones.md).
 
 export type SignatureResult =
-  | { valid: true; mode: SignatureMode }
-  | { valid: false; reason: 'missing' | 'malformed' | 'mismatch' };
+  { valid: true } | { valid: false; reason: 'missing' | 'malformed' | 'mismatch' };
 
 const encoder = new TextEncoder();
 
@@ -29,26 +25,6 @@ export function decodeBase64(value: string): Uint8Array | null {
   }
 }
 
-function importKey(secret: string): Promise<CryptoKey> {
-  return crypto.subtle.importKey(
-    'raw',
-    encoder.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['verify'],
-  );
-}
-
-/** Si el cuerpo es JSON, su forma re-serializada; si no, null. */
-function reserialize(body: Uint8Array): Uint8Array | null {
-  try {
-    const parsed: unknown = JSON.parse(new TextDecoder().decode(body));
-    return encoder.encode(JSON.stringify(parsed));
-  } catch {
-    return null;
-  }
-}
-
 export async function verifyTallySignature(
   body: Uint8Array,
   header: string | null | undefined,
@@ -59,14 +35,13 @@ export async function verifyTallySignature(
   // Un HMAC SHA-256 mide 32 bytes.
   if (signature?.length !== 32) return { valid: false, reason: 'malformed' };
 
-  const key = await importKey(secret);
-  if (await crypto.subtle.verify('HMAC', key, signature, body)) {
-    return { valid: true, mode: 'raw' };
-  }
-
-  const reserialized = reserialize(body);
-  if (reserialized && (await crypto.subtle.verify('HMAC', key, signature, reserialized))) {
-    return { valid: true, mode: 'reserialized' };
-  }
-  return { valid: false, reason: 'mismatch' };
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['verify'],
+  );
+  const valid = await crypto.subtle.verify('HMAC', key, signature, body);
+  return valid ? { valid: true } : { valid: false, reason: 'mismatch' };
 }

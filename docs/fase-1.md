@@ -45,7 +45,7 @@
 - [x] `POST /api/webhooks/tally`: verificar `Tally-Signature` (HMAC SHA-256 en base64) sobre el **cuerpo crudo** y en tiempo constante. Rechazar si falta el secreto.
 - [x] Limitar el tamaño del cuerpo.
 - [x] Guardar en `submissions` y responder 200, también si el id ya existía.
-- [ ] Guardar un envío real de la copia como ejemplo, con datos inventados, y sustituir `fixtures/tally-ejemplo.json`.
+- [x] Guardar un envío real de la copia como ejemplo, con datos inventados, y sustituir `fixtures/tally-ejemplo.json`.
 
 **Aceptación:** firma inválida da 401 y no guarda nada; el mismo envío tres veces deja una sola fila. Se confirma que el `submissionId` del webhook es igual al `Submission ID` de la hoja, porque la importación depende de eso.
 
