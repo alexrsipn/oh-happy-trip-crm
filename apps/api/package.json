@@ -4,14 +4,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "node -e \"require('node:fs').mkdirSync('../web/dist/web/browser', { recursive: true })\"",
+    "predev": "node -e \"require('node:fs').mkdirSync('../web/dist/web/browser', { recursive: true })\" && npm run db:migrate:local",
     "dev": "wrangler dev",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:reset:local": "node -e \"require('node:fs').rmSync('.wrangler/state/v3/d1', { recursive: true, force: true })\" && npm run db:migrate:local",
     "types": "wrangler types",
     "typecheck": "wrangler types --check && tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },
   "dependencies": {
     "@oht/shared": "*",
+    "drizzle-orm": "^0.45.4",
     "hono": "^5.0.6"
   },
   "devDependencies": {

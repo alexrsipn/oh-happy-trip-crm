@@ -11,4 +11,13 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"],
   },
+  // Base local de desarrollo. Las pruebas usan otra, en memoria (vitest.config.ts).
+  // Las bases remotas de staging y producción se crean en la tarea 3.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "oh-happy-trip",
+      "migrations_dir": "../../migrations",
+    },
+  ],
 }

@@ -10,3 +10,4 @@ coverage/
 .angular/
 .wrangler/
 apps/api/worker-configuration.d.ts
+.impeccable/

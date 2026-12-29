@@ -8,10 +8,10 @@
 
 ## Lo que hace Alex a mano
 
-- [ ] Crear el repositorio privado en GitHub.
-- [ ] Crear la cuenta de Cloudflare en el plan gratuito, con verificación en dos pasos.
-- [ ] Ejecutar `npx wrangler login` en la Mac.
-- [ ] Duplicar el formulario en Tally. Todas las pruebas se hacen con la copia.
+- [x] Crear el repositorio privado en GitHub.
+- [x] Crear la cuenta de Cloudflare en el plan gratuito, con verificación en dos pasos.
+- [x] Ejecutar `npx wrangler login` en la Mac.
+- [x] Duplicar el formulario en Tally. Todas las pruebas se hacen con la copia.
 - [ ] Antes de la tarea 7, exportar a CSV las pestañas `Tally(ReadOnly)` y `Seguimiento` a la carpeta `private/`.
 
 ## Tareas
@@ -25,8 +25,8 @@
 
 ### 2. Base de datos
 
-- [ ] Aplicar `migrations/0001_fase1.sql` en local y crear el esquema de Drizzle que le corresponde.
-- [ ] Bases separadas para pruebas y producción.
+- [x] Aplicar `migrations/0001_fase1.sql` en local y crear el esquema de Drizzle que le corresponde.
+- [x] Bases separadas para pruebas y producción.
 
 **Aceptación:** una prueba confirma que el esquema de Drizzle coincide con la migración.
 
