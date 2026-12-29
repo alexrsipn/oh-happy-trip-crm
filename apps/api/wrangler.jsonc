@@ -8,6 +8,8 @@
   "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": true },
+  // Reprocesa envíos sin lead (src/leads/process.ts). Usa 1 de los 5 Cron Triggers de la cuenta.
+  "triggers": { "crons": ["*/10 * * * *"] },
   // La web compilada se sirve como archivos estáticos desde el mismo origen.
   // Solo /api/* pasa por el Worker; cualquier otra ruta devuelve index.html (SPA).
   "assets": {

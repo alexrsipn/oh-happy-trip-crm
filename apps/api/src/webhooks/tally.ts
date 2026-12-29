@@ -1,6 +1,7 @@
 // POST /api/webhooks/tally. Público por la regla 3: lo protege la firma, no una sesión.
 //
-// Regla 1: primero se guarda el envío original; la interpretación llega después (tarea 5).
+// Regla 1: primero se guarda el envío original; después se interpreta. Si la interpretación
+// falla, el envío queda con su error, se responde 200 y el cron lo reintenta.
 // - 401 si la firma no es válida, sin guardar nada.
 // - 200 si se guardó o si el id ya existía (Tally reintenta y no debe duplicar).
 // - 500 si falta el secreto o D1 falla, para que Tally reintente más tarde.
@@ -10,6 +11,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { createDb } from '../db/client';
 import { submissions } from '../db/schema';
+import { processSubmission } from '../leads/process';
 import { d1Message, logEvent } from '../log';
 import { verifyTallySignature } from './signature';
 import { parseTallyEnvelope, peekEventId } from './tally-envelope';
@@ -61,8 +63,10 @@ tallyWebhook.post(
       return c.json({ status: 'ignored' });
     }
 
+    const db = createDb(c.env.DB);
+    let status: 'stored' | 'duplicate';
     try {
-      const inserted = await createDb(c.env.DB)
+      const inserted = await db
         .insert(submissions)
         .values({
           id: envelope.submissionId,
@@ -76,12 +80,16 @@ tallyWebhook.post(
         .onConflictDoNothing({ target: submissions.id })
         .returning({ id: submissions.id });
 
-      const status = inserted.length > 0 ? 'stored' : 'duplicate';
+      status = inserted.length > 0 ? 'stored' : 'duplicate';
       logEvent(EVENT, { result: status, ...ids });
-      return c.json({ status });
     } catch (error) {
       logEvent(EVENT, { result: 'db_error', error: d1Message(error), ...ids });
       return c.json({ error: 'storage_failed' }, 500);
     }
+
+    // Ya está guardado: pase lo que pase al interpretarlo, Tally recibe 200.
+    // Un duplicado no se reprocesa aquí; si quedó pendiente, lo toma el cron.
+    if (status === 'stored') await processSubmission(db, envelope.submissionId);
+    return c.json({ status });
   },
 );

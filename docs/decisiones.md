@@ -42,3 +42,13 @@
 | 2026-12-29 | `fixtures/tally-ejemplo.json` es el envío real de la copia con nombre, teléfono, correo, textos libres, ids del envío y tokens de los enlaces sustituidos | Conserva la forma real del formulario (52 campos, ids de preguntas y opciones) sin datos personales |
 | 2026-12-29 | Se quita el respaldo de firma: solo se verifica el cuerpo crudo | Tally envía exactamente el texto que firma; el respaldo no podía dar un resultado distinto y la tarea pide el cuerpo crudo |
 | 2026-12-29 | Aceptación de la tarea 4 verificada: el `submissionId` del webhook (`vX7l4Md`) es igual al `Submission ID` de la hoja de prueba | La importación de la tarea 7 une la hoja y los envíos por ese id |
+| 2026-12-29 | Campos clave: `name`, `phone`, `destination` y `start_date` | Lo mínimo para contactar y cotizar; el resto se llena si llega |
+| 2026-12-29 | Sin respuesta en una pregunta asignada: el campo va a `missing_fields`, sin aviso. Sin pregunta asignada en el envío: aviso `unmapped_field:<form>:<campo>` | Distingue a quien no contestó de un formulario que cambió (pregunta borrada o rehecha) |
+| 2026-12-29 | Destino fuera del catálogo: aviso `unknown_destination:<texto>`; teléfono inválido: sin aviso, el lead muestra el original | El destino nuevo pide agregar el catálogo; el teléfono es un dato para Andy, no un problema del sistema |
+| 2026-12-29 | Las opciones se traducen con la lista `options` del propio envío; las respuestas vacías no entran a `answers` | Una opción nueva no requiere código; el envío completo sigue en `submissions.payload` |
+| 2026-12-29 | Varias preguntas para un campo: gana la primera con respuesta, en el orden del formulario | Regla simple y predecible; las demás quedan en `answers` |
+| 2026-12-29 | Id del lead `tally_<submissionId>` | Dos procesos simultáneos chocan con la llave primaria y no duplican; la importación también une por Submission ID |
+| 2026-12-29 | `created_at` y `status_changed_at` del lead = `submitted_at` del envío | La antigüedad cuenta desde que la persona envió el formulario |
+| 2026-12-29 | El webhook interpreta al momento; un cron `*/10 * * * *` reprocesa hasta 5 envíos sin lead (los sin error primero) | Fallos pasajeros se corrigen solos; uno persistente deja `submissions.error` y el aviso `processing_failed`. Usa 1 de los 5 Cron Triggers de la cuenta |
+| 2026-12-29 | Preguntas vistas en sentencias de 16 filas | D1 admite 100 parámetros por sentencia; un `batch()` cuenta como una sola consulta |
+| 2026-12-29 | Asignación inicial de preguntas de la copia en `apps/api/seeds/staging-form-questions.sql`, aplicada a mano con aprobación | La pantalla «Campos» llega en la tarea 9; las pruebas usan el mismo archivo |

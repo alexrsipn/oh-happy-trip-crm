@@ -4,7 +4,7 @@
 import { env, exports } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../../fixtures/tally-ejemplo.json';
-import app from '../../src/index';
+import { app } from '../../src/index';
 import { MAX_TALLY_BODY_BYTES } from '../../src/webhooks/tally';
 
 const URL_WEBHOOK = 'http://localhost/api/webhooks/tally';
@@ -38,7 +38,11 @@ async function countSubmissions(): Promise<number> {
 let logs: string[] = [];
 
 beforeEach(async () => {
-  await env.DB.prepare('DELETE FROM submissions').run();
+  await env.DB.batch(
+    ['submissions', 'lead_events', 'leads', 'form_questions', 'system_alerts'].map((table) =>
+      env.DB.prepare(`DELETE FROM ${table}`),
+    ),
+  );
   logs = [];
   vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
     logs.push(args.map(String).join(' '));
@@ -65,7 +69,8 @@ describe('POST /api/webhooks/tally', () => {
       form_id: fixture.data.formId,
       submitted_at: fixture.data.createdAt,
       payload: body,
-      lead_id: null,
+      // Se interpreta al llegar (tarea 5).
+      lead_id: `tally_${submissionId}`,
       error: null,
     });
     expect(row?.['received_at']).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
