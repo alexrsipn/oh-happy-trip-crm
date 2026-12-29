@@ -17,7 +17,7 @@ Antes de instalar o configurar algo, consulta la documentación vigente de Cloud
 
 1. **Nunca se pierde un lead.** Primero se guarda el envío original en `submissions`; después se interpreta. Si la interpretación falla, el envío queda guardado con su error y se responde 200. Si no se pudo guardar, se responde 500 para que Tally reintente.
 2. **Una pregunta nueva, renombrada o borrada en Tally no requiere código.** No busques preguntas por su texto. Usa `form_questions`.
-3. **Todo `/api/*` exige sesión**, salvo el webhook de Tally y el inicio de sesión. Se niega por omisión.
+3. **Todo `/api/*` exige sesión**, salvo el webhook de Tally, el inicio de sesión y `GET /api/health`, que solo responde `{"status":"ok"}`. Se niega por omisión.
 4. **La app nunca guarda contraseñas de clientes**, ni de Disney ni de otros sitios. No agregues un campo para eso.
 5. **Sin datos reales en el repositorio, las pruebas ni los logs.** Los CSV van en `private/`, que está en `.gitignore`. En logs usa ids, no nombres ni teléfonos.
 6. **Cada cambio de estado deja un registro en `lead_events`**, en la misma operación `batch()`.

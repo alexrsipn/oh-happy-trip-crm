@@ -1,0 +1,14 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "oh-happy-trip",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-28",
+  // La web compilada se sirve como archivos estáticos desde el mismo origen.
+  // Solo /api/* pasa por el Worker; cualquier otra ruta devuelve index.html (SPA).
+  "assets": {
+    "directory": "../web/dist/web/browser",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+}
