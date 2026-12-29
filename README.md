@@ -1,6 +1,6 @@
 # Oh Happy Trip
 
-App de gestión de leads para la agencia de viajes de Andy. Este paquete es el punto de partida de la fase 1; todavía no contiene código de la aplicación.
+App de gestión de leads para la agencia de viajes de Andy.
 
 ## Empezar
 
@@ -34,3 +34,21 @@ App de gestión de leads para la agencia de viajes de Andy. Este paquete es el p
 | `docs/borrador-fases-3-y-4.sql` | Guía futura, no se aplica todavía |
 | `migrations/0001_fase1.sql` | Esquema de la fase 1 con estados y destinos |
 | `fixtures/tally-ejemplo.json` | Envío inventado para las primeras pruebas |
+
+## Comandos
+
+Requiere Node 26 (`.nvmrc`). Instala con `npm ci`.
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | API en :8787 y web en http://localhost:4200, con `/api` por proxy hacia la API |
+| `npm run preview` | Compila la web y sirve web y API desde el Worker en http://localhost:8787, como en producción |
+| `npm run check` | Formato, lint, tipos y pruebas |
+| `npm run format` | Da formato a código y configuración (no toca los `.md`) |
+| `npm run types -w @oht/api` | Regenera `worker-configuration.d.ts` después de cambiar `wrangler.jsonc` |
+
+| Carpeta | Contenido |
+| --- | --- |
+| `apps/api` | Worker con Hono: API en `/api/*` y la web como archivos estáticos |
+| `apps/web` | Angular |
+| `packages/shared` | Tipos y validaciones comunes |

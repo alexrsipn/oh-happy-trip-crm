@@ -18,8 +18,8 @@
 
 ### 1. Esqueleto del proyecto
 
-- [ ] Workspaces, TypeScript estricto, lint, formato y pruebas.
-- [ ] Worker con `/api/health` y Angular con una página vacía, servidos desde el mismo origen.
+- [x] Workspaces, TypeScript estricto, lint, formato y pruebas.
+- [x] Worker con `/api/health` y Angular con una página vacía, servidos desde el mismo origen.
 
 **Aceptación:** un comando levanta todo en local y otro corre lint, tipos y pruebas.
 

@@ -1,0 +1,12 @@
+# Solo se da formato a código y configuración.
+*.md
+docs/
+migrations/
+fixtures/
+private/
+package-lock.json
+dist/
+coverage/
+.angular/
+.wrangler/
+apps/api/worker-configuration.d.ts

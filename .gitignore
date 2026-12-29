@@ -15,3 +15,9 @@ private/
 *.xlsx
 
 .DS_Store
+
+# Herramientas
+out-tsc/
+*.tsbuildinfo
+npm-debug.log*
+.vscode/
