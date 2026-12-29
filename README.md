@@ -101,3 +101,17 @@ npm run invite -w @oht/api -- --env staging --name "Nombre" --email persona@domi
 - Para otro dispositivo de la misma persona, otra invitación con el mismo correo.
 - Las llaves quedan ligadas al dominio donde se registraron.
 - En local, usar Chrome o Edge: la cookie `Secure` en `http://localhost` no está garantizada en Safari.
+
+## Importar la hoja
+
+Une las pestañas `Tally(ReadOnly)` y `Seguimiento` exportadas a CSV en `private/` y crea un lead por fila. Es repetible: en la segunda corrida solo cambian estado, notas y prioridad.
+
+```sh
+npm run import:sheet -w @oht/api -- --env local            # modo de prueba: muestra totales, no escribe
+npm run import:sheet -w @oht/api -- --env local --apply    # escribe y comprueba los totales por estado
+```
+
+- `--tally` y `--seguimiento` cambian las rutas de los CSV.
+- Con `--env production` pide escribir `production` antes de seguir. Se usa después de la tarea 10, con aprobación.
+- La salida solo lleva totales: nunca nombres, teléfonos ni correos.
+- `npm run db:reset:local -w @oht/api` borra de tu Mac la base local con los datos importados.

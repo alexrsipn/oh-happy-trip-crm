@@ -15,7 +15,7 @@
 - [x] Antes de terminar la tarea 3, crear en Cloudflare un token de API personalizado, limitado a la cuenta, con vencimiento y con permisos Workers Scripts Edit, D1 Edit y Account Settings Read.
 - [x] Guardarlo en GitHub como secreto del repositorio `CLOUDFLARE_API_TOKEN`, junto con `CLOUDFLARE_ACCOUNT_ID` (Settings → Secrets and variables → Actions).
 - [x] Confirmar que la cuenta tiene subdominio `workers.dev` (Workers → Settings).
-- [ ] Antes de la tarea 7, exportar a CSV las pestañas `Tally(ReadOnly)` y `Seguimiento` a la carpeta `private/`.
+- [x] Antes de la tarea 7, exportar a CSV las pestañas `Tally(ReadOnly)` y `Seguimiento` a la carpeta `private/`.
 
 ## Tareas
 
@@ -73,10 +73,10 @@
 
 ### 7. Importación de la hoja
 
-- [ ] Script local que lee los dos CSV y los une por `Submission ID` e `ID interno`.
-- [ ] Convertir estados según `docs/modelo-de-datos.md`; conservar notas y prioridad manual.
-- [ ] Modo de prueba que muestra totales por estado sin escribir.
-- [ ] Repetible: al volver a correrlo actualiza estado, notas y prioridad, sin duplicar. Se usará otra vez el día del cambio definitivo.
+- [x] Script local que lee los dos CSV y los une por `Submission ID` e `ID interno`.
+- [x] Convertir estados según `docs/modelo-de-datos.md`; conservar notas y prioridad manual.
+- [x] Modo de prueba que muestra totales por estado sin escribir.
+- [x] Repetible: al volver a correrlo actualiza estado, notas y prioridad, sin duplicar. Se usará otra vez el día del cambio definitivo.
 
 **Aceptación:** los totales por estado coinciden con la hoja y una segunda ejecución no crea leads.
 

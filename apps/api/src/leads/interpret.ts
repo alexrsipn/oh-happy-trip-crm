@@ -5,7 +5,8 @@
 // El texto de la pregunta se guarda para mostrarlo, nunca para buscarla.
 
 import type { LeadAnswer, LeadField } from '../db/schema';
-import { normalizePhone } from './phone';
+// Con extensión: scripts/import-sheet.ts carga este archivo directamente con Node.
+import { normalizePhone } from './phone.ts';
 
 /** Campos sin los cuales el lead queda incompleto (docs/decisiones.md). */
 export const KEY_FIELDS = ['name', 'phone', 'destination', 'start_date'] as const;
@@ -166,7 +167,7 @@ export function parsePartySize(value: AnswerValue): number | null {
   return null;
 }
 
-function parseEmail(value: string | null): string | null {
+export function parseEmail(value: string | null): string | null {
   if (!value) return null;
   const email = value.trim().toLowerCase();
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
