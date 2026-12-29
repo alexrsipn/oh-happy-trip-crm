@@ -119,17 +119,25 @@ describe('POST /api/webhooks/tally', () => {
     expect(await countSubmissions()).toBe(0);
   });
 
-  it('acepta la firma del JSON re-serializado y guarda el cuerpo tal como llegó', async () => {
+  it('el mismo JSON con otro formato que el firmado da 401', async () => {
     const pretty = JSON.stringify(fixture, null, 2);
 
     const res = await post(pretty, await sign(body));
+
+    expect(res.status).toBe(401);
+    expect(await countSubmissions()).toBe(0);
+  });
+
+  it('guarda el cuerpo tal como llegó, aunque no sea JSON compacto', async () => {
+    const pretty = JSON.stringify(fixture, null, 2);
+
+    const res = await post(pretty, await sign(pretty));
 
     expect(res.status).toBe(200);
     const row = await env.DB.prepare('SELECT payload FROM submissions WHERE id = ?')
       .bind(submissionId)
       .first<{ payload: string }>();
     expect(row?.payload).toBe(pretty);
-    expect(logs.some((line) => line.includes('"signatureMode":"reserialized"'))).toBe(true);
   });
 
   it('sin secreto configurado da 500 y no guarda nada', async () => {

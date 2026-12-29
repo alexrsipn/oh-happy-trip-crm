@@ -1,41 +1,697 @@
 {
   "eventId": "evento-de-ejemplo",
   "eventType": "FORM_RESPONSE",
-  "createdAt": "2026-12-28T20:00:00.000Z",
+  "createdAt": "2026-12-29T05:41:55.238Z",
   "data": {
-    "responseId": "resp-ejemplo",
-    "submissionId": "resp-ejemplo",
+    "responseId": "envio-ejemplo",
+    "submissionId": "envio-ejemplo",
     "respondentId": "persona-ejemplo",
+    "locale": null,
     "formId": "form-ejemplo",
-    "formName": "Ejemplo inventado, sustituir por un envío real de la copia",
-    "createdAt": "2026-12-28T20:00:00.000Z",
+    "formName": "Copia de prueba (datos inventados)",
+    "createdAt": "2026-12-29T05:41:55.000Z",
+    "submissionPdfUrl": "https://api.tally.so/forms/form-ejemplo/submissions/envio-ejemplo/pdf?accessToken=token-inventado&signature=firma-inventada",
+    "submissionPreviewUrl": "https://tally.so/forms/form-ejemplo/submissions/envio-ejemplo/preview?accessToken=token-inventado&signature=firma-inventada",
     "fields": [
       {
-        "key": "question_destino",
-        "label": "¿Qué destino te interesa cotizar?",
+        "key": "question_yopqaX",
+        "label": "destinoPrincipal",
         "type": "MULTIPLE_CHOICE",
-        "value": ["op-dw"],
+        "value": [
+          "69c458ee-b6b6-4c7c-abc2-e6cd8c6e9407"
+        ],
         "options": [
-          { "id": "op-dl", "text": "Disneyland, CA" },
-          { "id": "op-dw", "text": "Disney World, FL" }
+          {
+            "id": "69c458ee-b6b6-4c7c-abc2-e6cd8c6e9407",
+            "text": "Disneyland, CA"
+          },
+          {
+            "id": "4d89b6dc-add7-4714-b077-d25095dc2156",
+            "text": "Universal Studios Hollywood"
+          },
+          {
+            "id": "54cbbec3-7bda-4bde-abc5-f8979c2653ae",
+            "text": "Disney World, FL"
+          },
+          {
+            "id": "60440c3b-93bc-4dc2-8130-1d5cb6e5ea52",
+            "text": "Universal Studios Florida"
+          },
+          {
+            "id": "b221aa64-40f6-480d-8462-61a1695e6617",
+            "text": "Disneyland y Universal Studios Hollywood"
+          },
+          {
+            "id": "7c99d704-3ae2-4434-b352-893625605a20",
+            "text": "Disney World y Universal Studios Florida"
+          },
+          {
+            "id": "7fa07d48-8c8c-45aa-b3dd-126dce1ca471",
+            "text": "Disney Cruise"
+          },
+          {
+            "id": "2a9ac84f-aeb4-41d9-8eb4-873103b349f7",
+            "text": "Hoteles Xcaret"
+          },
+          {
+            "id": "38d39f24-97af-46e0-967c-69b9c125e8fd",
+            "text": "Hotel Nickelodeon Riviera Maya"
+          }
         ]
       },
-      { "key": "question_nombre", "label": "Nombre completo", "type": "INPUT_TEXT", "value": "Persona de Prueba" },
-      { "key": "question_telefono", "label": "Teléfono de contacto con WhatsApp", "type": "INPUT_PHONE_NUMBER", "value": "+525500000000" },
-      { "key": "question_inicio", "label": "Fecha de inicio del viaje", "type": "INPUT_DATE", "value": "2027-07-19" },
-      { "key": "question_personas", "label": "¿Cuántas personas viajan?", "type": "INPUT_TEXT", "value": "5" },
       {
-        "key": "question_parques",
-        "label": "¿Cuáles parques te gustaría conocer?",
-        "type": "CHECKBOXES",
-        "value": ["op-mk"],
+        "key": "question_X8vBbL",
+        "label": "tieneVisa",
+        "type": "MULTIPLE_CHOICE",
+        "value": [
+          "d15a835d-ee16-4890-98e8-8c67cb248103"
+        ],
         "options": [
-          { "id": "op-mk", "text": "Magic Kingdom" },
-          { "id": "op-ep", "text": "Epcot" }
+          {
+            "id": "d15a835d-ee16-4890-98e8-8c67cb248103",
+            "text": "Si"
+          },
+          {
+            "id": "f090c32a-2daa-4692-860b-edb45142029c",
+            "text": "No"
+          },
+          {
+            "id": "92acf30f-9a44-4e83-97ec-115d959d26d8",
+            "text": "Otro",
+            "isOtherOption": true,
+            "optionId": "92acf30f-9a44-4e83-97ec-115d959d26d8"
+          }
         ]
       },
-      { "key": "question_parques_op-mk", "label": "¿Cuáles parques te gustaría conocer? (Magic Kingdom)", "type": "CHECKBOXES", "value": true },
-      { "key": "question_parques_op-ep", "label": "¿Cuáles parques te gustaría conocer? (Epcot)", "type": "CHECKBOXES", "value": false }
+      {
+        "key": "question_2lgx6D",
+        "label": "nacionalidad",
+        "type": "INPUT_TEXT",
+        "value": null
+      },
+      {
+        "key": "question_86gplz",
+        "label": "nombreCompleto",
+        "type": "INPUT_TEXT",
+        "value": "Persona de Prueba"
+      },
+      {
+        "key": "question_jJq9VJ_fbb222d8-8bd3-44be-ae5b-0a901606b794",
+        "label": "nombre",
+        "type": "CALCULATED_FIELDS",
+        "value": "Persona de Prueba"
+      },
+      {
+        "key": "question_0ZgjWB",
+        "label": "contactoTelefono",
+        "type": "INPUT_PHONE_NUMBER",
+        "value": "+525500000000"
+      },
+      {
+        "key": "question_zGRQ6M",
+        "label": "contactoCorreo",
+        "type": "INPUT_EMAIL",
+        "value": "persona@example.com"
+      },
+      {
+        "key": "question_5egqAZ",
+        "label": "startDate",
+        "type": "INPUT_DATE",
+        "value": "2027-02-11"
+      },
+      {
+        "key": "question_d842yd",
+        "label": "endDate",
+        "type": "INPUT_DATE",
+        "value": "2027-02-21"
+      },
+      {
+        "key": "question_xRLNWv",
+        "label": "puertoDisneyCruise",
+        "type": "DROPDOWN",
+        "value": null,
+        "options": [
+          {
+            "id": "728f4927-d817-412c-921e-8d0d40e548f8",
+            "text": "Barcelona, España"
+          },
+          {
+            "id": "d90ced8d-10cd-461b-94db-a8bcdc301189",
+            "text": "Civitavecchia (Roma), Italia"
+          },
+          {
+            "id": "2605dfba-bdcd-4703-8a9b-dc3a35c84b37",
+            "text": "Fort Lauderdale, Florida, EE. UU."
+          },
+          {
+            "id": "3fc32d09-7e7a-4318-b0ea-0489e01417c8",
+            "text": "Galveston, Texas, EE. UU."
+          },
+          {
+            "id": "53aa58ce-f1ee-43a4-8796-22cdeaad8bd6",
+            "text": "Nueva York, EE. UU."
+          },
+          {
+            "id": "101af4d1-135a-44ee-97a2-c00ff49d7255",
+            "text": "Port Canaveral, Florida, EE. UU."
+          },
+          {
+            "id": "6f01921f-b233-4816-9538-a0b431385c16",
+            "text": "San Diego, California, EE. UU."
+          },
+          {
+            "id": "04ebb0fa-44b7-4545-82ac-dca3b67b7143",
+            "text": "San Juan, Puerto Rico"
+          },
+          {
+            "id": "582452b5-d05e-4c84-920e-82c59b660517",
+            "text": "Singapur"
+          },
+          {
+            "id": "d4c95823-9f20-4abf-98bd-4e6a526c3ae7",
+            "text": "Southampton, Reino Unido"
+          },
+          {
+            "id": "a995308b-739d-4aaa-afa8-51e2656355cf",
+            "text": "Vancouver, Canadá"
+          },
+          {
+            "id": "fc907aa2-7810-4039-9999-f2cd572ac567",
+            "text": "Otro",
+            "isOtherOption": true,
+            "optionId": "fc907aa2-7810-4039-9999-f2cd572ac567"
+          }
+        ]
+      },
+      {
+        "key": "question_e0jxXl",
+        "label": "barcoDisneyCruise",
+        "type": "MULTIPLE_CHOICE",
+        "value": null,
+        "options": [
+          {
+            "id": "b26960e8-b30e-4cb7-be2b-b1805a1f6aa0",
+            "text": "Disney Adventure"
+          },
+          {
+            "id": "e9206b9b-bcbd-4d5b-8c26-e5b6dae088e0",
+            "text": "Disney Believe (A partir de Diciembre 2027)"
+          },
+          {
+            "id": "2950b3bd-52d5-414c-ac63-37757b7bf746",
+            "text": "Disney Destiny"
+          },
+          {
+            "id": "57f15435-492a-441d-a11f-e517888ced0c",
+            "text": "Disney Dream"
+          },
+          {
+            "id": "d10ed239-cdd3-4b27-981c-59267f2539d4",
+            "text": "Disney Fantasy"
+          },
+          {
+            "id": "d979642b-fbfc-4efb-91ef-93aa8a50b5f7",
+            "text": "Disney Magic"
+          },
+          {
+            "id": "5a7070f6-21c4-42dc-910e-d43ba8cfa6fb",
+            "text": "Disney Treasure"
+          },
+          {
+            "id": "772d1cfa-c0a6-4567-864c-7e85a81a4884",
+            "text": "Disney Wish"
+          },
+          {
+            "id": "12f78506-51e9-4fdd-9f8c-908957ef8dab",
+            "text": "Disney Wonder"
+          }
+        ]
+      },
+      {
+        "key": "question_Z1LRBe",
+        "label": "hospedajeDisneyCruise",
+        "type": "MULTIPLE_CHOICE",
+        "value": null,
+        "options": [
+          {
+            "id": "4a434959-a3f2-40f5-8596-8cf0a5ef27f6",
+            "text": "Si"
+          },
+          {
+            "id": "1edfa8da-9ba5-49c8-88b2-35416ac9ddc7",
+            "text": "No"
+          }
+        ]
+      },
+      {
+        "key": "question_YJKzAW",
+        "label": "cantidadPersonas",
+        "type": "INPUT_NUMBER",
+        "value": 3
+      },
+      {
+        "key": "question_DxEvGN",
+        "label": "edadesViajeros",
+        "type": "TEXTAREA",
+        "value": "35, 33, 8"
+      },
+      {
+        "key": "question_lY9lEN",
+        "label": "hotelPreferencia",
+        "type": "INPUT_TEXT",
+        "value": "Sin preferencia"
+      },
+      {
+        "key": "question_Rb6B94",
+        "label": "presupuesto",
+        "type": "DROPDOWN",
+        "value": [
+          "4322cd7f-184f-4ed8-bb72-2a5d37f0a1d8"
+        ],
+        "options": [
+          {
+            "id": "df83f448-fc72-4584-b87b-6002028e912c",
+            "text": "1500 dólares (solo una persona)"
+          },
+          {
+            "id": "b0e54de6-c95f-441f-9a36-064c2f29e791",
+            "text": "2000 a 3000 dólares"
+          },
+          {
+            "id": "0ce03a69-1756-41c6-93a8-e5b769c74de2",
+            "text": "3000 a 4000 dólares"
+          },
+          {
+            "id": "4322cd7f-184f-4ed8-bb72-2a5d37f0a1d8",
+            "text": "4000 a 5000 dólares"
+          },
+          {
+            "id": "695ae538-52a8-4483-a88f-57a3beae0177",
+            "text": "5000 a 6000 dólares"
+          },
+          {
+            "id": "0441f621-c26c-4ff4-ba72-767905fe5dc3",
+            "text": "Más de 6000 dólares"
+          },
+          {
+            "id": "83c8e307-2363-4bb3-8a26-e3cf03e9e368",
+            "text": "Otro",
+            "isOtherOption": true,
+            "optionId": "83c8e307-2363-4bb3-8a26-e3cf03e9e368"
+          }
+        ]
+      },
+      {
+        "key": "question_qJ7Elg",
+        "label": "presupuestoHotel",
+        "type": "DROPDOWN",
+        "value": null,
+        "options": [
+          {
+            "id": "78c9f9b6-9486-41ef-aa7a-d80adf697b6f",
+            "text": "2500 a 3500 dólares (mínimo dos personas)"
+          },
+          {
+            "id": "d607d68c-1f9f-4e7c-b8c3-8fbb3ab37117",
+            "text": "3500 a 4500 dólares"
+          },
+          {
+            "id": "7fdf5ce4-d247-44de-a61d-0c51c74b8d86",
+            "text": "4500 a 5500 dólares"
+          },
+          {
+            "id": "73812fd3-ca8a-42d9-97fc-db88b155b59a",
+            "text": "5500 a 6500 dólares"
+          },
+          {
+            "id": "829882c8-2cd6-435e-b193-a9a7eada00a8",
+            "text": "Más de 7000 dólares"
+          },
+          {
+            "id": "941b10f2-9ed1-4af0-b07a-5b6a4b70d3d1",
+            "text": "Otro",
+            "isOtherOption": true,
+            "optionId": "941b10f2-9ed1-4af0-b07a-5b6a4b70d3d1"
+          }
+        ]
+      },
+      {
+        "key": "question_o5aVjO",
+        "label": "serviciosAdicionalesDisneyland",
+        "type": "CHECKBOXES",
+        "value": [
+          "8268cc87-6356-46e0-86ee-8c1344cd2b8b",
+          "6713ecbc-8846-4372-8685-417cb72b344f",
+          "02231f27-b3f4-4484-807f-a96aae0c242f"
+        ],
+        "options": [
+          {
+            "id": "8268cc87-6356-46e0-86ee-8c1344cd2b8b",
+            "text": "Hotel Disney"
+          },
+          {
+            "id": "6713ecbc-8846-4372-8685-417cb72b344f",
+            "text": "Entradas a parques"
+          },
+          {
+            "id": "58a367d4-4d47-4614-83a5-c4d5ae433512",
+            "text": "MaxPass y fotos"
+          },
+          {
+            "id": "02231f27-b3f4-4484-807f-a96aae0c242f",
+            "text": "Eventos especiales (Navidad, Halloween, etc)"
+          },
+          {
+            "id": "a3c4b26c-1bb6-4100-ad30-6a61848f0dbf",
+            "text": "Otro",
+            "isOtherOption": true,
+            "optionId": "a3c4b26c-1bb6-4100-ad30-6a61848f0dbf"
+          }
+        ]
+      },
+      {
+        "key": "question_o5aVjO_8268cc87-6356-46e0-86ee-8c1344cd2b8b",
+        "label": "serviciosAdicionalesDisneyland (Hotel Disney)",
+        "type": "CHECKBOXES",
+        "value": true
+      },
+      {
+        "key": "question_o5aVjO_6713ecbc-8846-4372-8685-417cb72b344f",
+        "label": "serviciosAdicionalesDisneyland (Entradas a parques)",
+        "type": "CHECKBOXES",
+        "value": true
+      },
+      {
+        "key": "question_o5aVjO_58a367d4-4d47-4614-83a5-c4d5ae433512",
+        "label": "serviciosAdicionalesDisneyland (MaxPass y fotos)",
+        "type": "CHECKBOXES",
+        "value": false
+      },
+      {
+        "key": "question_o5aVjO_02231f27-b3f4-4484-807f-a96aae0c242f",
+        "label": "serviciosAdicionalesDisneyland (Eventos especiales (Navidad, Halloween, etc))",
+        "type": "CHECKBOXES",
+        "value": true
+      },
+      {
+        "key": "question_o5aVjO_a3c4b26c-1bb6-4100-ad30-6a61848f0dbf",
+        "label": "serviciosAdicionalesDisneyland (Otro)",
+        "type": "CHECKBOXES",
+        "value": false
+      },
+      {
+        "key": "question_QzaBQX",
+        "label": "cantidadDiasUniversalHollywood",
+        "type": "INPUT_NUMBER",
+        "value": null
+      },
+      {
+        "key": "question_GqjBPL",
+        "label": "serviciosAdicionalesDisneyWorld",
+        "type": "CHECKBOXES",
+        "value": null,
+        "options": [
+          {
+            "id": "ef8533f1-e3ec-4321-8424-62a71c2c0782",
+            "text": "Hotel Disney"
+          },
+          {
+            "id": "5777bd31-87a6-4d72-8f99-73dbecc61c56",
+            "text": "Entradas a parques"
+          },
+          {
+            "id": "da8da9c1-567c-4a18-ab11-9518f8f44c0e",
+            "text": "Plan de alimentos"
+          },
+          {
+            "id": "18a02620-ee06-4136-9ca3-280546d70b51",
+            "text": "Memory maker"
+          },
+          {
+            "id": "6317fbbf-ff57-431e-866a-cce614611259",
+            "text": "Eventos especiales (Navidad, Halloween, etc)"
+          },
+          {
+            "id": "9db77c71-e422-4ba3-8837-dd0f28b146d0",
+            "text": "Otro",
+            "isOtherOption": true,
+            "optionId": "9db77c71-e422-4ba3-8837-dd0f28b146d0"
+          }
+        ]
+      },
+      {
+        "key": "question_GqjBPL_ef8533f1-e3ec-4321-8424-62a71c2c0782",
+        "label": "serviciosAdicionalesDisneyWorld (Hotel Disney)",
+        "type": "CHECKBOXES",
+        "value": null
+      },
+      {
+        "key": "question_GqjBPL_5777bd31-87a6-4d72-8f99-73dbecc61c56",
+        "label": "serviciosAdicionalesDisneyWorld (Entradas a parques)",
+        "type": "CHECKBOXES",
+        "value": null
+      },
+      {
+        "key": "question_GqjBPL_da8da9c1-567c-4a18-ab11-9518f8f44c0e",
+        "label": "serviciosAdicionalesDisneyWorld (Plan de alimentos)",
+        "type": "CHECKBOXES",
+        "value": null
+      },
+      {
+        "key": "question_GqjBPL_18a02620-ee06-4136-9ca3-280546d70b51",
+        "label": "serviciosAdicionalesDisneyWorld (Memory maker)",
+        "type": "CHECKBOXES",
+        "value": null
+      },
+      {
+        "key": "question_GqjBPL_6317fbbf-ff57-431e-866a-cce614611259",
+        "label": "serviciosAdicionalesDisneyWorld (Eventos especiales (Navidad, Halloween, etc))",
+        "type": "CHECKBOXES",
+        "value": null
+      },
+      {
+        "key": "question_GqjBPL_9db77c71-e422-4ba3-8837-dd0f28b146d0",
+        "label": "serviciosAdicionalesDisneyWorld (Otro)",
+        "type": "CHECKBOXES",
+        "value": null
+      },
+      {
+        "key": "question_ObeBNY",
+        "label": "serviciosAdicionalesUniversalOrlando",
+        "type": "CHECKBOXES",
+        "value": null,
+        "options": [
+          {
+            "id": "b6a5634a-d43f-4492-aff3-d1bd26f058a6",
+            "text": "Hotel Universal"
+          },
+          {
+            "id": "69276b2e-15a2-4a3c-9904-c7e2788b5bb9",
+            "text": "Entradas a parques"
+          },
+          {
+            "id": "04ec74fd-9000-48e3-8c97-fe0cabd289bd",
+            "text": "Paquete exclusivo Fans de Harry Potter (mínimo 3 noches y 3 dias de parque)"
+          },
+          {
+            "id": "47739028-383e-4319-8458-b50eaa00a6a6",
+            "text": "Otro",
+            "isOtherOption": true,
+            "optionId": "47739028-383e-4319-8458-b50eaa00a6a6"
+          }
+        ]
+      },
+      {
+        "key": "question_ObeBNY_b6a5634a-d43f-4492-aff3-d1bd26f058a6",
+        "label": "serviciosAdicionalesUniversalOrlando (Hotel Universal)",
+        "type": "CHECKBOXES",
+        "value": null
+      },
+      {
+        "key": "question_ObeBNY_69276b2e-15a2-4a3c-9904-c7e2788b5bb9",
+        "label": "serviciosAdicionalesUniversalOrlando (Entradas a parques)",
+        "type": "CHECKBOXES",
+        "value": null
+      },
+      {
+        "key": "question_ObeBNY_04ec74fd-9000-48e3-8c97-fe0cabd289bd",
+        "label": "serviciosAdicionalesUniversalOrlando (Paquete exclusivo Fans de Harry Potter (mínimo 3 noches y 3 dias de parque))",
+        "type": "CHECKBOXES",
+        "value": null
+      },
+      {
+        "key": "question_ObeBNY_47739028-383e-4319-8458-b50eaa00a6a6",
+        "label": "serviciosAdicionalesUniversalOrlando (Otro)",
+        "type": "CHECKBOXES",
+        "value": null
+      },
+      {
+        "key": "question_PbWBqB",
+        "label": "parquesDisneyland",
+        "type": "CHECKBOXES",
+        "value": [
+          "8f6d9170-76f5-4061-a75a-0d86fffd4364",
+          "5c79037f-0e3e-4784-9210-eb4d8250f801"
+        ],
+        "options": [
+          {
+            "id": "8f6d9170-76f5-4061-a75a-0d86fffd4364",
+            "text": "Disneyland Park"
+          },
+          {
+            "id": "5c79037f-0e3e-4784-9210-eb4d8250f801",
+            "text": "Disney California Adventure"
+          }
+        ]
+      },
+      {
+        "key": "question_PbWBqB_8f6d9170-76f5-4061-a75a-0d86fffd4364",
+        "label": "parquesDisneyland (Disneyland Park)",
+        "type": "CHECKBOXES",
+        "value": true
+      },
+      {
+        "key": "question_PbWBqB_5c79037f-0e3e-4784-9210-eb4d8250f801",
+        "label": "parquesDisneyland (Disney California Adventure)",
+        "type": "CHECKBOXES",
+        "value": true
+      },
+      {
+        "key": "question_EZrbOB",
+        "label": "parquesDisneyWorld",
+        "type": "CHECKBOXES",
+        "value": null,
+        "options": [
+          {
+            "id": "645e7949-5215-46e0-8272-40190048e20e",
+            "text": "Magic Kingdom"
+          },
+          {
+            "id": "a2bf2278-f57b-455f-b49f-f32bb1519b59",
+            "text": "Hollywood Studios"
+          },
+          {
+            "id": "d777aa25-720a-4446-92e2-86ae95dcad1a",
+            "text": "Epcot"
+          },
+          {
+            "id": "e0d7132f-a3b9-4112-a5a3-b9eb8a7faa65",
+            "text": "Animal Kingdom"
+          }
+        ]
+      },
+      {
+        "key": "question_EZrbOB_645e7949-5215-46e0-8272-40190048e20e",
+        "label": "parquesDisneyWorld (Magic Kingdom)",
+        "type": "CHECKBOXES",
+        "value": null
+      },
+      {
+        "key": "question_EZrbOB_a2bf2278-f57b-455f-b49f-f32bb1519b59",
+        "label": "parquesDisneyWorld (Hollywood Studios)",
+        "type": "CHECKBOXES",
+        "value": null
+      },
+      {
+        "key": "question_EZrbOB_d777aa25-720a-4446-92e2-86ae95dcad1a",
+        "label": "parquesDisneyWorld (Epcot)",
+        "type": "CHECKBOXES",
+        "value": null
+      },
+      {
+        "key": "question_EZrbOB_e0d7132f-a3b9-4112-a5a3-b9eb8a7faa65",
+        "label": "parquesDisneyWorld (Animal Kingdom)",
+        "type": "CHECKBOXES",
+        "value": null
+      },
+      {
+        "key": "question_rJbrZ2",
+        "label": "parquesUniversalFlorida",
+        "type": "CHECKBOXES",
+        "value": null,
+        "options": [
+          {
+            "id": "22d382b3-bfeb-4212-88b5-10c89979d7a2",
+            "text": "Universal Studios Florida"
+          },
+          {
+            "id": "924a1fde-29a1-4078-be47-d074e5ca907f",
+            "text": "Island of Adventure"
+          },
+          {
+            "id": "d59bd354-31f8-4c0d-97ab-bb25228ee530",
+            "text": "Epic Universe"
+          }
+        ]
+      },
+      {
+        "key": "question_rJbrZ2_22d382b3-bfeb-4212-88b5-10c89979d7a2",
+        "label": "parquesUniversalFlorida (Universal Studios Florida)",
+        "type": "CHECKBOXES",
+        "value": null
+      },
+      {
+        "key": "question_rJbrZ2_924a1fde-29a1-4078-be47-d074e5ca907f",
+        "label": "parquesUniversalFlorida (Island of Adventure)",
+        "type": "CHECKBOXES",
+        "value": null
+      },
+      {
+        "key": "question_rJbrZ2_d59bd354-31f8-4c0d-97ab-bb25228ee530",
+        "label": "parquesUniversalFlorida (Epic Universe)",
+        "type": "CHECKBOXES",
+        "value": null
+      },
+      {
+        "key": "question_VbB16M",
+        "label": "habitacionesDistribucion",
+        "type": "TEXTAREA",
+        "value": "1 habitación"
+      },
+      {
+        "key": "question_Nb9BZO",
+        "label": "habitacionesDistribucionDisneyCruise",
+        "type": "TEXTAREA",
+        "value": null
+      },
+      {
+        "key": "question_49DNbA",
+        "label": "detallesExtra",
+        "type": "TEXTAREA",
+        "value": "Ningún otro detalle"
+      },
+      {
+        "key": "question_9RgJK5",
+        "label": "¿Cómo te enteraste de mis servicios?",
+        "type": "MULTIPLE_CHOICE",
+        "value": [
+          "43ccdf01-ef08-4442-a67e-5f37b24597dc"
+        ],
+        "options": [
+          {
+            "id": "43ccdf01-ef08-4442-a67e-5f37b24597dc",
+            "text": "TikTok"
+          },
+          {
+            "id": "d82894b3-edf5-4806-b1ad-7e8c025fd595",
+            "text": "Facebook"
+          },
+          {
+            "id": "62ee39be-ff94-4aa2-b7c8-5257b8b18d0d",
+            "text": "Instagram"
+          },
+          {
+            "id": "5781b560-2b40-45f5-8838-ded6c5e50479",
+            "text": "Algún conocido"
+          },
+          {
+            "id": "77a2371a-3b09-4fb8-ae53-86935137e901",
+            "text": "Otro",
+            "isOtherOption": true,
+            "optionId": "77a2371a-3b09-4fb8-ae53-86935137e901"
+          }
+        ]
+      }
     ]
   }
 }
