@@ -3,6 +3,11 @@
   "name": "oh-happy-trip",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-28",
+  "send_metrics": false,
+  // Dirección temporal <worker>.<subdominio>.workers.dev; sin URLs por versión.
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
   // La web compilada se sirve como archivos estáticos desde el mismo origen.
   // Solo /api/* pasa por el Worker; cualquier otra ruta devuelve index.html (SPA).
   "assets": {
@@ -11,8 +16,8 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"],
   },
-  // Base local de desarrollo. Las pruebas usan otra, en memoria (vitest.config.ts).
-  // Las bases remotas de staging y producción se crean en la tarea 3.
+  // Nivel superior: solo desarrollo local. Las pruebas usan otra base, en memoria.
+  // Publicar siempre con --env staging o --env production.
   "d1_databases": [
     {
       "binding": "DB",
@@ -20,4 +25,27 @@
       "migrations_dir": "../../migrations",
     },
   ],
+  // Los bindings no se heredan: cada ambiente declara su propia base.
+  "env": {
+    "staging": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "oh-happy-trip-staging",
+          "database_id": "d7b9efee-f4b2-4378-b20f-fdb8c806380d",
+          "migrations_dir": "../../migrations",
+        },
+      ],
+    },
+    "production": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "oh-happy-trip-production",
+          "database_id": "cb8cca75-896d-4cff-afd0-e56998716a0a",
+          "migrations_dir": "../../migrations",
+        },
+      ],
+    },
+  },
 }

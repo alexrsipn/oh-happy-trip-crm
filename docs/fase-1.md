@@ -12,6 +12,9 @@
 - [x] Crear la cuenta de Cloudflare en el plan gratuito, con verificación en dos pasos.
 - [x] Ejecutar `npx wrangler login` en la Mac.
 - [x] Duplicar el formulario en Tally. Todas las pruebas se hacen con la copia.
+- [ ] Antes de terminar la tarea 3, crear en Cloudflare un token de API personalizado, limitado a la cuenta, con vencimiento y con permisos Workers Scripts Edit, D1 Edit y Account Settings Read.
+- [ ] Guardarlo en GitHub como secreto del repositorio `CLOUDFLARE_API_TOKEN`, junto con `CLOUDFLARE_ACCOUNT_ID` (Settings → Secrets and variables → Actions).
+- [ ] Confirmar que la cuenta tiene subdominio `workers.dev` (Workers → Settings).
 - [ ] Antes de la tarea 7, exportar a CSV las pestañas `Tally(ReadOnly)` y `Seguimiento` a la carpeta `private/`.
 
 ## Tareas
