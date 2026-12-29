@@ -13,6 +13,9 @@ coverage/
 # Datos reales de clientes
 private/
 *.csv
+# Excepción: CSV inventados para las pruebas de la importación (sin datos reales).
+!fixtures/sheet-tally-ejemplo.csv
+!fixtures/sheet-seguimiento-ejemplo.csv
 *.xlsx
 
 .DS_Store
