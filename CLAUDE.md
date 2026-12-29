@@ -27,7 +27,7 @@ Antes de instalar o configurar algo, consulta la documentación vigente de Cloud
 - `docs/diseno.md` es la referencia de diseño: base visual, pantallas, movimiento y qué entra en cada fase. Lee la sección de la pantalla antes de construirla.
 - `docs/prototipo.html` muestra el comportamiento. Copia lo que hace, no su código. Si no coincide con `diseno.md`, manda `diseno.md`.
 - No construyas ni muestres lo que `diseno.md` asigna a otra fase. Si una tarea pide algo distinto, pregunta.
-- En las auditorías con impeccable, `docs/diseno.md` es el brief. No crees `DESIGN.md` ni `PRODUCT.md`.
+- Con impeccable, `PRODUCT.md` guarda el producto (usuarios, propósito, restricciones) y `docs/diseno.md` es el brief de diseño. Lo visual se anota en `docs/diseno.md`, no en `PRODUCT.md`. No crees `DESIGN.md`.
 
 ## Convenciones
 
