@@ -1,0 +1,3 @@
+# Copia este archivo como .dev.vars (ignorado por git) para `wrangler dev`.
+# Valor solo para desarrollo local; staging y producción usan `wrangler secret put`.
+TALLY_SIGNING_SECRET=solo-para-desarrollo-local
