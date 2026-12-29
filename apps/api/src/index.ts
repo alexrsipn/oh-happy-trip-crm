@@ -1,10 +1,21 @@
 import { Hono } from 'hono';
 import type { HealthResponse } from '@oht/shared';
+import { deleteExpiredAuthRows } from './auth/cleanup';
+import type { AppEnv } from './auth/context';
+import { requireSameOrigin } from './auth/origin';
+import { authRoutes } from './auth/routes';
+import { requireSession } from './auth/session';
 import { createDb } from './db/client';
+import { d1Message, logEvent } from './log';
 import { processPendingSubmissions } from './leads/process';
 import { tallyWebhook } from './webhooks/tally';
 
-export const app = new Hono<{ Bindings: Env }>().basePath('/api');
+export const app = new Hono<AppEnv>().basePath('/api');
+
+// Antes de cualquier ruta: escrituras solo desde la app y, salvo la lista pública, con sesión.
+// Una ruta /api/* desconocida también responde 401 sin sesión (regla 3: se niega por omisión).
+app.use('*', requireSameOrigin);
+app.use('*', requireSession);
 
 // Pública por decisión (docs/decisiones.md): no revela versión ni datos internos.
 app.get('/health', (c) => c.json<HealthResponse>({ status: 'ok' }));
@@ -12,13 +23,27 @@ app.get('/health', (c) => c.json<HealthResponse>({ status: 'ok' }));
 // Público por la regla 3: lo protege la firma de Tally.
 app.route('/webhooks/tally', tallyWebhook);
 
+app.route('/auth', authRoutes);
+
 // Una ruta /api/* desconocida responde JSON, nunca la página de Angular.
 app.notFound((c) => c.json({ error: 'not_found' }, 404));
 
+// Un error no previsto responde JSON genérico. El log lleva solo el nombre y el mensaje de D1,
+// nunca el error de Drizzle tal cual (CLAUDE.md).
+app.onError((error, c) => {
+  logEvent('unhandled_error', { method: c.req.method, path: c.req.path, error: d1Message(error) });
+  return c.json({ error: 'internal_error' }, 500);
+});
+
 export default {
   fetch: app.fetch,
-  // Cron (wrangler.jsonc): vuelve a procesar envíos sin lead, en grupos pequeños.
+  // Cron (wrangler.jsonc): vuelve a procesar envíos sin lead y limpia retos y sesiones vencidos.
   scheduled(_controller, env, ctx) {
-    ctx.waitUntil(processPendingSubmissions(createDb(env.DB)).then(() => undefined));
+    ctx.waitUntil(
+      Promise.allSettled([
+        processPendingSubmissions(createDb(env.DB)),
+        deleteExpiredAuthRows(env.DB),
+      ]).then(() => undefined),
+    );
   },
 } satisfies ExportedHandler<Env>;

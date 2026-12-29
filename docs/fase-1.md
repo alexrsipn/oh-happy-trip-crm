@@ -61,11 +61,11 @@
 
 ### 6. Acceso
 
-- [ ] Llaves de acceso (passkeys) con una biblioteca mantenida; no escribir la criptografía a mano.
-- [ ] Alta solo con invitación de un uso, generada desde la terminal. No hay registro público.
-- [ ] Códigos de recuperación de un uso.
-- [ ] Sesión en cookie `HttpOnly`, `Secure` y `SameSite=Lax`; en la base solo su hash. Cierre de sesión real.
-- [ ] Verificar `Origin` en cada escritura y limitar los intentos de acceso.
+- [x] Llaves de acceso (passkeys) con una biblioteca mantenida; no escribir la criptografía a mano.
+- [x] Alta solo con invitación de un uso, generada desde la terminal. No hay registro público.
+- [x] Códigos de recuperación de un uso.
+- [x] Sesión en cookie `HttpOnly`, `Secure` y `SameSite=Lax`; en la base solo su hash. Cierre de sesión real.
+- [x] Verificar `Origin` en cada escritura y limitar los intentos de acceso.
 
 **Aceptación:** una prueba recorre todas las rutas `/api/*` sin sesión y todas responden 401, salvo las permitidas. Andy entra como `owner` y Alex como `admin`.
 

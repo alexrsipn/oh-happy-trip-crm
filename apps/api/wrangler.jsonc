@@ -29,10 +29,18 @@
       "migrations_dir": "../../migrations",
     },
   ],
+  // Intentos de acceso: 10 por minuto por IP (src/auth/rate-limit.ts). Cuenta por ubicación y
+  // es aproximado. Cada ambiente usa su propio namespace_id para no compartir contadores.
+  "ratelimits": [
+    { "name": "AUTH_LIMITER", "namespace_id": "1000", "simple": { "limit": 10, "period": 60 } },
+  ],
   // Los bindings no se heredan: cada ambiente declara su propia base.
   "env": {
     "staging": {
       "secrets": { "required": ["TALLY_SIGNING_SECRET"] },
+      "ratelimits": [
+        { "name": "AUTH_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+      ],
       "d1_databases": [
         {
           "binding": "DB",
@@ -44,6 +52,9 @@
     },
     "production": {
       "secrets": { "required": ["TALLY_SIGNING_SECRET"] },
+      "ratelimits": [
+        { "name": "AUTH_LIMITER", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+      ],
       "d1_databases": [
         {
           "binding": "DB",

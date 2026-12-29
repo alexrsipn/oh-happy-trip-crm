@@ -87,3 +87,17 @@ Cada envío guardado se convierte en lead al momento; un cron cada 10 minutos re
 
 - Asignación inicial de la copia en staging: `apps/api/seeds/staging-form-questions.sql` (se aplica con `npx wrangler d1 execute DB --env staging --remote --file seeds/staging-form-questions.sql`, con aprobación).
 - Probar el cron en local: `npx wrangler dev --test-scheduled` y luego `curl "localhost:8787/cdn-cgi/local/scheduled?cron=*/10+*+*+*+*"`.
+
+## Acceso
+
+No hay registro público: cada persona entra con una invitación de un uso que Alex genera desde la terminal.
+
+```sh
+npm run invite -w @oht/api -- --env staging --name "Nombre" --email persona@dominio --role owner --url https://<dirección de staging>
+```
+
+- `--env local` escribe en la base local y arma el enlace con `http://localhost:4200`.
+- El enlace vence en 72 horas. Al abrirlo, la persona registra la llave de acceso de su teléfono y recibe 8 códigos de recuperación, que se muestran una sola vez.
+- Para otro dispositivo de la misma persona, otra invitación con el mismo correo.
+- Las llaves quedan ligadas al dominio donde se registraron.
+- En local, usar Chrome o Edge: la cookie `Secure` en `http://localhost` no está garantizada en Safari.
