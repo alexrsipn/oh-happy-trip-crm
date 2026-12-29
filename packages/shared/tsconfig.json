@@ -1,7 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "types": []
+    "types": [],
+    // crypto y TextEncoder: los tienen el Worker, el navegador y Node.
+    "lib": ["ES2024", "DOM"]
   },
   "include": ["src/**/*.ts"]
 }

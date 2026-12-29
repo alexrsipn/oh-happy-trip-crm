@@ -225,11 +225,12 @@ describe('POST /api/webhooks/tally', () => {
     expect(await res.json()).toEqual({ error: 'storage_failed' });
   });
 
-  it('GET al webhook responde 404 en JSON, no la página de Angular', async () => {
+  it('GET al webhook responde JSON, no la página de Angular; sin sesión, 401', async () => {
     const res = await exports.default.fetch(URL_WEBHOOK);
 
-    expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ error: 'not_found' });
+    // Solo POST es público; cualquier otro método exige sesión (regla 3).
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: 'unauthorized' });
   });
 
   it('los logs solo llevan ids: ninguna respuesta del formulario', async () => {

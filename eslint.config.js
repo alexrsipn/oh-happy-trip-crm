@@ -33,6 +33,8 @@ export default defineConfig(
     extends: [angular.configs.tsRecommended],
     processor: angular.processInlineTemplates,
     rules: {
+      // Un componente sin lógica, como el raíz, es una clase vacía con decorador.
+      '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
       '@angular-eslint/directive-selector': [
         'error',
         { type: 'attribute', prefix: 'oht', style: 'camelCase' },
