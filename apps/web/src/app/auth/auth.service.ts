@@ -109,11 +109,17 @@ export class AuthService {
     }
   }
 
+  /**
+   * Cierre real: solo se da por cerrada cuando el servidor borró la sesión. Si la petición
+   * falla (sin señal, por ejemplo), la cookie sigue vigente y la app no debe fingir lo contrario.
+   * Un 401 significa que la sesión ya no existe: también cuenta como cerrada.
+   */
   async logout(): Promise<void> {
     try {
       await firstValueFrom(this.http.post('/api/auth/logout', {}));
-    } finally {
-      this.user.set(null);
+    } catch (error) {
+      if (!(error instanceof HttpErrorResponse && error.status === 401)) throw error;
     }
+    this.user.set(null);
   }
 }

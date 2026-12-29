@@ -70,4 +70,50 @@ describe('rutas', () => {
     await harness.navigateByUrl('/recuperar');
     expect(harness.routeNativeElement?.textContent).toContain('Código de recuperación');
   });
+  describe('cerrar sesión', () => {
+    async function signedInHome() {
+      const harness = await RouterTestingHarness.create();
+      const navigation = harness.navigateByUrl('/');
+      await settle();
+      http.expectOne('/api/auth/me').flush({ name: 'Persona de Prueba', role: 'owner' });
+      await navigation;
+      harness.detectChanges();
+      const button = harness.routeNativeElement?.querySelector('button');
+      button?.click();
+      await settle();
+      return harness;
+    }
+
+    it('cuando el servidor confirma, va a /entrar', async () => {
+      const harness = await signedInHome();
+      http.expectOne('/api/auth/logout').flush({ status: 'signed_out' });
+      await settle();
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/entrar');
+    });
+
+    it('sin conexión se queda en el inicio y lo dice: la sesión sigue abierta', async () => {
+      const harness = await signedInHome();
+      http.expectOne('/api/auth/logout').error(new ProgressEvent('error'));
+      await settle();
+      harness.detectChanges();
+
+      expect(TestBed.inject(Router).url).toBe('/');
+      expect(harness.routeNativeElement?.querySelector('[role=alert]')?.textContent).toContain(
+        'No se pudo cerrar la sesión',
+      );
+    });
+
+    it('si la sesión ya no existía (401), también cuenta como cerrada', async () => {
+      const harness = await signedInHome();
+      http
+        .expectOne('/api/auth/logout')
+        .flush({ error: 'unauthorized' }, { status: 401, statusText: 'Unauthorized' });
+      await settle();
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/entrar');
+    });
+  });
 });

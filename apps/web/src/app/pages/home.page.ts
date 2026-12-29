@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 
@@ -14,7 +14,14 @@ import { AuthService } from '../auth/auth.service';
           Entraste como <strong>{{ roleLabel() }}</strong>.
         </p>
         <p>Muy pronto aquí verás tus clientes.</p>
-        <button type="button" class="boton secundario" (click)="logout()">Cerrar sesión</button>
+        <button type="button" class="boton secundario" [disabled]="busy()" (click)="logout()">
+          {{ busy() ? 'Cerrando sesión…' : 'Cerrar sesión' }}
+        </button>
+        @if (error()) {
+          <p class="error" role="alert">
+            No se pudo cerrar la sesión. Revisa tu conexión y vuelve a intentar.
+          </p>
+        }
       </section>
     </main>
   `,
@@ -27,11 +34,21 @@ export class HomePage {
     this.auth.user()?.role === 'owner' ? 'dueña' : 'administrador',
   );
 
+  protected readonly busy = signal(false);
+  protected readonly error = signal(false);
+
   protected async logout(): Promise<void> {
+    this.busy.set(true);
+    this.error.set(false);
     try {
       await this.auth.logout();
+    } catch {
+      // La sesión sigue abierta en el servidor: quedarse aquí y decirlo.
+      this.error.set(true);
+      return;
     } finally {
-      await this.router.navigateByUrl('/entrar');
+      this.busy.set(false);
     }
+    await this.router.navigateByUrl('/entrar');
   }
 }
