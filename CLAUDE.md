@@ -29,6 +29,7 @@ Antes de instalar o configurar algo, consulta la documentación vigente de Cloud
 - Dinero en centavos enteros y porcentajes en puntos base.
 - Edición simultánea: `UPDATE ... WHERE id = ? AND version = ?`. Si no cambia ninguna fila, responde 409.
 - Migraciones solo hacia adelante. No edites una ya aplicada.
+- No registres en logs ni devuelvas al cliente un error de Drizzle tal cual: su mensaje incluye los parámetros de la consulta. Usa `error.cause` (el mensaje de D1) o un código propio, con ids.
 
 ## Límites del plan gratuito
 

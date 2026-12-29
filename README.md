@@ -46,6 +46,8 @@ Requiere Node 26 (`.nvmrc`). Instala con `npm ci`.
 | `npm run check` | Formato, lint, tipos y pruebas |
 | `npm run format` | Da formato a código y configuración (no toca los `.md`) |
 | `npm run types -w @oht/api` | Regenera `worker-configuration.d.ts` después de cambiar `wrangler.jsonc` |
+| `npm run db:migrate:local -w @oht/api` | Aplica las migraciones pendientes a la base local (`npm run dev` lo hace solo) |
+| `npm run db:reset:local -w @oht/api` | Borra la base local de desarrollo y la vuelve a crear desde las migraciones |
 
 | Carpeta | Contenido |
 | --- | --- |
