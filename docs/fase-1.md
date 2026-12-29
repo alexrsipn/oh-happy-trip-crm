@@ -51,11 +51,11 @@
 
 ### 5. Interpretación de respuestas
 
-- [ ] Función pura que convierte un envío en lead, preguntas vistas y campos faltantes.
-- [ ] Traducir ids de opciones a su texto. Omitir los campos booleanos por opción que Tally agrega a cada grupo de casillas.
-- [ ] Teléfono: conservar el original y normalizar. Diez dígitos se asumen de México (+52); `521` más diez dígitos pasa a `52`.
-- [ ] Destino desconocido: guardar el texto, dejar `destination_id` vacío y crear un aviso.
-- [ ] Crear lead, evento y avisos en un solo `batch()`. Si falla, conservar el error y permitir reprocesar.
+- [x] Función pura que convierte un envío en lead, preguntas vistas y campos faltantes.
+- [x] Traducir ids de opciones a su texto. Omitir los campos booleanos por opción que Tally agrega a cada grupo de casillas.
+- [x] Teléfono: conservar el original y normalizar. Diez dígitos se asumen de México (+52); `521` más diez dígitos pasa a `52`.
+- [x] Destino desconocido: guardar el texto, dejar `destination_id` vacío y crear un aviso.
+- [x] Crear lead, evento y avisos en un solo `batch()`. Si falla, conservar el error y permitir reprocesar.
 
 **Aceptación:** pruebas para pregunta agregada, renombrada, borrada y rehecha; opción nueva; destino nuevo; varias preguntas para un mismo campo; y teléfono inválido. En todas, el lead se crea y sus respuestas se conservan.
 

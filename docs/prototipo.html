@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototipo Oh Happy Trip</title>
+<meta name="claude:search" content="Prototipo navegable de una app para gestionar clientes de una agencia de viajes. Se prueban solicitudes nuevas, estados con color, mensajes de WhatsApp simulados, reservaciones, comisiones y tareas de postventa con datos inventados. Incluye una guía de recorrido y un cuestionario para aprobar o pedir cambios. También: CRM móvil, demo, mockup interactivo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#12303f;--soft:#4a6472;--line:#d5e1e8;--blue:#1b6594;--deep:#114a6e;--sky:#d8ecf8;--sun:#ffd43b;--red:#b3261e;--redbg:#ffe1dd}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:Poppins,Figtree,sans-serif;line-height:1.15;margin:0}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;text-align:start}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.stage{height:100%;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 16px;background:var(--sun);font-size:14px;font-weight:600}
+.bar button{min-height:36px;padding:0 14px;border-radius:18px;background:var(--ink);color:#fff;font-weight:600}
+.phone{position:relative;flex:1;min-height:0;background:#fff;overflow:hidden}
+.page{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff;transition:transform .34s cubic-bezier(.22,.8,.3,1),filter .34s}
+#base.under{transform:translateX(-28%);filter:brightness(.72)}
+#detail{transform:translateX(100%);z-index:2}#detail.in{transform:none;box-shadow:-8px 0 24px #0b293b40}
+.drag .page{transition:none}
+header{background:var(--blue);color:#fff;padding:20px 18px}
+header h1{font-size:28px}
+header p{font-size:15px;color:#e3f1fa;margin-top:6px}
+.view{flex:1;min-height:0;overflow-y:auto;padding:18px 16px 24px;-webkit-overflow-scrolling:touch}
+.view>h2,.body>h2{font-size:19px;margin:26px 0 8px}.view>h2:first-child{margin-top:0}
+.view>.hint{font-size:14px;color:var(--soft);margin:-4px 0 10px}
+
+.hero{position:absolute;inset:0 0 auto;z-index:1;padding:0;overflow:hidden;background:var(--blue)}
+.hero .art{position:absolute;inset:0;width:100%;height:100%;opacity:calc(1 - var(--k)*1.15);transform:translateY(calc(var(--k)*-34px)) scale(calc(1 + var(--k)*.12))}
+.hero .art{fill:revert;stroke:none}
+.hero .hi{position:absolute;left:18px;right:18px;bottom:16px}
+.hero h1{font-size:calc(34px - var(--k)*10px)}
+.hero p{font-size:16px;opacity:calc(1 - var(--k)*2);max-height:calc((1 - var(--k))*48px);margin-top:calc((1 - var(--k))*5px);overflow:hidden}
+.plane{animation:fly 1.5s cubic-bezier(.2,.7,.3,1) backwards}
+@keyframes fly{from{transform:translate(-210px,120px);opacity:0}}
+
+nav{display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid var(--line);padding:6px 6px calc(20px + env(safe-area-inset-bottom,0px))}
+nav button{height:52px;display:grid;justify-items:center;align-content:center;gap:1px;font-size:13px;font-weight:600;color:#6d8593}
+nav button span{display:none}nav button[aria-current=page]{color:var(--deep)}nav button[aria-current=page] span{display:block}
+nav svg{width:28px;height:28px}nav [aria-current=page] svg{width:25px;height:25px;fill:#b5dafa}
+nav .add svg{width:36px;height:36px;color:var(--blue)}
+
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{border-radius:20px;padding:13px 15px;min-height:96px;display:grid;grid-template-columns:1fr auto;align-content:space-between;transition:transform .12s}
+.tile:active,.mail:active{transform:scale(.975)}
+.tile svg{width:29px;height:29px}.tile strong{font:700 30px/1 Poppins,sans-serif}.tile b{grid-column:1/-1;font-size:16px;line-height:1.2}
+.tile small{display:block;font-size:13.5px;font-weight:500}
+.tile.job{background:var(--deep);color:#fff}
+
+.card{display:block;width:100%;padding:13px 15px;border-radius:16px;margin-bottom:9px}
+.card b{display:block;font-size:17px;font-weight:700}.card span{font-size:14.5px}
+.nuevo{background:#ffe38a;--av:#805a00}.contactado{background:#dcd3fb;--av:#5b45b0}.por_cotizar{background:#b5dafa;--av:#14639f}.cotizacion_enviada{background:#ffcfa8;--av:#a34a00}.reservado{background:#bde8b8;--av:#1c7a3c}.en_espera{background:#aee7df;--av:#0f7268}.perdido{background:#dde1e4;--av:#56636b}
+.urgent{background:var(--redbg);color:#7a1710}.card.urgent{border:2px solid var(--red)}
+.av{width:42px;height:42px;border-radius:50%;background:var(--av);color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px;flex:none}
+.mails{border-radius:20px;overflow:hidden;display:grid;gap:2px}
+.mail{display:flex;gap:12px;width:100%;padding:12px 14px;transition:transform .12s}
+.mail>span:last-child{flex:1}.mail .l{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:16.5px}
+.mail em{font-style:normal;font-size:13.5px;flex:none;display:flex;gap:6px;align-items:center}
+.mail .s{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mail.new .l,.mail.new .d{font-weight:700}.mail.new em::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--blue)}
+.task{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.task>button:first-child{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.task i{width:26px;height:26px;border:2px solid var(--blue);border-radius:8px;display:grid;place-items:center;color:#fff}
+.task i svg{width:18px;height:18px;stroke-width:3;visibility:hidden}
+.task.done i{background:var(--blue)}.task.done i svg{visibility:visible}
+.task.done b{text-decoration:line-through;color:var(--soft)}
+.task .t{flex:1;min-height:44px}.task b{display:block;font-weight:600}.task span{font-size:14px;color:var(--soft)}.task .late{color:var(--red);font-weight:600}
+
+.find{padding:14px 16px 0}.search{width:100%;min-height:50px;border:0;border-radius:25px;padding:0 20px;background:#e6f1f8}.find .chips{margin:0 -16px;padding:12px 16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0;margin-bottom:4px;scrollbar-width:none}
+.chips button{flex:none;min-height:44px;padding:0 14px;border-radius:22px;font-size:14.5px;font-weight:600;border:2px solid transparent}
+.chips button.all{background:#e9eff3}.chips button[aria-pressed=true]{border-color:var(--ink)}
+.empty{padding:28px 8px;text-align:center;color:var(--soft)}
+
+.dbar{display:flex;align-items:center;gap:12px;padding:12px 14px 6px;transition:background .4s}
+.round{width:44px;height:44px;border-radius:50%;background:#ffffffc9;display:grid;place-items:center;flex:none}
+.dbar b{opacity:0;transform:translateY(6px);transition:.18s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dbar.on b{opacity:1;transform:none}
+.dv{padding:0}.body{padding:16px 16px 28px}.body>h2:first-child{margin-top:4px}
+.dh{position:relative;overflow:hidden;padding:4px 16px 20px}.dh>*{position:relative}
+.dh .wash{position:absolute;inset:0;animation:wash .6s ease-out}@keyframes wash{from{clip-path:circle(0 at 30% 110%)}to{clip-path:circle(150% at 30% 110%)}}
+.who{display:flex;gap:13px;align-items:center}.who .av{width:54px;height:54px;font-size:19px}
+.dh h1{font-size:25px}.dh p{font-size:15.5px;margin-top:2px}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:15px}
+.steps i{height:7px;border-radius:4px;background:#12303f2e}.steps i.on{background:var(--ink)}
+.tabs{position:sticky;top:0;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-bottom:4px solid #e0ebf2}
+.tabs button{min-height:52px;text-align:center;font-weight:600;color:var(--soft);font-size:16px}.tabs [aria-selected=true]{color:var(--deep);font-weight:700}
+.tabs i{position:absolute;bottom:-4px;left:0;width:33.33%;height:4px;background:var(--blue);transition:transform .28s cubic-bezier(.3,.9,.3,1)}
+.acts{display:flex;gap:8px;padding:10px 14px calc(20px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:#fff}
+.acts button{min-height:50px;border-radius:25px;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:700;flex:1 1 auto;padding:0 12px;background:#b5dafa;color:var(--deep);white-space:nowrap}
+.acts .main{background:var(--blue);color:#fff}.acts .wa{background:#087f5b;color:#fff}.acts .dots{flex:0 0 50px;padding:0}
+.menu button{display:flex;width:100%;min-height:56px;align-items:center;gap:14px;border-bottom:1px solid var(--line);font-weight:600}.menu .bad{color:var(--red)}
+.btn{display:flex;width:100%;min-height:50px;align-items:center;justify-content:center;gap:9px;border-radius:13px;background:var(--blue);color:#fff;font-weight:700;padding:8px 16px;text-align:center;margin-top:10px}
+.btn.wa{background:#087f5b}.btn.sec{background:#fff;color:var(--deep);border:2px solid var(--blue)}.btn.bad{background:#fff;color:var(--red);border:2px solid var(--red)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:#e9eff3;border-radius:12px;padding:4px;margin:18px 0 14px}
+.seg button{min-height:44px;border-radius:9px;text-align:center;font-weight:600;font-size:15px}.seg [aria-pressed=true]{background:#fff;color:var(--deep);box-shadow:0 1px 3px #12303f33}
+dl{margin:0}dl div{padding:10px 0;border-bottom:1px solid var(--line)}dt{font-size:14px;color:var(--soft)}dd{margin:1px 0 0;font-weight:600;overflow-wrap:anywhere}
+.box{border-radius:14px;background:var(--sky);padding:14px 16px;margin-bottom:12px}.box .big{font:700 30px/1.1 Poppins,sans-serif}
+.box.urgent{background:var(--redbg)}
+label{display:block;font-weight:600;font-size:15px;margin-top:14px}
+label input,label select,textarea{display:block;width:100%;min-height:48px;border:1.5px solid #9fb4c0;border-radius:11px;background:#fff;padding:9px 12px;margin-top:5px;font-size:16px;font-weight:400}
+textarea{min-height:88px;resize:vertical}
+
+.shade{position:absolute;inset:0;background:#0b293b99;display:flex;align-items:flex-end;z-index:5}
+.sheet{width:100%;max-height:92%;transform-origin:50% 100%;overflow-y:auto;background:#fff;border-radius:20px 20px 0 0;padding:18px 18px 22px;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(70px) scale(.9);opacity:.2}}
+.plus{background:#eaf5fcf2;flex-direction:column;justify-content:flex-end;align-items:center;gap:12px;padding:0 24px calc(26px + env(safe-area-inset-bottom,0px))}
+.plus .o{display:flex;align-items:center;gap:15px;width:100%;max-width:320px;min-height:68px;padding:8px 18px 8px 10px;border-radius:34px;background:#fff;box-shadow:0 3px 14px #114a6e2b;animation:pop .38s cubic-bezier(.2,1.4,.4,1) backwards}
+.plus .o i{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;flex:none}.plus .o b{display:block;font-size:17px}.plus .o span{font-size:14.5px;color:var(--soft)}
+@keyframes pop{from{transform:translateY(120px) scale(.3);opacity:0}}
+.plus .shut{width:56px;height:56px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;margin-top:8px;animation:spin .3s ease-out}.plus .shut svg{transform:rotate(45deg);width:30px;height:30px}
+@keyframes spin{from{transform:rotate(-45deg)}}
+details{margin-top:14px;border-top:1px solid var(--line)}summary{min-height:50px;display:flex;align-items:center;font-weight:700;color:var(--deep);cursor:pointer}
+#fx{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-events:none}
+#load{position:absolute;inset:0;z-index:8;background:#fff;display:grid;place-items:center;transition:opacity .35s}#load p{margin-top:150px;font-weight:600;font-size:17px}
+.sheet h2{font-size:21px}.sheet>p{color:var(--soft);margin-top:6px}
+.msg{white-space:pre-wrap;background:#e3f7e8;border-radius:14px 14px 14px 3px;padding:13px;margin-top:12px;font-size:15px}
+.toast{position:absolute;left:14px;right:14px;bottom:94px;z-index:6;background:var(--ink);color:#fff;border-radius:13px;padding:6px 8px 6px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;font-size:15px}
+.toast button{min-height:44px;padding:0 12px;color:var(--sun);font-weight:700}
+.push{position:absolute;top:10px;left:10px;right:10px;z-index:7;width:auto;background:#fff;border-radius:18px;padding:13px 16px;box-shadow:0 6px 26px #0b293b73;animation:drop .3s ease-out}
+@keyframes drop{from{transform:translateY(-70px)}}
+.push b{display:block}.push span{font-size:15px}
+
+.row{display:grid;grid-template-columns:86px 1fr 76px;gap:10px;align-items:center;padding:6px 0;font-size:15px}
+.row i{display:block;height:24px;border-radius:6px;background:var(--blue);min-width:3px}.row i.paid{background:#2f8f4e}
+.row b{text-align:right}
+.stage2{display:inline-block;background:var(--sun);border-radius:8px;padding:3px 9px;font-size:13.5px;font-weight:600;margin-bottom:8px}
+
+#guide{position:fixed;inset:0;background:var(--sky);z-index:20;overflow-y:auto;padding:18px 18px 40px;display:none}
+#guide.open{display:block}
+#guide h2{font-size:23px;margin-bottom:6px}#guide h3{font-size:18px;margin:26px 0 8px}
+#guide .x{position:sticky;top:0;float:right;min-height:44px;padding:0 16px;border-radius:22px;background:var(--ink);color:#fff;font-weight:600}
+#guide ol{list-style:none;margin:0;padding:0}#guide ol li{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #b9d6e8}
+#guide ol svg{color:#7fa3b8}#guide ol li.ok svg{color:#1c7a3c}#guide ol li.ok{color:var(--soft)}
+.flow{display:grid;gap:5px}.flow div{border-radius:10px;padding:9px 12px;font-size:14.5px}.flow b{display:block;font-size:15.5px}
+.q{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px}.q p{font-weight:600}
+.q .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.q .two button{min-height:46px;border-radius:11px;border:2px solid var(--line);text-align:center;font-weight:600}
+.q .yes[aria-pressed=true]{background:#bde8b8;border-color:#1c7a3c}.q .no[aria-pressed=true]{background:#ffcfa8;border-color:#a34a00}
+@media(min-width:660px){
+ .stage{flex-direction:row;justify-content:center;align-items:center;gap:clamp(20px,4vw,64px);padding:20px}
+ .bar{display:none}
+ .phone{flex:0 0 372px;height:min(100%,800px);border:9px solid var(--ink);border-radius:42px}
+ #guide{position:static;display:block;flex:0 1 440px;height:100%;padding:4px 10px 30px 4px}#guide .x{display:none}
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="bar"><span>Datos inventados</span><button data-a="guide">Guía y opinión</button></div>
+  <main class="phone" id="phone">
+    <section class="page" id="base"></section><section class="page" id="detail" aria-label="Detalle del cliente"></section>
+    <div id="over"></div><div id="toast" role="status"></div><div id="push"></div><canvas id="fx" aria-hidden="true"></canvas>
+  </main>
+  <aside id="guide" aria-label="Guía y opinión"></aside>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i), T='2026-12-28';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const D=s=>Date.UTC(+s.slice(0,4),s.slice(5,7)-1,+s.slice(8))/864e5;
+const add=(s,n)=>new Date((D(s)+n)*864e5).toISOString().slice(0,10);
+const f=s=>s?`${+s.slice(8)} ${M[s.slice(5,7)-1]}${s.slice(0,4)==='2026'?'':' '+s.slice(0,4)}`:'Por definir';
+const rel=s=>{const n=D(s)-D(T);return n===0?'hoy':n===1?'mañana':n===-1?'ayer':n>0?`en ${n} días`:`hace ${-n} días`};
+const usd=n=>Math.round(n).toLocaleString('en-US')+' USD';
+const ic={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>',ppl:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-4 3-6 6.500-6s5.900 2 6.500 6M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.700 3.500 5.500"/>',bag:'<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3M9 12v4M15 12v4"/>',coin:'<circle cx="12" cy="12" r="9"/><path d="M15 9c-.5-1-1.600-1.500-3-1.500-1.700 0-3 .8-3 2.200 0 3.200 6 1.400 6 4.600 0 1.400-1.300 2.200-3 2.200-1.500 0-2.600-.6-3-1.700M12 5.500v13"/>',plus:'<path d="M12 5v14M5 12h14"/>',ok:'<path d="m5 12.500 4.500 4.500L19 7.500"/>',back:'<path d="m14.500 5-7 7 7 7"/>',wa:'<path d="M4 20l1.300-4A8 8 0 1 1 8.500 19z"/><path d="M9 9.500c.5 2.500 3 5 5.500 5.500"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'};
+const I=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ic[n]}</svg>`;
+
+Object.assign(ic,{inbox:'<path d="M4 13 6.500 5h11L20 13v5a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18z"/><path d="M4 13h4.500a3.500 3.500 0 0 0 7 0H20"/>',pen:'<path d="m5 19 1-4L16.500 4.500l3 3L9 18z"/>',chat:'<path d="M4 5h16v11H10l-4.500 4V16H4z"/>',wait:'<path d="M7 4h10M7 20h10M8 4c0 5 8 5 8 8s-8 3-8 8M16 4c0 5-8 5-8 8s8 3 8 8"/>',list:'<path d="m4 7 1.500 1.500L8 6M4 16l1.500 1.500L8 15M12 7h8M12 16h8"/>',dots:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.500"/>',add:'<circle cx="12" cy="12" r="10" stroke-width="1.600"/><path d="M12 7.500v9M7.500 12h9"/>',no:'<circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/>'});
+const fe=l=>l.a?`${f(l.a)} al ${f(l.b)}`:'Fechas por definir';
+const pp=l=>l.pax?`${l.pax} ${l.pax==1?'persona':'personas'}`:'personas por definir';
+const ini=n=>n.split(' ').filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+const ST={nuevo:['Nuevo','Pide atención. Llega del formulario o lo agregas tú.'],contactado:['Contactado','Cambia solo al enviar WhatsApp.'],por_cotizar:['Por cotizar','El azul de hoy: confirmó sus datos y te toca cotizar.'],cotizacion_enviada:['Cotización enviada','Guarda el monto y cuándo volver a escribirle.'],reservado:['Reservado','Empiezan los 30 días de la comisión y las tareas del viaje.'],en_espera:['En espera de apertura','Disney 2028 y Universal 2027, hasta que abra el calendario.'],perdido:['Perdido','Con motivo. Se puede reabrir.']};
+const ORD=['nuevo','contactado','por_cotizar','cotizacion_enviada','reservado'];
+const DEST=['Disney World','Universal Florida','Disney World y Universal Florida','Disneyland','Universal Hollywood','Disneyland y Universal Hollywood','Disney Cruise','Hoteles Xcaret','Hotel Nickelodeon'];
+const P={dw:['Paquete Disney World',10,'t',30],dwt:['Boletos Disney World, 1 o 2 días',0,'s',30],dl:['Paquete Disneyland',10,'t',30],dlt:['Boletos Disneyland, 3 días Park Hopper',5,'s',30],dcl:['Disney Cruise',10,'s',30],uni:['Universal',10,'t',90],xc:['Hoteles Xcaret',10,'t',90],nick:['Hotel Nickelodeon',10,'t',90]};
+const guess=d=>d.startsWith('Disney World')?'dw':d.startsWith('Disneyland')?'dl':d.includes('Cruise')?'dcl':d.includes('Xcaret')?'xc':d.includes('Nickelodeon')?'nick':'uni';
+const TASK={dw:[['Reservar restaurantes y actividades',60],['Comprar pases, si los quiere',7]],dwt:[['Reservar restaurantes y actividades',60],['Comprar pases, si los quiere',3]],dl:[['Reservar restaurantes',60],['Comprar Premier Pass, si lo quiere',2]],dlt:[['Reservar restaurantes',60],['Comprar Premier Pass, si lo quiere',7]],dcl:[['Reservar experiencias, si las quiere',30]],uni:[['Comprar boletos y hospedaje',30]],xc:[['Reservar experiencias',30]],nick:[]};
+const mk=(l,done=[])=>[...TASK[l.res.p],['Empezar el itinerario',10],['Enviar el itinerario',7]].map(([n,d])=>{const x=add(l.a,-d);return{n,due:D(x)<D(l.res.on)?l.res.on:x,done:done.includes(n)}}).sort((a,b)=>D(a.due)-D(b.due));
+const gain=l=>l.res.base*P[l.res.p][1]/100*.9, limit=l=>add(l.res.on,30);
+const payOn=l=>P[l.res.p][2]==='t'?add(l.b,P[l.res.p][3]):l.res.set?add(l.res.set,P[l.res.p][3]):null;
+
+const seed=()=>{let id=0;const L=(name,dest,a,b,pax,st,src,since,x={})=>{const l={id:++id,name,dest,a,b,pax,st,src,since,tel:'55 5555 01'+String(10+id),mail:name.split(' ')[0].toLowerCase().normalize('NFD').replace(/[^a-z]/g,'')+'@ejemplo.com',bud:'De 3,000 a 5,000 USD',notes:'',ex:[],log:[[since,src==='WhatsApp'?'Andy agregó al cliente':'Llegó del formulario']],...x};if(l.res)l.tasks=mk(l,x.done);return l};
+return{leads:[
+L('Mariana Torres','Disney World','2027-07-19','2027-07-25',5,'nuevo','TikTok','2026-12-28',{bud:'De 5,000 a 7,000 USD',ex:[['¿Cuenta con visa y pasaporte vigentes?','Sí'],['Edades de los viajeros','41, 39, 15, 9 y 6 años'],['Hotel deseado','Uno dentro de Disney'],['Servicios adicionales','Entradas a parques, Plan de alimentos, Memory Maker'],['Parques que quiere conocer','Magic Kingdom, Hollywood Studios, Animal Kingdom'],['Habitaciones','1 habitación para 5 personas'],['Otro detalle','Celebramos un cumpleaños el 21 de julio']]}),
+L('Jorge Salas','Disneyland y Universal Hollywood','2027-04-05','2027-04-10',4,'nuevo','Instagram','2026-12-27',{ex:[['¿Cuenta con visa y pasaporte vigentes?','En trámite'],['Edades de los viajeros','35, 34, 8 y 4 años'],['Parques que quiere conocer','Disneyland, California Adventure']]}),
+L('Paola Ríos','Hoteles Xcaret','2027-02-12','2027-02-15',2,'contactado','WhatsApp','2026-12-26',{bud:'Por confirmar'}),
+L('Luis Medina','Disney Cruise','2027-06-14','2027-06-18',4,'contactado','Facebook','2026-12-24',{ex:[['Puerto de salida','Fort Lauderdale'],['Noches de preferencia','4 noches']]}),
+L('Fernanda Cruz','Disney World y Universal Florida','2027-08-02','2027-08-10',6,'por_cotizar','TikTok','2026-12-27',{bud:'Más de 7,000 USD',notes:'Prefiere dos habitaciones conectadas.'}),
+L('Daniela Peña','Hotel Nickelodeon','2027-03-26','2027-03-30',4,'por_cotizar','Instagram','2026-12-26'),
+L('Ricardo Núñez','Disneyland','2027-05-10','2027-05-14',3,'cotizacion_enviada','TikTok','2026-12-21',{quote:2850,next:'2026-12-28'}),
+L('Sofía Herrera','Universal Florida','2027-07-05','2027-07-10',4,'cotizacion_enviada','Facebook','2026-12-23',{quote:3400,next:'2026-12-30'}),
+L('Andrea Gómez','Disney World','2027-03-01','2027-03-07',4,'reservado','TikTok','2026-12-01',{res:{p:'dw',on:'2026-12-01',base:4200}}),
+L('Valeria Ortiz','Disney World','2027-01-04','2027-01-10',5,'reservado','Instagram','2026-09-15',{res:{p:'dw',on:'2026-09-15',base:5100,reg:'2026-09-20',set:'2026-11-20'},done:['Reservar restaurantes y actividades','Empezar el itinerario']}),
+L('Carlos Vega','Disney Cruise','2027-01-16','2027-01-20',4,'reservado','Algún conocido','2026-11-20',{res:{p:'dcl',on:'2026-11-20',base:3600,reg:'2026-11-25',set:'2026-12-10'},done:['Reservar experiencias, si las quiere']}),
+L('Ximena Lara','Disney World','2026-11-08','2026-11-14',3,'reservado','TikTok','2026-07-02',{res:{p:'dw',on:'2026-07-02',base:4000,reg:'2026-07-10',set:'2026-10-01',paid:'2026-12-14'},done:['Reservar restaurantes y actividades','Comprar pases, si los quiere','Empezar el itinerario','Enviar el itinerario']}),
+L('Diego Aguilar','Disney World','2028-03-20','2028-03-27',5,'en_espera','TikTok','2026-12-11'),
+L('Natalia Campos','Universal Florida','2027-11-15','2027-11-20',2,'en_espera','Facebook','2026-12-15'),
+L('Omar Fuentes','Hoteles Xcaret','2027-01-22','2027-01-25',2,'perdido','WhatsApp','2026-12-05',{why:'Eligió otra agencia'})],
+tab:'hoy',open:0,seg:'res',fil:'',q:'',rep:'',did:{},sim:0}};
+const KEY='oht-proto-1',RK='oht-review-1';
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let S=get(KEY)||seed(),R=get(RK)||{},undo=null,tm,last;
+const L=()=>S.leads.find(l=>l.id===S.open);
+const log=(l,t)=>l.log.unshift([T,t]);
+
+const snip=l=>l.st==='cotizacion_enviada'?`${usd(l.quote)}. Escribir ${rel(l.next)}`:l.st==='reservado'?`Viaja ${rel(l.a)}. ${l.tasks.filter(t=>!t.done).length} tareas pendientes`:l.st==='perdido'?l.why:l.a?`${f(l.a)}, ${pp(l)}`:'Fechas por definir';
+const card=l=>`<button class="mail ${l.st}${l.st==='nuevo'&&!l.seen?' new':''}" data-a="open" data-v="${l.id}"><span class="av">${esc(ini(l.name))}</span><span><span class="l"><span>${esc(l.name)}</span><em>${l.since===T?'hoy':f(l.since)}</em></span><span class="s d">${esc(l.dest)}</span><span class="s">${ST[l.st][0]}. ${esc(snip(l))}</span></span></button>`;
+const group=a=>`<div class="mails">${a.map(card).join('')}</div>`;
+const task=(l,t,i,who=1)=>`<div class="task${t.done?' done':''}"><button data-a="tick" data-v="${l.id}" data-i="${i}" aria-pressed="${t.done}" aria-label="Marcar: ${esc(t.n)}"><i>${I('ok')}</i></button><button class="t" data-a="open" data-v="${l.id}"><b>${esc(t.n)}</b><span class="${!t.done&&D(t.due)<=D(T)?'late':''}">${who?esc(l.name)+', ':''}${t.done?'hecha':rel(t.due)}</span></button></div>`;
+const head=(t,p)=>`<header><h1>${t}</h1><p>${p}</p></header>`;
+const allT=()=>S.leads.filter(l=>l.st!=='perdido').flatMap(l=>(l.tasks||[]).map((t,i)=>({l,t,i})));
+const pend=()=>S.leads.filter(l=>l.st==='reservado'&&!l.res.reg).sort((a,b)=>D(limit(a))-D(limit(b)));
+
+const V={
+hoy(){const ts=allT().filter(x=>!x.t.done).sort((a,b)=>D(a.t.due)-D(b.t.due)),now=ts.filter(x=>D(x.t.due)<=D(T)),soon=ts.filter(x=>D(x.t.due)>D(T)&&D(x.t.due)<=D(T)+10),n=s=>S.leads.filter(l=>l.st===s).length,fu=S.leads.filter(l=>l.st==='cotizacion_enviada'&&D(l.next)<=D(T)),pa=pend(),pe=pa.filter(l=>D(limit(l))-D(T)<=7);
+const t=(c,i,v,b,a,x='')=>`<button class="tile ${c}" ${a}>${I(i)}<strong>${v}</strong><b>${b}${x?`<small>${x}</small>`:''}</b></button>`;
+return`<header class="hero" id="hero"><svg class="art" viewBox="0 0 390 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3f9fd8"/><stop offset=".68" stop-color="#bfe6f8"/></linearGradient></defs><path fill="url(#sk)" d="M0 0h390v230H0z"/><circle cx="82" cy="112" r="62" fill="#ffd43b" opacity=".28"/><circle cx="82" cy="112" r="43" fill="#ffd43b"/><path fill="#fff" opacity=".75" d="M-10 176c4-22 32-26 42-10 10-24 48-22 54 4 20-8 36 4 36 20H-10z"/><path fill="#fff" opacity=".55" d="M210 190c2-16 24-20 32-8 8-18 38-16 42 4 14-6 28 2 28 14H210z"/><path fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="1 10" stroke-linecap="round" d="M96 206c60-14 96-44 104-78 6-30-32-38-36-10-4 34 56 24 112-28"/><g class="plane"><g transform="translate(312 68) rotate(-24) scale(1.25)"><path fill="#cfe3ef" d="M4-4-8-22h8L18-4z"/><path fill="#ffd43b" d="m-29 0-11-18h10L-14-2z"/><path fill="#fff" d="M-36 3C-33-7 8-9 25-5c9 2 13 7 9 10-4 4-42 6-60 3-6-1-10-2-10-5z"/><path fill="#8fb4c8" d="M4 3-13 26h10L18 4z"/><path fill="none" stroke="#1b6594" stroke-width="3" stroke-dasharray=".1 7" stroke-linecap="round" d="M-16-2H20"/></g></g><path fill="#1b6594" d="M0 226h390v94H0z"/><path fill="#ffe3a3" d="M226 230c14-20 50-28 84-26 34 2 58 12 72 26z"/><path fill="none" stroke="#8a5a2b" stroke-width="7" stroke-linecap="round" d="M318 206c-2-24 2-40 12-58"/><g fill="#1f8a5b"><path d="M330 148c-14-16-34-14-44 0 18-6 30-4 44 0z"/><path d="M330 148c-22-4-36 10-36 28 10-16 20-24 36-28z"/><path d="M330 148c12-18 32-18 44-6-18-2-30 0-44 6z"/><path d="M330 148c20-4 36 8 38 26-12-14-22-22-38-26z"/></g><path fill="#c8512b" d="M262 200h34v20h-34z"/><path fill="none" stroke="#7a2d14" stroke-width="3" d="M273 200v-6h12v6M270 200v20M288 200v20"/><path fill="none" stroke="#6fb4dc" stroke-width="3" stroke-linecap="round" d="M268 244h34M300 262h46M330 240h26M262 284h30"/></svg><div class="hi"><h1>Hola, Andy</h1><p>¿A quién harás viajar hoy?</p></div></header><div class="view" id="hv"><div class="tiles">${t('job','list',now.length,'Tareas de hoy','data-a="jump"')}${t('nuevo','inbox',n('nuevo'),'Por contactar','data-a="cat" data-v="nuevo"')}${t('por_cotizar','pen',n('por_cotizar'),'Por cotizar','data-a="cat" data-v="por_cotizar"')}${t('cotizacion_enviada','chat',fu.length,'Volver a escribir','data-a="cat" data-v="cotizacion_enviada"')}${t(pe.length?'urgent':'reservado','coin',pa.length,'Comisiones','data-a="tab" data-v="gan"',pa.length?'Vence '+rel(limit(pa[0])):'Al corriente')}${t('en_espera','wait',n('en_espera'),'En espera','data-a="cat" data-v="en_espera"')}</div>
+<h2 id="today">Para hoy</h2>${pe.map(l=>`<button class="card urgent" data-a="open" data-v="${l.id}"><b>Registra la comisión de ${esc(l.name)}</b><span>Vence ${rel(limit(l))}, el ${f(limit(l))}. Estimado: ${usd(gain(l))}</span></button>`).join('')}${now.map(x=>task(x.l,x.t,x.i)).join('')}${pe.length+now.length?'':'<p class="empty">No hay pendientes para hoy.</p>'}
+${soon.length?`<h2>Próximos 10 días</h2>${soon.map(x=>task(x.l,x.t,x.i)).join('')}`:''}</div>`},
+cli(){return`<div class="find"><input class="search" id="q" type="search" placeholder="Buscar cliente" aria-label="Buscar por nombre, destino o teléfono" value="${esc(S.q)}"><div class="chips"><button class="all" data-a="fil" data-v="" aria-pressed="${!S.fil}">Todos ${S.leads.length}</button>${Object.keys(ST).map(s=>`<button class="${s}" data-a="fil" data-v="${s}" aria-pressed="${S.fil===s}">${ST[s][0]} ${S.leads.filter(l=>l.st===s).length}</button>`).join('')}</div></div><div class="view" style="padding:4px 10px 20px" id="list">${list()}</div>`},
+via(){const r=S.leads.filter(l=>l.st==='reservado'&&D(l.b)>=D(T)).sort((a,b)=>D(a.a)-D(b.a));return head('Viajes','Reservados, del más próximo al más lejano')+`<div class="view">${r.map(l=>{const o=l.tasks.map((t,i)=>({t,i})),n=o.filter(x=>x.t.done).length;return`<h2>${esc(l.name)}</h2><p class="hint">${esc(l.dest)}, ${f(l.a)}. ${n} de ${o.length} tareas listas.</p>${o.map(x=>task(l,x.t,x.i,0)).join('')}`}).join('')||'<p class="empty">Cuando registres una reservación, aquí verás sus tareas.</p>'}</div>`},
+gan(){const rs=S.leads.filter(l=>l.st==='reservado'&&gain(l)>0),mo={},wait=[];rs.forEach(l=>{const p=l.res.paid||payOn(l);if(!p)return wait.push(l);const k=p.slice(0,7);(mo[k]??={t:0,n:[],paid:0});mo[k].t+=gain(l);mo[k].n.push(l.name);if(l.res.paid)mo[k].paid=1});const ks=Object.keys(mo).sort(),mx=Math.max(...ks.map(k=>mo[k].t),1),nx=ks.find(k=>!mo[k].paid),pe=pend();
+const src=S.leads.filter(l=>!S.rep||l.dest.includes(S.rep)),fn=[['Solicitudes',src.length],['Contactadas',src.filter(l=>ORD.indexOf(l.st)>0).length],['Cotizadas',src.filter(l=>ORD.indexOf(l.st)>2).length],['Reservadas',src.filter(l=>l.st==='reservado').length]];
+return head('Ganancias','Montos estimados, después del reparto')+`<div class="view">${nx?`<div class="box"><span>Siguiente pago: ${M[nx.slice(5)-1]} ${nx.slice(0,4)}</span><div class="big">${usd(mo[nx].t)}</div><span>${esc(mo[nx].n.join(', '))}</span></div>`:''}
+<h2>Por registrar</h2>${pe.map(l=>`<button class="card ${D(limit(l))-D(T)<=7?'urgent':'reservado'}" data-a="open" data-v="${l.id}"><b>${esc(l.name)}</b><span>${usd(gain(l))}. Vence ${rel(limit(l))}</span></button>`).join('')||'<p class="empty">Todo está registrado.</p>'}
+<h2>Pagos por mes</h2>${ks.map(k=>`<div class="row"><span>${M[k.slice(5)-1]} ${k.slice(0,4)}</span><i class="${mo[k].paid?'paid':''}" style="width:${mo[k].t/mx*100}%"></i><b>${Math.round(mo[k].t)}</b></div>`).join('')}<p class="hint" style="margin-top:4px">En USD. Verde: ya pagado. Azul: esperado.${wait.length?' Falta que liquide: '+esc(wait.map(l=>l.name).join(', '))+'.':''}</p>
+<h2>Tu avance</h2><span class="stage2">Llega en la segunda etapa</span><label style="margin-top:4px">Destino<select id="rep"><option value="">Todos</option>${['Disney World','Disneyland','Disney Cruise','Universal','Xcaret','Nickelodeon'].map(x=>`<option ${S.rep===x?'selected':''}>${x}</option>`).join('')}</select></label><div style="margin-top:12px">${fn.map(([n,v])=>`<div class="row"><span>${n}</span><i style="width:${v/(fn[0][1]||1)*100}%"></i><b>${v}</b></div>`).join('')}</div></div>`},
+det(){const l=L(),k=ORD.indexOf(l.st),rs=l.st==='reservado',sg=['res','form','his'].indexOf(S.seg);
+const main={contactado:['conf','Ya confirmó'],por_cotizar:['cot','Ya coticé'],cotizacion_enviada:['resv','Ya reservó'],en_espera:['conf','Ya abrió'],perdido:['reop','Reabrir'],reservado:!l.res?.reg?['reg','Comisión lista']:!l.res.set?['set','Ya liquidó']:['cal','Calendario']}[l.st];
+const wa=`<button class="wa" data-a="wa">${I('wa')}WhatsApp</button>`,mb=main?`<button class="main" data-a="${main[0]}">${main[1]}</button>`:'';
+let body;
+if(sg===1)body=`<dl>${[['Nombre completo',l.name],['Teléfono',l.tel],['Correo',l.mail],['Destino',l.dest],['Fechas',fe(l)],['Personas',l.pax||'Por definir'],['Presupuesto',l.bud],['Cómo se enteró',l.src],...l.ex].map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
+else if(sg===2)body=`<dl>${l.log.map(([d,t])=>`<div><dt>${f(d)}</dt><dd>${esc(t)}</dd></div>`).join('')}</dl>`;
+else body=(rs?`<div class="box ${!l.res.reg&&D(limit(l))-D(T)<=7?'urgent':''}"><span>${l.res.paid?'Comisión pagada':l.res.reg?'Comisión registrada':'Comisión por registrar, vence '+rel(limit(l))}</span><div class="big">${usd(gain(l))}</div><span>${P[l.res.p][0]}, ${P[l.res.p][1]} % de ${usd(l.res.base)}. Pago esperado: ${l.res.paid?f(l.res.paid):payOn(l)?f(payOn(l)):'cuando el cliente liquide'}</span></div>`:'')+(l.tasks?.length?`<h2>Tareas</h2>${l.tasks.map((t,i)=>task(l,t,i,0)).join('')}`:'')+`<dl style="margin-top:8px"><div><dt>Viaje</dt><dd>${esc(l.dest)}<br>${fe(l)}</dd></div><div><dt>Personas y presupuesto</dt><dd>${l.pax?pp(l):'Personas por definir'}. Presupuesto: ${esc(l.bud)}</dd></div>${l.quote?`<div><dt>Cotización</dt><dd>${usd(l.quote)}${l.st==='cotizacion_enviada'?'. Volver a escribir '+rel(l.next):''}</dd></div>`:''}${l.why?`<div><dt>Motivo</dt><dd>${esc(l.why)}</dd></div>`:''}</dl><label>Notas<textarea id="notes" placeholder="Solo las ven Andy y Alex">${esc(l.notes)}</textarea></label>`;
+return`<div class="dbar ${l.st}"><button class="round" data-a="back" aria-label="Volver">${I('back')}</button><b>${esc(l.name)}</b></div><div class="view dv"><div class="dh ${wash||l.st}">${wash?`<i class="wash ${l.st}"></i>`:''}<div class="who ${l.st}" style="background:none"><span class="av">${esc(ini(l.name))}</span><div><h1>${esc(l.name)}</h1><p><b>${ST[l.st][0]}</b>, ${esc(l.dest)}</p></div></div>${k>=0?`<div class="steps" role="img" aria-label="Paso ${k+1} de 5">${ORD.map((_,i)=>`<i class="${i<=k?'on':''}"></i>`).join('')}</div>`:''}</div><div class="tabs" role="tablist">${[['res','Viaje'],['form','Respuestas'],['his','Historial']].map(([v,n],i)=>`<button role="tab" data-a="seg" data-v="${v}" aria-selected="${i===sg}">${n}</button>`).join('')}<i style="transform:translateX(${Math.max(0,sg)*100}%)"></i></div><div class="body">${body}</div></div><div class="acts">${l.st==='nuevo'?wa.replace('class="wa"','class="wa" style="flex-grow:3"')+'<button data-a="conf">Ya confirmó</button>':mb+wa}<button class="dots" data-a="more" aria-label="Más acciones">${I('dots')}</button></div>`}
+};
+const list=()=>{const q=S.q.toLowerCase().trim(),r=S.leads.filter(l=>(!S.fil||l.st===S.fil)&&(!q||(l.name+l.dest+l.tel+l.tel.replace(/ /g,'')).toLowerCase().includes(q))).sort((a,b)=>D(b.since)-D(a.since));return r.length?group(r):'<p class="empty">Nadie coincide. Prueba con otro nombre o quita el filtro.</p>'};
+
+const STEPS=[['push','Abre el aviso de una solicitud nueva'],['wa','Envíale un WhatsApp y mira cómo cambia de color'],['conf','Marca que ya confirmó sus datos'],['cot','Registra que enviaste la cotización'],['resv','Registra su reservación y revisa la comisión estimada'],['tick','Completa una tarea del viaje'],['plus','Abre el botón + y agrega algo']];
+const Q=[['ini','El inicio con la ilustración y las categorías'],['nav','Entrar a un cliente y volver, como en Gmail'],['bar','La barra de abajo y el botón +'],['act','Las acciones de cada cliente: ¿son las que más usas?'],['col','Los colores de cada estado'],['flu','Los estados y su orden'],['fil','Los renglones de la lista: ¿falta o sobra algún dato?'],['wa','El texto de los mensajes de WhatsApp'],['res','Los datos que pide al reservar'],['tar','Las tareas de cada destino y con cuántos días avisar'],['gan','La pantalla Ganancias'],['otr','La app en general: ¿qué te falta para dejar la hoja?']];
+const guide=()=>{const n=STEPS.filter(s=>S.did[s[0]]).length,a=Q.filter(q=>R[q[0]]?.v).length;$('guide').innerHTML=`<button class="x" data-a="guide">Volver a la app</button><h2>Prueba la app y dinos qué cambiar</h2><p>Es una maqueta: los clientes son inventados y nada se envía de verdad. Para esta prueba, hoy es 28 de diciembre.</p>
+<button class="btn" data-a="sim">Simular una solicitud nueva</button><button class="btn sec" data-a="magic">Ver la animación de carga</button>
+<h3>Recorrido sugerido: ${n} de ${STEPS.length}</h3><ol>${STEPS.map(([k,t])=>`<li class="${S.did[k]?'ok':''}">${I('ok')}<span>${t}</span></li>`).join('')}</ol>
+<h3>Los estados</h3><div class="flow">${Object.entries(ST).map(([k,[a,b]])=>`<div class="${k}"><b>${a}</b>${b}</div>`).join('')}</div>
+<h3>Tu opinión: ${a} de ${Q.length}</h3>${Q.map(([k,t])=>`<div class="q"><p>${t}</p><div class="two"><button class="yes" data-a="rev" data-v="${k}" data-i="si" aria-pressed="${R[k]?.v==='si'}">Me gusta</button><button class="no" data-a="rev" data-v="${k}" data-i="no" aria-pressed="${R[k]?.v==='no'}">Cambiaría</button></div>${R[k]?.v?`<label>Comentario<textarea id="c-${k}" data-c="${k}">${esc(R[k].c)}</textarea></label>`:''}</div>`).join('')}
+<button class="btn" data-a="copy">Copiar mi opinión para Alex</button><p id="copied" role="status" style="margin-top:8px"></p><textarea id="out" readonly hidden aria-label="Tu opinión en texto"></textarea>
+<button class="btn sec" data-a="reset">Reiniciar los datos de prueba</button>`};
+let wash='',shown='';
+const NAV=[['hoy','Hoy','sun'],['cli','Clientes','ppl'],0,['via','Viajes','bag'],['gan','Ganancias','coin']];
+const base=()=>{const b=$('base'),o=b.querySelector('.view'),same=shown===S.tab,y=same&&o?o.scrollTop:0;shown=S.tab;b.innerHTML=V[S.tab]()+`<nav aria-label="Secciones">${NAV.map(n=>n?`<button data-a="tab" data-v="${n[0]}" aria-label="${n[1]}" ${S.tab===n[0]?'aria-current="page"':''}>${I(n[2])}<span>${n[1]}</span></button>`:`<button class="add" data-a="plus" aria-label="Agregar">${I('add')}</button>`).join('')}</nav>`;const v=b.querySelector('.view');if(S.tab==='hoy'){if(same)b.querySelector('.plane').style.animation='none';hero(v)}v.scrollTop=y};
+const hero=v=>{const h=$('hero'),H=Math.round($('phone').clientHeight*.4),C=76,go=()=>{const k=Math.min(1,Math.max(0,v.scrollTop/(H-C)));h.style.setProperty('--k',k);h.style.height=H-k*(H-C)+'px'};v.style.paddingTop=H+16+'px';v.style.scrollPaddingTop=C+12+'px';v.onscroll=go;go()};
+const detail=(keep)=>{const d=$('detail'),l=S.open&&L();if(!l)return;const o=d.querySelector('.view'),y=keep&&o?o.scrollTop:0;d.innerHTML=V.det();wash='';const v=d.querySelector('.view'),bar=d.querySelector('.dbar');v.onscroll=()=>bar.classList.toggle('on',v.scrollTop>56);v.scrollTop=y};
+const slide=()=>{const on=!!S.open;$('detail').classList.toggle('in',on);$('base').classList.toggle('under',on);$('base').inert=on;$('detail').inert=!on};
+const render=(keep)=>{base();detail(keep);slide();put(KEY,S)};
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+let ps=[],raf=0,src=null;
+const paint=()=>{const c=$('fx'),w=c.clientWidth,h=c.clientHeight,x=c.getContext('2d'),q=devicePixelRatio||1;if(c.width!==Math.round(w*q)){c.width=w*q;c.height=h*q}x.setTransform(q,0,0,q,0,0);x.clearRect(0,0,w,h);src?.(w,h);
+ps=ps.filter(p=>(p.t+=.018*p.v)<1);for(const p of ps){p.x+=p.dx;p.y+=p.dy;p.dy+=.035;const s=p.s*(1-p.t)*(.75+.25*Math.sin(p.t*30));x.globalAlpha=1-p.t;x.fillStyle=p.c;x.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,z=i%2?s*.32:s;x.lineTo(p.x+Math.cos(a)*z,p.y+Math.sin(a)*z)}x.fill()}
+x.globalAlpha=1;raf=ps.length||src?requestAnimationFrame(paint):0};
+const CO=['#1b6594','#ffd43b','#7b63d6','#4fb3e8','#ff9f5a'];
+const star=(x,y,p)=>ps.push({x,y,t:0,v:1+Math.random(),s:3+Math.random()*6,c:CO[Math.random()*5|0],dx:(Math.random()-.5)*p,dy:(Math.random()-.6)*p});
+const burst=()=>{if(calm.matches)return;const p=$('phone');for(let i=0;i<70;i++)star(p.clientWidth/2,150,9);raf||=requestAnimationFrame(paint)};
+const loading=(ms=1700)=>{$('load')?.remove();$('phone').insertAdjacentHTML('beforeend','<div id="load" role="status"><p>Preparando tus viajes</p></div>');const t0=performance.now();if(!calm.matches){src=(w,h)=>{const t=(performance.now()-t0)/520;for(let i=0;i<4;i++){const a=t*2.4-i*.02;star(w/2+Math.sin(a)*78,h/2-34+Math.sin(a*2)*30,.7)}};raf||=requestAnimationFrame(paint)}setTimeout(()=>{src=null;const e=$('load');if(e){e.style.opacity=0;setTimeout(()=>e.remove(),350)}},ms)};
+const did=k=>{if(!S.did[k]){S.did[k]=1;const g=$('guide'),y=g.scrollTop;guide();g.scrollTop=y}};
+const toast=(t,u)=>{clearTimeout(tm);undo=u||null;$('toast').innerHTML=`<div class="toast"><span>${esc(t)}</span>${u?'<button data-a="undo">Deshacer</button>':''}</div>`;tm=setTimeout(()=>{$('toast').innerHTML='';undo=null},7000)};
+const sheet=h=>{clearTimeout(tm);$('toast').innerHTML='';undo=null;last=document.activeElement;$('over').innerHTML=`<div class="shade" data-a="shade"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${h}<button class="btn sec" type="button" data-a="close">Cancelar</button></div></div>`;$('over').querySelector('.sheet').focus()};
+const close=()=>{$('over').innerHTML='';if(last?.isConnected)last.focus()};
+const move=(st,msg,fn)=>{const l=L(),old=JSON.stringify(l);fn?.(l);if(l.st!==st){wash=l.st;if(st==='reservado')setTimeout(burst,120);log(l,`${ST[l.st][0]} → ${ST[st][0]}`);l.st=st}close();render();toast(msg,()=>{S.leads[S.leads.findIndex(x=>x.id===l.id)]=JSON.parse(old);render()})};
+const first=l=>l.name.split(' ')[0];
+const MSG={conf:['Confirmar datos',l=>`Hola 👋🏻\n\nSoy Andy Lugo de Oh happy trip, agente de viajes, certificada en Disney y Universal.\n\nEstamos trabajando en tu cotización.\n\nSolo para confirmar:\n\nDestino: ${l.dest}\nFechas: ${fe(l)}\nCantidad de personas: ${l.pax||"Por confirmar"}\nPresupuesto: ${l.bud}\n\n¿Es correcto?`],seg:['Dar seguimiento',l=>`Hola, ${first(l)}. ¿Pudiste revisar la cotización de ${l.dest}? Con gusto resuelvo tus dudas o la ajustamos.`],via:['Antes del viaje',l=>`Hola, ${first(l)}. Ya casi es tu viaje a ${l.dest}. Te comparto tu itinerario y quedo al pendiente de lo que necesites.`]};
+const calc=()=>{const p=P[$('r-p').value],b=+$('r-b').value||0,on=$('r-on').value;$('r-out').innerHTML=`<span>Tu parte estimada</span><div class="big">${usd(b*p[1]/100*.9)}</div><span>${p[1]?p[1]+' % de comisión; recibes el 90 %.':'Este producto no paga comisión.'} ${on?'Regístrala antes del '+f(add(on,30))+'.':''}</span>`};
+
+const A={
+tab(v){S.tab=v;S.open=0;render()},open(v){S.open=+v;S.seg='res';render()},back(){S.open=0;render()},
+seg(v){S.seg=v;render(1)},fil(v){S.fil=v;render()},guide(){$('guide').classList.toggle('open')},close,
+shade(v,i,e){if(e.target.dataset.a==='shade')close()},
+undo(){const u=undo;$('toast').innerHTML='';undo=null;u?.()},
+tick(v,i){const l=S.leads.find(x=>x.id==v),t=l.tasks[i];t.done=!t.done;log(l,(t.done?'Tarea hecha: ':'Tarea pendiente: ')+t.n);did('tick');render(1);if(t.done)toast('Tarea completada',()=>{t.done=false;render(1)})},
+wa(v,k){const l=L();k=k||(l.st==='cotizacion_enviada'?'seg':l.st==='reservado'?'via':'conf');sheet(`<h2>Mensaje para ${esc(first(l))}</h2><label>Plantilla<select id="tpl">${Object.entries(MSG).map(([a,[n]])=>`<option value="${a}" ${a===k?'selected':''}>${n}</option>`).join('')}</select></label><div class="msg" id="msg">${esc(MSG[k][1](l))}</div><button class="btn wa" data-a="send">${I('wa')}Abrir WhatsApp</button><p style="font-size:14px">En el prototipo no se envía nada.</p>`)},
+send(){const l=L(),n=MSG[$('tpl').value][0];did('wa');if(l.st==='nuevo')move('contactado','Pasó a Contactado',x=>log(x,'WhatsApp: '+n));else{log(l,'WhatsApp: '+n);close();render();toast('Quedó anotado en el historial')}},
+conf(){did('conf');move('por_cotizar','Pasó a Por cotizar')},
+cot(){sheet(`<h2>Cotización enviada</h2><p>Así sabrás cuánto le ofreciste y cuándo volver a escribirle.</p><form id="fc"><label>Monto en USD<input id="c-m" type="number" inputmode="decimal" min="1" required placeholder="4500"></label><label>Volver a escribirle<input id="c-n" type="date" min="${T}" value="${add(T,3)}" required></label><button class="btn">Guardar</button></form>`)},
+resv(){const l=L();sheet(`<h2>Registrar reservación</h2><form id="fr"><label>Fecha de la reservación<input id="r-on" type="date" max="${T}" value="${T}" required></label><label>Producto<select id="r-p">${Object.entries(P).map(([k,p])=>`<option value="${k}" ${guess(l.dest)===k?'selected':''}>${p[0]}</option>`).join('')}</select></label><label>Monto sin impuestos, en USD<input id="r-b" type="number" inputmode="decimal" min="1" required value="${l.quote||''}"></label><label>Salida<input id="r-a" type="date" required value="${l.a||''}"></label><label>Regreso<input id="r-z" type="date" required value="${l.b||''}"></label><div class="box" id="r-out" style="margin-top:16px"></div><p id="r-err" role="alert" style="color:var(--red);font-weight:600"></p><button class="btn">Guardar reservación</button></form>`);calc()},
+reg(){const l=L();l.res.reg=T;log(l,'Comisión registrada');render(1);toast('Comisión registrada',()=>{l.res.reg=null;l.log.shift();render(1)})},
+set(){const l=L();l.res.set=T;log(l,'El cliente liquidó');render(1);toast('Ya cuenta como venta',()=>{l.res.set=null;l.log.shift();render(1)})},
+cal(){const l=L();sheet(`<h2>Evento para tu calendario</h2><div class="box" style="margin-top:12px"><b>Viaje de ${esc(l.name)}</b><br>${f(l.a)} al ${f(l.b)}<br>${esc(l.dest)}, ${pp(l)}<br>Tel. ${l.tel}</div><p>En la app real, este botón abre el calendario del iPhone para guardarlo.</p>`)},
+more(){const l=L();sheet(`<h2>Más opciones</h2><p>Úsalas cuando el cliente se sale del camino normal.</p>${l.st!=='en_espera'&&l.st!=='reservado'?'<button class="btn sec" data-a="wait">En espera de apertura</button>':''}${l.st!=='perdido'?`<form id="fp"><label>Motivo para marcarlo perdido<select id="p-w">${['No respondió','Presupuesto','Eligió otra agencia','Canceló el viaje','Otro'].map(x=>`<option>${x}</option>`).join('')}</select></label><button class="btn bad">Marcar como perdido</button></form>`:''}`)},
+wait(){move('en_espera','Pasó a En espera de apertura')},reop(){move('nuevo','Cliente reabierto',l=>{delete l.why})},
+new(){sheet(`<h2>Agregar cliente</h2><p>Para quien te escribe directo por WhatsApp.</p><form id="fn"><label>Nombre<input id="n-n" required autocomplete="off"></label><label>Teléfono<input id="n-t" type="tel" required autocomplete="off"></label><label>Destino<select id="n-d">${DEST.map(d=>`<option>${d}</option>`).join('')}</select></label><label>Cómo llegó<select id="n-s">${['WhatsApp','TikTok','Instagram','Facebook','Algún conocido'].map(d=>`<option>${d}</option>`).join('')}</select></label><button class="btn">Agregar</button></form>`)},
+sim(){$('guide').classList.remove('open');close();const N=['Camila Duarte','Héctor Lozano','Renata Silva'][S.sim%3];S.sim++;const l={id:Math.max(...S.leads.map(x=>x.id))+1,name:N,dest:'Disney World',a:'2027-05-17',b:'2027-05-23',pax:4,st:'nuevo',src:'TikTok',since:T,tel:'55 5555 0190',mail:'cliente@ejemplo.com',bud:'De 3,000 a 5,000 USD',notes:'',ex:[['¿Cuenta con visa y pasaporte vigentes?','Sí'],['Edades de los viajeros','38, 36, 10 y 7 años'],['Servicios adicionales','Hotel Disney, Entradas a parques']],log:[[T,'Llegó del formulario']]};S.leads.unshift(l);render(1);$('push').innerHTML=`<button class="push" data-a="push" data-v="${l.id}"><b>Nueva solicitud: ${N}</b><span>Disney World, 4 personas, 17 may 2027</span></button>`},
+push(v){$('push').innerHTML='';did('push');A.open(v)},
+rev(v,i){R[v]={v:i,c:R[v]?.c||''};put(RK,R);const g=$('guide'),y=g.scrollTop;guide();g.scrollTop=y},
+async copy(){const t='Mi opinión del prototipo de Oh Happy Trip\n\n'+Q.map(([k,q])=>`${q}\n${R[k]?.v==='si'?'Me gusta':R[k]?.v==='no'?'Cambiaría algo':'Sin responder'}${R[k]?.c?': '+R[k].c:''}`).join('\n\n');try{await navigator.clipboard.writeText(t);$('copied').textContent='Copiado. Pégalo en un WhatsApp para Alex.'}catch{const o=$('out');o.hidden=false;o.value=t;o.style.minHeight='200px';o.focus();o.select();$('copied').textContent='Mantén presionado el texto para copiarlo.'}},
+reset(){S=seed();$('push').innerHTML='';$('toast').innerHTML='';close();guide();render()}
+};
+Object.assign(A,{
+tab(v,i,e){if(e){S.fil='';S.q=''}S.tab=v;S.open=0;shown='';render()},
+open(v){S.open=+v;S.seg='res';const l=L();l.seen=1;$('push').innerHTML='';detail();$('detail').offsetWidth;slide();setTimeout(base,360);put(KEY,S)},
+back(){S.open=0;$('toast').innerHTML='';base();slide();put(KEY,S)},
+seg(v){S.seg=v;const i=['res','form','his'].indexOf(v),d=$('detail');d.querySelector('.tabs i').style.transform=`translateX(${i*100}%)`;setTimeout(()=>detail(1),200);put(KEY,S)},
+fil(v){S.fil=v;const x=$('base').querySelector('.chips').scrollLeft;shown='';base();$('base').querySelector('.chips').scrollLeft=x;put(KEY,S)},
+cat(v){S.fil=v;S.q='';A.tab('cli');$('base').querySelector('.chips [aria-pressed=true]').scrollIntoView({inline:'center',block:'nearest'})},
+jump(){$('today').scrollIntoView({behavior:calm.matches?'auto':'smooth'})},
+magic(){$('guide').classList.remove('open');loading(2600)},
+plus(){did('plus');last=document.activeElement;$('over').innerHTML=`<div class="shade plus" data-a="shade" role="dialog" aria-label="Agregar">${[['task','list','por_cotizar','Tarea','Con fecha y cliente'],['pick','ok','reservado','Reservación','De alguien ya cotizado'],['new','ppl','nuevo','Cliente','Para quien escribe directo']].map(([a,i,c,b,t],n)=>`<button class="o" data-a="${a}" style="animation-delay:${(2-n)*45}ms"><i class="${c}">${I(i)}</i><span><b>${b}</b>${t}</span></button>`).join('')}<button class="shut" data-a="close" aria-label="Cerrar">${I('plus')}</button></div>`;$('over').querySelector('[data-a=new]').focus({preventScroll:true})},
+new(){sheet(`<h2>Agregar cliente</h2><form id="fn"><label>Nombre<input id="n-n" required autocomplete="off"></label><label>Teléfono<input id="n-t" type="tel" required autocomplete="off"></label><details><summary>Agregar más detalles</summary><label style="margin-top:0">Destino<select id="n-d"><option>Destino por definir</option>${DEST.map(d=>`<option>${d}</option>`).join('')}</select></label><label>Salida<input id="n-a" type="date"></label><label>Regreso<input id="n-z" type="date"></label><label>Personas<input id="n-p" type="number" inputmode="numeric" min="1"></label><label>Cómo llegó<select id="n-s">${['WhatsApp','TikTok','Instagram','Facebook','Algún conocido'].map(d=>`<option>${d}</option>`).join('')}</select></label></details><button class="btn">Agregar</button></form>`)},
+task(){sheet(`<h2>Agregar tarea</h2><form id="ft"><label>Qué hay que hacer<input id="t-n" required autocomplete="off"></label><label>Cliente<select id="t-c">${S.leads.filter(l=>l.st!=='perdido').map(l=>`<option value="${l.id}">${esc(l.name)}</option>`).join('')}</select></label><label>Para cuándo<input id="t-d" type="date" min="${T}" value="${T}" required></label><button class="btn">Guardar tarea</button></form>`)},
+pick(){const c=S.leads.filter(l=>l.st==='cotizacion_enviada');sheet(`<h2>¿Quién reservó?</h2>${c.length?`<div style="margin-top:12px">${group(c).replaceAll('data-a="open"','data-a="picked"')}</div>`:'<p>No hay clientes con cotización enviada.</p>'}`)},
+picked(v){close();A.open(v);setTimeout(()=>A.resv(),380)},
+more(){const l=L(),r=l.st==='reservado',m=[];if(r&&!l.res.reg)m.push(['set','coin','El cliente ya liquidó']);if(r)m.push(['cal','cal','Agregar viaje al calendario']);if(!r&&l.st!=='en_espera')m.push(['wait','wait','En espera de apertura']);if(l.st!=='perdido')m.push(['lost','no',r?'Canceló la reservación':'Marcar como perdido','bad']);sheet(`<h2>${esc(l.name)}</h2><div class="menu">${m.map(([a,i,t,c])=>`<button class="${c||''}" data-a="${a}">${I(i)}${t}</button>`).join('')}</div>`)},
+lost(){sheet(`<h2>Marcar como perdido</h2><p>El motivo ayuda a entender qué ventas se escapan.</p><form id="fp"><label>Motivo<select id="p-w">${['No respondió','Presupuesto','Eligió otra agencia','Canceló el viaje','Otro'].map(x=>`<option>${x}</option>`).join('')}</select></label><button class="btn bad">Marcar como perdido</button></form>`)}
+});
+const set0=A.set;A.set=()=>{close();set0()};
+{const d=$('detail'),p=$('phone');let x0=null,dx=0;d.addEventListener('touchstart',e=>{const x=e.touches[0].clientX-p.getBoundingClientRect().left;if(x<28&&S.open){x0=x;dx=0;p.classList.add('drag')}},{passive:true});
+d.addEventListener('touchmove',e=>{if(x0===null)return;dx=Math.max(0,e.touches[0].clientX-p.getBoundingClientRect().left-x0);const k=dx/p.clientWidth;d.style.transform=`translateX(${dx}px)`;$('base').style.transform=`translateX(${-28+28*k}%)`},{passive:true});
+const end=()=>{if(x0===null)return;x0=null;p.classList.remove('drag');d.style.transform=$('base').style.transform='';if(dx>p.clientWidth*.33)A.back()};d.addEventListener('touchend',end);d.addEventListener('touchcancel',end)}
+addEventListener('resize',()=>{const v=$('hv');if(v)hero(v)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.v,b.dataset.i,e)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'){S.q=t.value;$('list').innerHTML=list()}else if(t.id==='notes'){L().notes=t.value;put(KEY,S)}else if(t.dataset.c){R[t.dataset.c].c=t.value;put(RK,R)}else if(t.id?.startsWith('r-'))calc()});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='tpl')$('msg').textContent=MSG[t.value][1](L());else if(t.id==='rep'){S.rep=t.value;render(1)}});
+document.addEventListener('submit',e=>{e.preventDefault();const id=e.target.id,v=i=>$(i).value;
+if(id==='fc'){const q=+v('c-m'),n=v('c-n');did('cot');move('cotizacion_enviada','Pasó a Cotización enviada',l=>{l.quote=q;l.next=n})}
+if(id==='fr'){const a=v('r-a'),b=v('r-z');if(D(b)<D(a)){$('r-err').textContent='El regreso debe ser después de la salida.';return}const r={p:v('r-p'),on:v('r-on'),base:+v('r-b')};did('resv');move('reservado','Reservado. Ya creamos sus tareas',l=>{l.a=a;l.b=b;l.res=r;l.tasks=[...(l.tasks||[]),...mk(l)].sort((x,y)=>D(x.due)-D(y.due))})}
+if(id==='ft'){const l=S.leads.find(x=>x.id==v('t-c'));(l.tasks||=[]).push({n:v('t-n').trim(),due:v('t-d'),done:false});close();base();toast('Tarea agregada para '+l.name)}
+if(id==='fp'){const w=v('p-w');move('perdido','Pasó a Perdido',l=>{l.why=w})}
+if(id==='fn'){const l={id:Math.max(...S.leads.map(x=>x.id))+1,name:v('n-n').trim(),tel:v('n-t'),dest:v('n-d'),src:v('n-s'),st:'nuevo',since:T,a:v('n-a')||null,b:v('n-z')||v('n-a')||null,pax:+v('n-p')||0,bud:'Por confirmar',mail:'Por confirmar',notes:'',ex:[],log:[[T,'Andy agregó al cliente']]};S.leads.unshift(l);close();A.open(l.id);toast('Cliente agregado')}
+});
+guide();render();loading();
+}
+</script>
+</body>
+</html>

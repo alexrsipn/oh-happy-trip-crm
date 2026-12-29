@@ -80,3 +80,10 @@ Requiere Node 26 (`.nvmrc`). Instala con `npm ci` y copia `apps/api/.dev.vars.ex
   sig=$(printf '%s' "$body" | openssl dgst -sha256 -hmac "$secret" -binary | base64)
   curl -X POST localhost:8787/api/webhooks/tally -H "tally-signature: $sig" --data-binary "$body"
   ```
+
+## Interpretación de envíos
+
+Cada envío guardado se convierte en lead al momento; un cron cada 10 minutos reintenta los que quedaron sin lead. Qué pregunta alimenta cada campo lo dice `form_questions.field`, nunca el texto de la pregunta.
+
+- Asignación inicial de la copia en staging: `apps/api/seeds/staging-form-questions.sql` (se aplica con `npx wrangler d1 execute DB --env staging --remote --file seeds/staging-form-questions.sql`, con aprobación).
+- Probar el cron en local: `npx wrangler dev --test-scheduled` y luego `curl "localhost:8787/cdn-cgi/local/scheduled?cron=*/10+*+*+*+*"`.
