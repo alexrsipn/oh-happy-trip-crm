@@ -41,4 +41,5 @@ Antes de instalar o configurar algo, consulta la documentación vigente de Cloud
 - Una tarea de `docs/fase-1.md` por rama. Presenta un plan breve antes de escribir código.
 - Una tarea termina cuando pasan lint, tipos, pruebas y su criterio de aceptación. Marca la casilla y anota cualquier decisión nueva en `docs/decisiones.md`.
 - Pide aprobación antes de desplegar a producción, aplicar migraciones remotas, borrar datos o agregar un servicio de pago.
+- Solo GitHub Actions publica. Al llegar a `main`, CI aplica las migraciones de staging y publica staging; producción solo con el flujo manual "Deploy production". Todo `wrangler deploy` o comando `--remote` lleva `--env`.
 - No adelantes funciones de otras fases. Si algo hace falta, anótalo y pregunta.

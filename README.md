@@ -54,3 +54,15 @@ Requiere Node 26 (`.nvmrc`). Instala con `npm ci`.
 | `apps/api` | Worker con Hono: API en `/api/*` y la web como archivos estáticos |
 | `apps/web` | Angular |
 | `packages/shared` | Tipos y validaciones comunes |
+
+## Publicación
+
+| Ambiente | Cuándo se publica | Base D1 |
+| --- | --- | --- |
+| staging | Solo, con cada push a `main`, después de aplicar sus migraciones | `oh-happy-trip-staging` |
+| production | A mano: Actions → Deploy production → Run workflow sobre `main`, escribiendo `production` | `oh-happy-trip-production` |
+
+- Cada pull request corre el flujo CI: formato, secretos, lint, tipos, pruebas, compilación y un armado del Worker sin publicar.
+- Producción solo acepta un commit de `main` que ya se publicó con éxito en staging.
+- Los secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` viven en GitHub; no se guardan en el repositorio.
+- No publiques desde tu máquina. Si alguna vez hace falta, usa siempre `--env staging` o `--env production`.

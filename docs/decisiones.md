@@ -23,3 +23,10 @@
 | 2026-12-28 | Sin `database_id` en `wrangler.jsonc` hasta la tarea 3 | Wrangler no lo exige en local; staging y producción se crean con sus ambientes |
 | 2026-12-28 | `passkeys.public_key` se lee como `Uint8Array` | El tipo `blob` de Drizzle usa `Buffer` de Node, que el Worker no tiene sin `nodejs_compat` |
 | 2026-12-28 | No registrar en logs el error de Drizzle tal cual | Su mensaje incluye los parámetros de la consulta, que pueden ser nombres o teléfonos; usar `error.cause` o un código propio |
+| 2026-12-28 | Producción se publica solo con el flujo manual `Deploy production`, sobre `main` y con el mismo commit ya publicado en staging | En un repositorio privado con GitHub Free no hay revisores obligatorios, secretos por ambiente ni protección de ramas |
+| 2026-12-28 | Secretos de Cloudflare como secretos del repositorio; los flujos de pull request no los usan | GitHub Free no ofrece secretos por ambiente en repositorios privados; solo Alex escribe en el repositorio |
+| 2026-12-28 | CI aplica solo las migraciones de staging al llegar a `main`; las de producción, dentro del flujo manual | Staging siempre tiene el esquema de `main`; la aprobación queda donde hay datos reales |
+| 2026-12-28 | Workers `oh-happy-trip-staging` y `oh-happy-trip-production`, con bases D1 del mismo nombre en WNAM | Nombres que da Wrangler a cada ambiente; la ubicación la eligió D1 según dónde se crearon |
+| 2026-12-28 | Publicar con `npx wrangler` del lockfile, no con `cloudflare/wrangler-action`; acciones de GitHub fijadas a un commit | Ninguna acción de terceros recibe el token, y una etiqueta movida no cambia lo que corre |
+| 2026-12-28 | `secretlint` 15.0.1 dentro de `npm run check` | Detecta secretos antes de subirlos; se eligió la última versión con una semana publicada |
+| 2026-12-28 | Workers Logs activado | En el plan gratuito incluye 0.5 GB diarios sin cobro; si se pasa, deja de registrar hasta el día siguiente |
