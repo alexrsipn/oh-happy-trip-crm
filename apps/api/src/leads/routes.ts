@@ -1,0 +1,265 @@
+// /api/leads/*: lista, conteos y detalle. Solo lectura en la fase 1. Todas exigen sesión
+// (requireSession en src/index.ts); ninguna está en PUBLIC_ROUTES.
+
+import {
+  isLeadStatus,
+  LEAD_STATUSES,
+  LEADS_MAX_PAGE_SIZE,
+  LEADS_MAX_QUERY,
+  LEADS_PAGE_SIZE,
+  type LeadAnswerView,
+  type LeadDetail,
+  type LeadErrorCode,
+  type LeadEventView,
+  type LeadListItem,
+  type LeadListResponse,
+  type LeadStatusId,
+  type LeadSummary,
+} from '@oht/shared';
+import { Hono, type Context } from 'hono';
+import type { AppEnv } from '../auth/context';
+import { searchClause } from './search';
+
+export const leadRoutes = new Hono<AppEnv>();
+
+// Datos personales: ni el navegador ni un intermediario guardan copia.
+leadRoutes.use('*', async (c, next) => {
+  await next();
+  c.header('cache-control', 'private, no-store');
+});
+
+function fail(c: Context, error: LeadErrorCode, status: 400 | 404) {
+  return c.json({ error }, status);
+}
+
+interface ListRow {
+  id: string;
+  name: string | null;
+  destination_raw: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  party_size: number | null;
+  status: string;
+  created_at: string;
+}
+
+const LIST_COLUMNS =
+  'l.id, l.name, l.destination_raw, l.start_date, l.end_date, l.party_size, l.status, l.created_at';
+
+/** El catálogo es fijo (migración 0001); un valor fuera de él sería una migración sin código. */
+function status(value: string): LeadStatusId {
+  return value as LeadStatusId;
+}
+
+function listItem(row: ListRow): LeadListItem {
+  return {
+    id: row.id,
+    name: row.name,
+    destination: row.destination_raw,
+    startDate: row.start_date,
+    endDate: row.end_date,
+    partySize: row.party_size,
+    status: status(row.status),
+    createdAt: row.created_at,
+  };
+}
+
+// ---------- Cursor: el último renglón visto, no un desplazamiento ----------
+// Con OFFSET, un lead nuevo empujaría la lista y se repetiría un renglón al pedir la siguiente.
+
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
+const LEAD_ID = /^[A-Za-z0-9_-]{1,100}$/;
+
+interface Cursor {
+  createdAt: string;
+  id: string;
+}
+
+export function encodeCursor(cursor: Cursor): string {
+  return btoa(`${cursor.createdAt}|${cursor.id}`)
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}
+
+export function decodeCursor(value: string): Cursor | null {
+  if (!/^[A-Za-z0-9_-]{1,200}$/.test(value)) return null;
+  let text: string;
+  try {
+    text = atob(value.replace(/-/g, '+').replace(/_/g, '/'));
+  } catch {
+    return null;
+  }
+  const [createdAt = '', id = '', ...rest] = text.split('|');
+  if (rest.length > 0 || !ISO_INSTANT.test(createdAt) || !LEAD_ID.test(id)) return null;
+  return { createdAt, id };
+}
+
+function pageSize(value: string | undefined): number | null {
+  if (value === undefined) return LEADS_PAGE_SIZE;
+  if (!/^\d{1,3}$/.test(value)) return null;
+  const n = Number(value);
+  return n >= 1 && n <= LEADS_MAX_PAGE_SIZE ? n : null;
+}
+
+leadRoutes.get('/', async (c) => {
+  const statusParam = c.req.query('status');
+  const query = c.req.query('q') ?? '';
+  const cursorParam = c.req.query('cursor');
+  const limit = pageSize(c.req.query('limit'));
+
+  if (statusParam !== undefined && !isLeadStatus(statusParam))
+    return fail(c, 'invalid_request', 400);
+  if (query.length > LEADS_MAX_QUERY || limit === null) return fail(c, 'invalid_request', 400);
+  const cursor = cursorParam === undefined ? null : decodeCursor(cursorParam);
+  if (cursorParam !== undefined && cursor === null) return fail(c, 'invalid_request', 400);
+
+  const where: string[] = [];
+  const params: (string | number)[] = [];
+  if (statusParam !== undefined) {
+    where.push('l.status = ?');
+    params.push(statusParam);
+  }
+  const search = searchClause(query);
+  if (search) {
+    where.push(search.sql);
+    params.push(...search.params);
+  }
+  if (cursor) {
+    where.push('(l.created_at < ? OR (l.created_at = ? AND l.id < ?))');
+    params.push(cursor.createdAt, cursor.createdAt, cursor.id);
+  }
+
+  // Uno de más para saber si hay otra página.
+  const { results } = await c.env.DB.prepare(
+    `SELECT ${LIST_COLUMNS} FROM leads l
+      ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+      ORDER BY l.created_at DESC, l.id DESC
+      LIMIT ?`,
+  )
+    .bind(...params, limit + 1)
+    .all<ListRow>();
+
+  const rows = results.slice(0, limit);
+  const last = rows.at(-1);
+  return c.json<LeadListResponse>({
+    items: rows.map(listItem),
+    nextCursor:
+      results.length > limit && last
+        ? encodeCursor({ createdAt: last.created_at, id: last.id })
+        : null,
+  });
+});
+
+leadRoutes.get('/summary', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    'SELECT status, COUNT(*) AS n FROM leads GROUP BY status',
+  ).all<{ status: string; n: number }>();
+  const counts = Object.fromEntries(LEAD_STATUSES.map((s) => [s.id, 0])) as Record<
+    LeadStatusId,
+    number
+  >;
+  let total = 0;
+  for (const row of results) {
+    total += row.n;
+    if (isLeadStatus(row.status)) counts[row.status] = row.n;
+  }
+  return c.json<LeadSummary>({ total, counts });
+});
+
+interface DetailRow extends ListRow {
+  phone_raw: string | null;
+  phone_e164: string | null;
+  email: string | null;
+  budget_raw: string | null;
+  channel: string | null;
+  priority: LeadDetail['priority'];
+  notes: string;
+  lost_reason: string | null;
+  missing_fields: string;
+  answers: string;
+}
+
+interface EventRow {
+  id: string;
+  type: string;
+  from_status: string | null;
+  to_status: string | null;
+  created_at: string;
+  user_name: string | null;
+}
+
+function parseArray(json: string): unknown[] {
+  try {
+    const value: unknown = JSON.parse(json);
+    return Array.isArray(value) ? (value as unknown[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function isAnswerValue(v: unknown): v is LeadAnswerView['value'] {
+  return (
+    v === null ||
+    typeof v === 'string' ||
+    typeof v === 'number' ||
+    typeof v === 'boolean' ||
+    (Array.isArray(v) && v.every((x) => typeof x === 'string'))
+  );
+}
+
+function answerView(value: unknown): LeadAnswerView | null {
+  if (!value || typeof value !== 'object') return null;
+  const answer = value as { label?: unknown; value?: unknown };
+  if (typeof answer.label !== 'string') return null;
+  return { label: answer.label, value: isAnswerValue(answer.value) ? answer.value : null };
+}
+
+/** El historial de un lead es corto; el tope solo evita una respuesta desmedida. */
+const MAX_EVENTS = 200;
+
+leadRoutes.get('/:id', async (c) => {
+  const id = c.req.param('id');
+  if (!LEAD_ID.test(id)) return fail(c, 'not_found', 404);
+
+  const [lead, events] = await c.env.DB.batch<DetailRow | EventRow>([
+    c.env.DB.prepare(
+      `SELECT ${LIST_COLUMNS}, l.phone_raw, l.phone_e164, l.email, l.budget_raw, l.channel,
+              l.priority, l.notes, l.lost_reason, l.missing_fields, l.answers
+         FROM leads l WHERE l.id = ?`,
+    ).bind(id),
+    c.env.DB.prepare(
+      `SELECT e.id, e.type, e.from_status, e.to_status, e.created_at, u.name AS user_name
+         FROM lead_events e LEFT JOIN users u ON u.id = e.user_id
+        WHERE e.lead_id = ?
+        ORDER BY e.created_at DESC, e.id DESC
+        LIMIT ${String(MAX_EVENTS)}`,
+    ).bind(id),
+  ]);
+  const row = lead?.results[0] as DetailRow | undefined;
+  if (!row) return fail(c, 'not_found', 404);
+
+  const eventRows = (events?.results ?? []) as EventRow[];
+  return c.json<LeadDetail>({
+    ...listItem(row),
+    phone: row.phone_raw ?? row.phone_e164,
+    email: row.email,
+    budget: row.budget_raw,
+    channel: row.channel,
+    priority: row.priority,
+    notes: row.notes,
+    lostReason: row.lost_reason,
+    missingFields: parseArray(row.missing_fields).filter((f): f is string => typeof f === 'string'),
+    answers: parseArray(row.answers)
+      .map(answerView)
+      .filter((a): a is LeadAnswerView => a !== null),
+    events: eventRows.map((e): LeadEventView => ({
+      id: e.id,
+      type: e.type,
+      fromStatus: e.from_status === null ? null : status(e.from_status),
+      toStatus: e.to_status === null ? null : status(e.to_status),
+      userName: e.user_name,
+      createdAt: e.created_at,
+    })),
+  });
+});

@@ -1,11 +1,28 @@
 import type { Routes } from '@angular/router';
 import { authGuard } from './auth/auth.guard';
-import { HomePage } from './pages/home.page';
+import { ClientsPage } from './clients/clients.page';
+import { LeadDetailPage } from './clients/lead-detail.page';
 import { LoginPage } from './pages/login.page';
 import { RegisterPage } from './pages/register.page';
+import { Shell } from './shell/shell';
+import { TodayPage } from './today/today.page';
 
 export const routes: Routes = [
-  { path: '', component: HomePage, canActivate: [authGuard], title: 'Oh Happy Trip' },
+  {
+    path: '',
+    component: Shell,
+    canActivate: [authGuard],
+    children: [
+      { path: '', component: TodayPage, title: 'Oh Happy Trip' },
+      {
+        path: 'clientes',
+        component: ClientsPage,
+        title: 'Clientes · Oh Happy Trip',
+        // El detalle es una ruta hija: se pone encima y la lista no se destruye.
+        children: [{ path: ':id', component: LeadDetailPage, title: 'Cliente · Oh Happy Trip' }],
+      },
+    ],
+  },
   { path: 'entrar', component: LoginPage, title: 'Entrar · Oh Happy Trip' },
   {
     path: 'invitacion',

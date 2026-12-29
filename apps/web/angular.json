@@ -29,6 +29,7 @@
               "@fontsource/poppins/latin-700.css",
               "@fontsource/figtree/latin-400.css",
               "@fontsource/figtree/latin-600.css",
+              "@fontsource/figtree/latin-700.css",
               "src/styles.css"
             ]
           },
@@ -72,7 +73,10 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "setupFiles": ["src/test-setup.ts"]
+          }
         }
       }
     }

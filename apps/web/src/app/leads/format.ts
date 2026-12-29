@@ -1,0 +1,161 @@
+// Textos de la lista y el detalle. Las fechas de viaje (YYYY-MM-DD) se leen como texto y nunca
+// pasan por Date, porque se recorrerían un día. Los instantes se muestran en la zona del negocio.
+
+import { leadStatusName, type LeadEventView } from '@oht/shared';
+
+export const BUSINESS_TIME_ZONE = 'America/Mexico_City';
+
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+interface DateParts {
+  year: number;
+  month: number;
+  day: number;
+}
+
+function parts(date: string): DateParts | null {
+  const m = DATE.exec(date);
+  if (!m) return null;
+  return { year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) };
+}
+
+const businessDay = new Intl.DateTimeFormat('en-CA', {
+  timeZone: BUSINESS_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+const businessTime = new Intl.DateTimeFormat('en-GB', {
+  timeZone: BUSINESS_TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** Día (YYYY-MM-DD) en la Ciudad de México de un instante. */
+export function businessDate(instant: Date | string): string {
+  return businessDay.format(typeof instant === 'string' ? new Date(instant) : instant);
+}
+
+/** Días entre dos fechas YYYY-MM-DD, por aritmética de calendario. */
+export function daysBetween(from: string, to: string): number {
+  const a = parts(from);
+  const b = parts(to);
+  if (!a || !b) return 0;
+  return Math.round(
+    (Date.UTC(b.year, b.month - 1, b.day) - Date.UTC(a.year, a.month - 1, a.day)) / 86_400_000,
+  );
+}
+
+/** «19 jul», o «19 jul 2027» si no es el año en curso. */
+export function shortDate(date: string, currentYear: number): string {
+  const p = parts(date);
+  if (!p) return date;
+  const base = `${String(p.day)} ${MONTHS[p.month - 1] ?? ''}`;
+  return p.year === currentYear ? base : `${base} ${String(p.year)}`;
+}
+
+/** «19 al 25 jul 2027», «28 jun al 3 jul», «Fechas por definir». */
+export function tripDates(start: string | null, end: string | null, currentYear: number): string {
+  const a = start ? parts(start) : null;
+  const b = end ? parts(end) : null;
+  if (!a) return 'Fechas por definir';
+  if (!b || (a.year === b.year && a.month === b.month && a.day === b.day)) {
+    return shortDate(start ?? '', currentYear);
+  }
+  const yearSuffix = b.year === currentYear && a.year === currentYear ? '' : ` ${String(b.year)}`;
+  if (a.year !== b.year) {
+    return `${shortDate(start ?? '', -1)} al ${shortDate(end ?? '', -1)}`;
+  }
+  if (a.month === b.month) {
+    return `${String(a.day)} al ${String(b.day)} ${MONTHS[b.month - 1] ?? ''}${yearSuffix}`;
+  }
+  return `${String(a.day)} ${MONTHS[a.month - 1] ?? ''} al ${String(b.day)} ${MONTHS[b.month - 1] ?? ''}${yearSuffix}`;
+}
+
+export function partyLabel(size: number | null): string {
+  if (size === null || size <= 0) return 'personas por definir';
+  return size === 1 ? '1 persona' : `${String(size)} personas`;
+}
+
+/** Cuánto lleva esperando: «hoy», «ayer», «hace 5 días» o la fecha. */
+export function ageLabel(createdAt: string, now: Date): string {
+  const today = businessDate(now);
+  const day = businessDate(createdAt);
+  const days = daysBetween(day, today);
+  if (days <= 0) return 'hoy';
+  if (days === 1) return 'ayer';
+  if (days <= 30) return `hace ${String(days)} días`;
+  return shortDate(day, Number(today.slice(0, 4)));
+}
+
+/** «28 dic 2026, 10:42», en la hora de la Ciudad de México. */
+export function instantLabel(instant: string): string {
+  const date = new Date(instant);
+  return `${shortDate(businessDate(date), -1)}, ${businessTime.format(date)}`;
+}
+
+/** Iniciales para el círculo: dos letras como máximo. */
+export function initials(name: string | null): string {
+  const letters = (name ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word.charAt(0).toLocaleUpperCase('es-MX'));
+  return letters.join('') || '?';
+}
+
+export function displayName(name: string | null): string {
+  const trimmed = name?.trim() ?? '';
+  return trimmed === '' ? 'Sin nombre' : trimmed;
+}
+
+export function answerText(value: string | number | boolean | string[] | null): string {
+  if (value === null || value === '') return 'Sin respuesta';
+  if (Array.isArray(value)) return value.length ? value.join(', ') : 'Sin respuesta';
+  if (typeof value === 'boolean') return value ? 'Sí' : 'No';
+  return String(value);
+}
+
+const FIELD_NAMES: Record<string, string> = {
+  name: 'nombre',
+  phone: 'teléfono',
+  email: 'correo',
+  destination: 'destino',
+  start_date: 'fecha de salida',
+  end_date: 'fecha de regreso',
+  party_size: 'personas',
+  budget: 'presupuesto',
+  channel: 'cómo se enteró',
+};
+
+export function missingFieldsText(fields: string[]): string | null {
+  if (fields.length === 0) return null;
+  const names = fields.map((f) => FIELD_NAMES[f] ?? f);
+  const list =
+    names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} y ${names.at(-1) ?? ''}`;
+  return `No llegó: ${list ?? ''}.`;
+}
+
+export function eventText(event: LeadEventView): string {
+  switch (event.type) {
+    case 'created':
+      return 'Llegó del formulario';
+    case 'imported':
+      return 'Se importó de la hoja';
+    case 'status_changed':
+      return event.fromStatus && event.toStatus
+        ? `${leadStatusName(event.fromStatus)} → ${leadStatusName(event.toStatus)}`
+        : 'Cambió de estado';
+    default:
+      return event.type;
+  }
+}
+
+export const PRIORITY_NAMES: Record<string, string> = {
+  alta: 'Alta',
+  media: 'Media',
+  baja: 'Baja',
+};
