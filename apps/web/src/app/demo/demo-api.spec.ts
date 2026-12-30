@@ -1,6 +1,15 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import type { CurrentUser, LeadDetail, LeadListResponse, LeadSummary } from '@oht/shared';
+import type {
+  AlertsResponse,
+  AssignFieldResponse,
+  CurrentUser,
+  FormQuestionsResponse,
+  LeadDetail,
+  LeadListResponse,
+  LeadSummary,
+  ReprocessResponse,
+} from '@oht/shared';
 import { firstValueFrom } from 'rxjs';
 import { DEMO_USER, demoApi, demoLeads } from './demo-api';
 
@@ -72,5 +81,41 @@ describe('modo demo', () => {
     await expect(firstValueFrom(http().post('/api/auth/login/options', {}))).rejects.toMatchObject({
       status: 404,
     });
+  });
+
+  it('«Campos»: asignar el teléfono cierra su aviso y el reproceso termina por lotes', async () => {
+    const client = http();
+    const { questions } = await firstValueFrom(
+      client.get<FormQuestionsResponse>('/api/admin/questions'),
+    );
+    const nueva = questions.find((q) => q.field === null && q.type === 'INPUT_PHONE_NUMBER');
+    if (!nueva) throw new Error('El demo no trae la pregunta rehecha');
+    const path = `/api/admin/questions/${nueva.formId}/${nueva.key}`;
+
+    const saved = await firstValueFrom(
+      client.put<AssignFieldResponse>(path, { field: 'phone', previous: null }),
+    );
+    expect(saved.question.field).toBe('phone');
+    await expect(
+      firstValueFrom(client.put(path, { field: 'email', previous: null })),
+    ).rejects.toMatchObject({ status: 409 });
+
+    let cursor: string | null = null;
+    let processed = 0;
+    do {
+      const batch: ReprocessResponse = await firstValueFrom(
+        client.post<ReprocessResponse>('/api/admin/reprocess', {
+          formId: nueva.formId,
+          field: 'phone',
+          cursor,
+        }),
+      );
+      processed += batch.processed;
+      cursor = batch.nextCursor;
+    } while (cursor);
+    expect(processed).toBe(saved.pending);
+
+    const { alerts } = await firstValueFrom(client.get<AlertsResponse>('/api/admin/alerts'));
+    expect(alerts.map((a) => a.id)).toEqual(['demo_alerta_destino']);
   });
 });

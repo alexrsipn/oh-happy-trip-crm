@@ -82,11 +82,11 @@ describe('rutas', () => {
     expect(harness.routeNativeElement?.textContent).toContain('Entrar con llave de acceso');
   });
 
-  async function signedIn(url: string) {
+  async function signedIn(url: string, role: 'owner' | 'admin' = 'owner') {
     const harness = await RouterTestingHarness.create();
     const navigation = harness.navigateByUrl(url);
     await settle();
-    http.expectOne('/api/auth/me').flush({ name: 'Persona de Prueba', role: 'owner' });
+    http.expectOne('/api/auth/me').flush({ name: 'Persona de Prueba', role });
     await navigation;
     harness.detectChanges();
     return harness;
@@ -133,6 +133,34 @@ describe('rutas', () => {
     expect(row.textContent).not.toContain('Nuevo.');
     expect(row.getAttribute('href')).toBe('/clientes/tally_prueba?estado=nuevo');
     expect(sections[1]?.textContent).toContain('No hay clientes en Por cotizar.');
+  });
+
+  it('Campos aparece en la cuenta solo para admin y abre su pantalla', async () => {
+    const harness = await signedIn('/', 'admin');
+    http.expectOne('/api/leads/summary').flush(SUMMARY);
+    flushRecent();
+    await settle();
+    harness.detectChanges();
+    const link = one(root(harness), 'dialog a.enlace');
+    expect(link.textContent.trim()).toBe('Campos');
+    expect(link.getAttribute('href')).toBe('/campos');
+
+    await harness.navigateByUrl('/campos');
+    http.expectOne('/api/admin/questions').flush({ questions: [] });
+    http.expectOne('/api/admin/alerts').flush({ alerts: [] });
+    await settle();
+    harness.detectChanges();
+    expect(one(root(harness), 'h1').textContent).toContain('Campos');
+  });
+
+  it('la dueña no ve Campos y, si entra por la dirección, vuelve a Hoy', async () => {
+    const harness = await signedIn('/campos');
+    http.expectOne('/api/leads/summary').flush(SUMMARY);
+    flushRecent();
+    await settle();
+    harness.detectChanges();
+    expect(TestBed.inject(Router).url).toBe('/');
+    expect(root(harness).querySelector('dialog a.enlace')).toBeNull();
   });
 
   it('la barra lleva solo Hoy y Clientes', async () => {

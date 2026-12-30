@@ -303,6 +303,41 @@ async function main(): Promise<void> {
 
       if (size.name === 'ipad-air') await checkRotation(page);
 
+      // Campos (solo admin; el demo entra como admin).
+      await page.goto(`${base}/campos`);
+      await page.waitForSelector('oht-fields-page select');
+      await shot('campos');
+      check(
+        (await horizontalOverflow(page)).length === 0,
+        `${label} Campos: desplazamiento horizontal`,
+      );
+      const control = await page
+        .locator('oht-fields-page select')
+        .first()
+        .evaluate((el) => ({
+          font: parseFloat(getComputedStyle(el).fontSize),
+          height: el.getBoundingClientRect().height,
+        }));
+      check(
+        control.font >= 16 && control.height >= 44,
+        `${label} Campos: selector de ${String(control.font)} px y ${String(control.height)} px de alto`,
+      );
+      await page.locator('oht-fields-page select').first().selectOption('phone');
+      await page.waitForFunction(() =>
+        document.querySelector('oht-fields-page [role=status]')?.textContent?.startsWith('Listo'),
+      );
+      // Los avisos se vuelven a pedir al terminar.
+      const closed = await page
+        .waitForFunction(
+          () => document.querySelectorAll('oht-fields-page .avisos li').length === 1,
+          undefined,
+          { timeout: 3000 },
+        )
+        .then(() => true)
+        .catch(() => false);
+      check(closed, `${label} Campos: el aviso del teléfono se cierra al asignar`);
+      await shot('campos-completado');
+
       check(errors.length === 0, `${label}: errores en consola: ${errors.join(' | ')}`);
       await context.close();
       console.log(`✓ ${label}`);

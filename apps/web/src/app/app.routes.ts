@@ -1,7 +1,9 @@
 import type { Routes } from '@angular/router';
+import { adminGuard } from './auth/admin.guard';
 import { authGuard } from './auth/auth.guard';
 import { ClientsPage } from './clients/clients.page';
 import { LeadDetailPage } from './clients/lead-detail.page';
+import { FieldsPage } from './fields/fields.page';
 import { LoginPage } from './pages/login.page';
 import { RegisterPage } from './pages/register.page';
 import { Shell } from './shell/shell';
@@ -20,6 +22,13 @@ export const routes: Routes = [
         title: 'Clientes · Oh Happy Trip',
         // El detalle es una ruta hija: se pone encima y la lista no se destruye.
         children: [{ path: ':id', component: LeadDetailPage, title: 'Cliente · Oh Happy Trip' }],
+      },
+      // Solo admin (docs/diseno.md): se abre desde la cuenta.
+      {
+        path: 'campos',
+        component: FieldsPage,
+        canActivate: [adminGuard],
+        title: 'Campos · Oh Happy Trip',
       },
     ],
   },
