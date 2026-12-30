@@ -10,6 +10,13 @@
   transition: transform var(--entrada);
 }
 
+/* Desde 700 px la barra va al costado: el detalle tapa solo el contenido y ella queda a la vista. */
+@media (min-width: 700px) {
+  :host {
+    position: absolute;
+  }
+}
+
 :host(.dentro) {
   transform: none;
   box-shadow: var(--sombra-detalle);

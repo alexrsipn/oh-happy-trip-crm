@@ -37,8 +37,7 @@
   }
 }
 
-.saludo,
-.cuenta {
+.saludo {
   z-index: 2;
 }
 
@@ -52,7 +51,7 @@
 .saludo {
   position: absolute;
   left: 1.125rem;
-  right: 4.5rem;
+  right: 1.125rem;
   bottom: 1rem;
   transform-origin: left bottom;
   /* Al encogerse baja lo que ocupaba la frase (--baja, medida) y el título se reduce: solo transform. */
@@ -70,12 +69,6 @@ h1 {
   font-size: var(--tipo-cuerpo);
   font-weight: 600;
   opacity: calc(1 - var(--k) * 2);
-}
-
-.cuenta {
-  position: absolute;
-  right: 1rem;
-  bottom: 1rem;
 }
 
 .vista {
@@ -131,6 +124,28 @@ h1 {
   font-size: var(--tipo-cuerpo);
   font-weight: 700;
   line-height: 1.2;
+}
+
+/* Desde 700 px: cuatro categorías en fila y el contenido a 1120 px como máximo. */
+@media (min-width: 700px) {
+  .saludo {
+    left: 1.75rem;
+  }
+  .saludo p {
+    font-size: 1.0625rem;
+  }
+  .vista {
+    padding-inline: 1.75rem;
+    padding-bottom: 2.5rem;
+  }
+  .vista > * {
+    max-width: 70rem;
+    margin-inline: auto;
+  }
+  .mosaico {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.875rem;
+  }
 }
 
 .aviso:not(.en-linea) p {

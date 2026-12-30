@@ -29,6 +29,12 @@
   transition: opacity var(--entrada);
 }
 
+@media (min-width: 700px) {
+  .sombra {
+    position: absolute;
+  }
+}
+
 .sombra.visible {
   opacity: 1;
 }

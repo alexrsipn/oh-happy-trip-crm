@@ -102,6 +102,33 @@ async function box(page: Page, selector: string): Promise<Box | null> {
   }, selector);
 }
 
+/** Navegación: abajo con menos de 700 px; desde 700 px, al costado con 84 px. Iniciales en ella. */
+async function checkNav(page: Page, label: string, width: number, height: number): Promise<void> {
+  const nav = await box(page, 'oht-shell nav');
+  const account = await box(page, 'oht-shell nav button.cuenta');
+  if (!nav || !account) {
+    check(false, `${label}: falta la navegación o el botón de cuenta en ella`);
+    return;
+  }
+  if (width >= 700) {
+    check(
+      near(nav.left, 0) && near(nav.width, 84) && near(nav.height, height),
+      `${label}: la barra no está al costado con 84 px`,
+    );
+    check(account.bottom > height - 120, `${label}: las iniciales no están al final de la barra`);
+  } else {
+    check(near(nav.bottom, height) && near(nav.width, width), `${label}: la barra no está abajo`);
+  }
+  check(
+    account.width >= 44 && account.height >= 44,
+    `${label}: el botón de cuenta mide menos de 44 px`,
+  );
+  check(
+    (await box(page, 'oht-today-page .hero button')) === null,
+    `${label}: queda un botón en el encabezado`,
+  );
+}
+
 /** Encabezado por capas: sol a la izquierda, escena a la derecha, mar y alto según el ancho. */
 async function checkHero(page: Page, label: string, width: number, height: number): Promise<void> {
   const hero = await box(page, '.hero');
@@ -157,6 +184,7 @@ async function main(): Promise<void> {
       await page.waitForTimeout(300);
       await shot('hoy');
       await checkHero(page, `${label} Hoy`, size.width, size.height);
+      await checkNav(page, `${label} Hoy`, size.width, size.height);
       check(
         (await horizontalOverflow(page)).length === 0,
         `${label} Hoy: desplazamiento horizontal`,

@@ -17,7 +17,6 @@ import { Icon, type IconName } from '../ui/icon';
 import { LoadingService } from '../ui/loading.service';
 import { onReturnToApp } from '../ui/on-return';
 import { Viewport } from '../ui/viewport';
-import { AccountSheet } from './account-sheet';
 import { HeroArt } from './hero-art';
 
 /**
@@ -55,7 +54,7 @@ const COLLAPSED_MAX_SHARE = 0.2;
 
 @Component({
   selector: 'oht-today-page',
-  imports: [RouterLink, Icon, HeroArt, AccountSheet],
+  imports: [RouterLink, Icon, HeroArt],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header #hero class="hero">
@@ -64,7 +63,6 @@ const COLLAPSED_MAX_SHARE = 0.2;
         <h1>Hola, {{ firstName() }}</h1>
         <p>¿A quién harás viajar hoy?</p>
       </div>
-      <oht-account-sheet class="cuenta" />
     </header>
     <main #view class="vista">
       <h2 class="solo-lector">Tus clientes por etapa</h2>
@@ -168,7 +166,7 @@ export class TodayPage {
       if (scrollAway) {
         hero.style.setProperty('--k', '0');
         hero.style.height = `calc(${String(full)}px + env(safe-area-inset-top))`;
-        // Con top y no transform: la hoja de cuenta, fija, vive dentro de la ilustración.
+        // Con top y no transform: el saludo y el velo se van con el contenido.
         hero.style.top = `${String(-Math.min(view.scrollTop, hero.offsetHeight))}px`;
         return;
       }

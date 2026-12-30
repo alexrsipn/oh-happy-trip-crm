@@ -14,8 +14,8 @@ import { initials } from '../leads/format';
 import { LeadsApi } from '../leads/leads.api';
 
 /**
- * Botón de cuenta de Hoy (docs/diseno.md): las iniciales de quien entró. Abre una hoja con
- * Cerrar sesión; en la tarea 9 tendrá también Campos, solo para admin.
+ * Botón de cuenta (docs/diseno.md): las iniciales de quien entró, en la navegación. Abre una
+ * hoja con Cerrar sesión; en la tarea 9 tendrá también Campos, solo para admin.
  */
 @Component({
   selector: 'oht-account-sheet',
@@ -47,15 +47,20 @@ import { LeadsApi } from '../leads/leads.api';
     </dialog>
   `,
   styles: `
+    :host {
+      display: grid;
+      place-items: center;
+    }
+    /* 44 px: el mínimo de un control, también en el iPad. */
     .cuenta {
       width: 2.75rem;
       height: 2.75rem;
       border-radius: 50%;
-      border: 2px solid var(--blanco);
-      background: var(--azul-profundo);
+      border: 0;
+      background: var(--tinta);
       color: var(--blanco);
       font-weight: 700;
-      font-size: 0.9375rem;
+      font-size: 0.875rem;
       cursor: pointer;
     }
     dialog {
