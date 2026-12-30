@@ -16,6 +16,7 @@ import { LeadsApi } from '../leads/leads.api';
 import { Icon, type IconName } from '../ui/icon';
 import { LoadingService } from '../ui/loading.service';
 import { onReturnToApp } from '../ui/on-return';
+import { Viewport } from '../ui/viewport';
 import { AccountSheet } from './account-sheet';
 import { HeroArt } from './hero-art';
 
@@ -30,18 +31,20 @@ const CATEGORIES: readonly { status: LeadStatusId; label: string; icon: IconName
   { status: 'en_espera', label: leadStatusName('en_espera'), icon: 'hourglass' },
 ];
 
-/** La ilustración ocupa 40 % del alto y se encoge hasta 76 px. */
+/**
+ * docs/diseno.md: el encabezado ocupa 40 % del alto en el teléfono; desde 700 px, 28 % de la
+ * pantalla, entre 230 y 320 px. En los dos casos se encoge hasta 76 px.
+ */
 const HERO_SHARE = 0.4;
+const HERO_WIDE_SHARE = 0.28;
+const HERO_WIDE_MIN_PX = 230;
+const HERO_WIDE_MAX_PX = 320;
 const HERO_MIN_PX = 76;
 /** El saludo queda a 16 px del borde inferior; encogido, el título se reduce a 70 %. */
 const GREETING_BOTTOM_PX = 16;
 const COLLAPSED_SCALE = 0.7;
 /** Con texto grande (zoom de página), cuánta ilustración queda a la vista sobre el saludo. */
 const ART_ABOVE_GREETING_PX = 72;
-/** Geometría de hero-art: viewBox de 390 × 320 y el mar en sus 94 unidades de abajo. */
-const ART_WIDTH = 390;
-const ART_HEIGHT = 320;
-const ART_SEA = 94;
 /** Transición del velo hacia el cielo, sobre el saludo. */
 const VEIL_FADE_PX = 24;
 /**
@@ -99,6 +102,7 @@ export class TodayPage {
   private readonly auth = inject(AuthService);
   private readonly api = inject(LeadsApi);
   private readonly loading = inject(LoadingService);
+  private readonly viewport = inject(Viewport);
   private readonly hero = viewChild.required<ElementRef<HTMLElement>>('hero');
   private readonly view = viewChild.required<ElementRef<HTMLElement>>('view');
   private readonly greeting = viewChild.required<ElementRef<HTMLElement>>('greeting');
@@ -182,18 +186,21 @@ export class TodayPage {
       const drop = greeting.offsetHeight - titleHeight;
       hero.style.setProperty('--baja', `${String(Math.round(drop * COLLAPSED_SCALE))}px`);
       const greetingTop = GREETING_BOTTOM_PX + greeting.offsetHeight;
-      full = Math.max(
-        HERO_MIN_PX + 1,
-        Math.round(view.clientHeight * HERO_SHARE),
-        greetingTop + ART_ABOVE_GREETING_PX,
-      );
+      const share = this.viewport.isRail()
+        ? Math.min(
+            HERO_WIDE_MAX_PX,
+            Math.max(HERO_WIDE_MIN_PX, Math.round(innerHeight * HERO_WIDE_SHARE)),
+          )
+        : Math.round(view.clientHeight * HERO_SHARE);
+      full = Math.max(HERO_MIN_PX + 1, share, greetingTop + ART_ABOVE_GREETING_PX);
       collapsed = Math.max(
         HERO_MIN_PX,
         Math.ceil(GREETING_BOTTOM_PX * 2 + titleHeight * COLLAPSED_SCALE),
       );
       scrollAway = collapsed > view.clientHeight * COLLAPSED_MAX_SHARE;
-      const scale = Math.max(hero.clientWidth / ART_WIDTH, full / ART_HEIGHT);
-      const sea = ART_SEA * scale;
+      // Los dibujos se escalan con el alto completo, no con el actual: no se achican al encogerse.
+      hero.style.setProperty('--alto', `${String(full)}px`);
+      const sea = parseFloat(getComputedStyle(hero).getPropertyValue('--mar')) || 84;
       // El título lleva sombra y aguanta rozar la arena; la frase, más delgada, no.
       const subtitleTop = GREETING_BOTTOM_PX + drop;
       const veil = subtitleTop > sea ? greetingTop + VEIL_FADE_PX : 0;

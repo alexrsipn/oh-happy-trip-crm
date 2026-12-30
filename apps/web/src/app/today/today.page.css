@@ -7,6 +7,8 @@
 /* La altura la pone el código según el desplazamiento; --k va de 0 (completa) a 1 (encogida). */
 .hero {
   --k: 0;
+  /* Alto del mar del encabezado (docs/diseno.md): 84 px en el teléfono, 92 px desde 700 px. */
+  --mar: 84px;
   position: absolute;
   inset: 0 0 auto;
   z-index: 1;
@@ -27,6 +29,12 @@
   height: var(--velo, 0px);
   background: linear-gradient(to top, var(--azul) calc(100% - 24px), rgb(27 101 148 / 0%));
   pointer-events: none;
+}
+
+@media (min-width: 700px) {
+  .hero {
+    --mar: 92px;
+  }
 }
 
 .saludo,
