@@ -28,6 +28,8 @@ jobs:
         run: npm run check
       - name: Compilar la web
         run: npm run build
+      - name: Comprobar que el modo demo no entra en la compilación
+        run: npm run test:no-demo -w @oht/web
       - name: Armar el Worker sin publicar
         working-directory: apps/api
         run: npx wrangler deploy --env staging --dry-run

@@ -91,6 +91,12 @@ export function ageLabel(createdAt: string, now: Date): string {
   return shortDate(day, Number(today.slice(0, 4)));
 }
 
+/** «llegó hoy», «llegó hace 5 días», «llegó el 25 nov». */
+export function arrivedLabel(createdAt: string, now: Date): string {
+  const age = ageLabel(createdAt, now);
+  return /^\d/.test(age) ? `llegó el ${age}` : `llegó ${age}`;
+}
+
 /** «28 dic 2026, 10:42», en la hora de la Ciudad de México. */
 export function instantLabel(instant: string): string {
   const date = new Date(instant);
@@ -98,12 +104,18 @@ export function instantLabel(instant: string): string {
 }
 
 /** Iniciales para el círculo: dos letras como máximo. */
+/**
+ * Primera letra de las dos primeras palabras que tienen letras. El nombre llega como lo escribió
+ * el cliente: un emoji, un paréntesis o una comilla al inicio no deben salir en el círculo, y
+ * charAt(0) partiría un emoji a la mitad.
+ */
 export function initials(name: string | null): string {
   const letters = (name ?? '')
     .split(/\s+/)
-    .filter(Boolean)
+    .map((word) => /\p{L}/u.exec(word)?.[0])
+    .filter((letter) => letter !== undefined)
     .slice(0, 2)
-    .map((word) => word.charAt(0).toLocaleUpperCase('es-MX'));
+    .map((letter) => letter.toLocaleUpperCase('es-MX'));
   return letters.join('') || '?';
 }
 
@@ -119,26 +131,6 @@ export function answerText(value: string | number | boolean | string[] | null): 
   return String(value);
 }
 
-const FIELD_NAMES: Record<string, string> = {
-  name: 'nombre',
-  phone: 'teléfono',
-  email: 'correo',
-  destination: 'destino',
-  start_date: 'fecha de salida',
-  end_date: 'fecha de regreso',
-  party_size: 'personas',
-  budget: 'presupuesto',
-  channel: 'cómo se enteró',
-};
-
-export function missingFieldsText(fields: string[]): string | null {
-  if (fields.length === 0) return null;
-  const names = fields.map((f) => FIELD_NAMES[f] ?? f);
-  const list =
-    names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} y ${names.at(-1) ?? ''}`;
-  return `No llegó: ${list ?? ''}.`;
-}
-
 export function eventText(event: LeadEventView): string {
   switch (event.type) {
     case 'created':
@@ -147,7 +139,7 @@ export function eventText(event: LeadEventView): string {
       return 'Se importó de la hoja';
     case 'status_changed':
       return event.fromStatus && event.toStatus
-        ? `${leadStatusName(event.fromStatus)} → ${leadStatusName(event.toStatus)}`
+        ? `Pasó de ${leadStatusName(event.fromStatus)} a ${leadStatusName(event.toStatus)}`
         : 'Cambió de estado';
     default:
       return event.type;

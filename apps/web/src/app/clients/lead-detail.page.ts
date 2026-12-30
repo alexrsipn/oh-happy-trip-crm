@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   afterNextRender,
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -18,12 +19,12 @@ import { leadStatusName, type LeadDetail, type LeadListItem } from '@oht/shared'
 import {
   ageLabel,
   answerText,
+  arrivedLabel,
   businessDate,
   displayName,
   eventText,
   initials,
   instantLabel,
-  missingFieldsText,
   partyLabel,
   PRIORITY_NAMES,
   tripDates,
@@ -32,6 +33,7 @@ import { LeadsApi } from '../leads/leads.api';
 import { Icon } from '../ui/icon';
 import { LoadingService } from '../ui/loading.service';
 import { onReturnToApp } from '../ui/on-return';
+import { Viewport } from '../ui/viewport';
 import { DETAIL_TRANSITION_MS, DetailState, prefersReducedMotion } from './detail-state';
 
 type Tab = 'viaje' | 'respuestas' | 'historial';
@@ -52,7 +54,7 @@ const TABS: readonly { id: Tab; label: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     role: 'region',
-    '[attr.aria-label]': '"Detalle de " + name()',
+    '[attr.aria-label]': 'notFound() ? "Cliente no encontrado" : "Detalle de " + name()',
     '[class.dentro]': 'entered()',
     '(keydown.escape)': 'back()',
   },
@@ -63,11 +65,13 @@ export class LeadDetailPage {
   private readonly api = inject(LeadsApi);
   private readonly loading = inject(LoadingService);
   private readonly state = inject(DetailState);
+  private readonly viewport = inject(Viewport);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly backButton = viewChild.required<ElementRef<HTMLButtonElement>>('backButton');
   private readonly title = viewChild<ElementRef<HTMLElement>>('title');
+  private readonly tabsRow = viewChild<ElementRef<HTMLElement>>('tabsRow');
 
   /** De la ruta /clientes/:id. */
   readonly id = input.required<string>();
@@ -80,6 +84,9 @@ export class LeadDetailPage {
   protected readonly full = signal<LeadDetail | null>(null);
   protected readonly notFound = signal(false);
   protected readonly failed = signal(false);
+  /** Muy angosto, las pestañas se recorren de lado: el borde con más pestañas se desvanece. */
+  protected readonly tabsBefore = signal(false);
+  protected readonly tabsAfter = signal(false);
   private readonly now = new Date();
   private readonly year = Number(businessDate(this.now).slice(0, 4));
   private leaving = false;
@@ -100,11 +107,15 @@ export class LeadDetailPage {
     return l ? tripDates(l.startDate, l.endDate, this.year) : '';
   });
   protected readonly party = computed(() => partyLabel(this.lead()?.partySize ?? null));
+  /** «llegó hace 5 días», para el encabezado: cuánto lleva esperando es lo que más urge. */
+  protected readonly waited = computed(() => {
+    const l = this.lead();
+    return l ? arrivedLabel(l.createdAt, this.now) : '';
+  });
   protected readonly arrived = computed(() => {
     const l = this.lead();
     return l ? `${instantLabel(l.createdAt)} (${ageLabel(l.createdAt, this.now)})` : '';
   });
-  protected readonly missing = computed(() => missingFieldsText(this.full()?.missingFields ?? []));
   protected readonly priority = computed(() => {
     const p = this.full()?.priority;
     return p ? (PRIORITY_NAMES[p] ?? p) : null;
@@ -120,10 +131,19 @@ export class LeadDetailPage {
       untracked(() => {
         this.full.set(null);
         this.notFound.set(false);
+        // Junto a la lista, el mismo detalle pasa de un cliente a otro: empieza en Viaje y arriba.
+        this.tab.set('viaje');
+        const view = this.host.nativeElement.querySelector('.vista');
+        if (view) view.scrollTop = 0;
         void this.load(id);
       });
     });
     onReturnToApp(() => void this.load(this.id(), true));
+    // Las pestañas aparecen con el cliente; desde ahí se sabe si sobran a los lados.
+    afterRenderEffect(() => {
+      this.lead();
+      this.tabsScrolled();
+    });
 
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
@@ -131,7 +151,8 @@ export class LeadDetailPage {
       const frame = requestAnimationFrame(() => {
         this.entered.set(true);
         this.state.open.set(true);
-        this.backButton().nativeElement.focus({ preventScroll: true });
+        // Junto a la lista el foco se queda en ella, para seguir recorriéndola con las flechas.
+        if (!this.viewport.split()) this.backButton().nativeElement.focus({ preventScroll: true });
       });
       destroyRef.onDestroy(() => {
         cancelAnimationFrame(frame);
@@ -161,6 +182,12 @@ export class LeadDetailPage {
       if (error instanceof HttpErrorResponse && error.status === 404) this.notFound.set(true);
       else if (!this.full()) this.failed.set(true);
     }
+  }
+
+  protected tabsScrolled(): void {
+    const row = this.tabsRow()?.nativeElement;
+    this.tabsBefore.set(!!row && row.scrollLeft > 1);
+    this.tabsAfter.set(!!row && row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
   }
 
   protected retry(): void {
@@ -195,7 +222,8 @@ export class LeadDetailPage {
         queryParamsHandling: 'preserve',
       });
     };
-    if (prefersReducedMotion()) {
+    // Junto a la lista no hay animación de salida.
+    if (prefersReducedMotion() || this.viewport.split()) {
       go();
       return;
     }

@@ -29,6 +29,9 @@ if (missing(window, 'matchMedia')) {
     }),
   });
 }
+if (missing(Element.prototype, 'scrollIntoView')) {
+  Object.defineProperty(Element.prototype, 'scrollIntoView', { value: noop });
+}
 if (missing(HTMLDialogElement.prototype, 'showModal')) {
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
     value(this: HTMLDialogElement) {

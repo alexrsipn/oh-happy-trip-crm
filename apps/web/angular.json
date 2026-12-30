@@ -53,6 +53,13 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "demo": {
+              "browser": "src/main.demo.ts",
+              "outputPath": "dist/demo",
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
             }
           },
           "defaultConfiguration": "production"
@@ -60,7 +67,10 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "proxyConfig": "src/proxy.conf.json"
+            "proxyConfig": "src/proxy.conf.json",
+            "prebundle": {
+              "exclude": ["@oht/shared"]
+            }
           },
           "configurations": {
             "production": {
@@ -68,6 +78,10 @@
             },
             "development": {
               "buildTarget": "web:build:development"
+            },
+            "demo": {
+              "buildTarget": "web:build:demo",
+              "host": "localhost"
             }
           },
           "defaultConfiguration": "development"

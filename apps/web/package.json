@@ -5,10 +5,13 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "demo": "ng serve --configuration demo",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "typecheck": "ngc -p tsconfig.app.json --noEmit && tsc --noEmit -p tsconfig.spec.json",
-    "test": "ng test --watch=false"
+    "test": "ng test --watch=false",
+    "test:no-demo": "node --test scripts/no-demo.test.mts",
+    "shots": "node scripts/shots.mts"
   },
   "dependencies": {
     "@angular/common": "^22.3.0",
@@ -29,6 +32,7 @@
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.0",
     "jsdom": "^31.0.0",
+    "playwright-core": "1.66.1",
     "vitest": "^5.1.2"
   }
 }

@@ -22,7 +22,7 @@ import { RecoveryCodes } from './recovery-codes';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="pagina pila">
-      <h1>{{ kind() === 'invite' ? 'Bienvenida' : 'Recuperar acceso' }}</h1>
+      <h1>{{ kind() === 'invite' ? 'Te damos la bienvenida' : 'Recuperar acceso' }}</h1>
       @if (recoveryCodes(); as codes) {
         <oht-recovery-codes [codes]="codes" (done)="finish()" />
       } @else {

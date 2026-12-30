@@ -1,19 +1,24 @@
 import {
+  afterNextRender,
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   effect,
   ElementRef,
   inject,
+  Injector,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import {
   isLeadStatus,
   LEAD_STATUSES,
+  leadStatusName,
   LEADS_MAX_PAGE_SIZE,
   LEADS_MAX_QUERY,
   LEADS_PAGE_SIZE,
@@ -21,11 +26,13 @@ import {
   type LeadStatusId,
   type LeadSummary,
 } from '@oht/shared';
-import { map } from 'rxjs';
+import { filter as only, map } from 'rxjs';
 import { LeadsApi } from '../leads/leads.api';
 import { Icon } from '../ui/icon';
 import { LoadingService } from '../ui/loading.service';
 import { onReturnToApp } from '../ui/on-return';
+import { Viewport } from '../ui/viewport';
+import { ClientsMemory, placeKey } from './clients-memory';
 import { DetailState } from './detail-state';
 import { LeadRow } from './lead-row';
 
@@ -36,8 +43,12 @@ const SEARCH_DELAY_MS = 250;
   selector: 'oht-clients-page',
   imports: [RouterOutlet, LeadRow, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(keydown.escape)': 'closeDetail()',
+    '(keydown)': 'rowKey($event)',
+  },
   template: `
-    <div class="lista" [class.debajo]="detail.open()" [inert]="detail.open()">
+    <div class="lista" [class.debajo]="covered()" [inert]="covered()">
       <header class="arriba">
         <h1 class="solo-lector">Clientes</h1>
         <div class="busqueda">
@@ -48,7 +59,7 @@ const SEARCH_DELAY_MS = 250;
               type="search"
               enterkeyhint="search"
               autocomplete="off"
-              placeholder="Buscar cliente"
+              placeholder="Nombre, destino, tel."
               [maxLength]="maxQuery"
               [value]="query()"
               (input)="typed($event)"
@@ -65,7 +76,15 @@ const SEARCH_DELAY_MS = 250;
             <oht-icon name="refresh" />
           </button>
         </div>
-        <div class="filtros" role="group" aria-label="Filtrar por estado">
+        <div
+          #chips
+          class="filtros"
+          [class.hay-antes]="chipsBefore()"
+          [class.hay-mas]="chipsAfter()"
+          role="group"
+          aria-label="Filtrar por estado"
+          (scroll)="chipsScrolled()"
+        >
           <button
             type="button"
             class="todos"
@@ -85,12 +104,26 @@ const SEARCH_DELAY_MS = 250;
             </button>
           }
         </div>
+        @if (refreshFailed()) {
+          <div class="aviso en-linea" role="alert">
+            <p>No se pudo actualizar. Revisa tu conexión.</p>
+            <button type="button" class="boton secundario" (click)="refresh()">Reintentar</button>
+          </div>
+        }
       </header>
-      <main #view class="vista">
+      <main #view class="vista" (scroll)="scrolled($event)">
         @if (items().length) {
           <ul class="renglones" [attr.aria-busy]="searching()">
             @for (lead of items(); track lead.id) {
-              <li><oht-lead-row [lead]="lead" [now]="now()" (click)="remember($event)" /></li>
+              <li>
+                <oht-lead-row
+                  [lead]="lead"
+                  [now]="now()"
+                  [showStatus]="!status()"
+                  [current]="lead.id === openId()"
+                  (click)="remember($event)"
+                />
+              </li>
             }
           </ul>
           @if (nextCursor()) {
@@ -110,32 +143,59 @@ const SEARCH_DELAY_MS = 250;
             <button type="button" class="boton secundario" (click)="reload()">Reintentar</button>
           </div>
         } @else if (loaded()) {
-          <p class="vacio" role="status">
-            @if (query().trim() || status()) {
-              Nadie coincide. Prueba con otro nombre o quita el filtro.
+          <div class="vacio" role="status">
+            @if (search() && status()) {
+              <p>Nadie en {{ statusLabel() }} coincide con «{{ search() }}».</p>
+            } @else if (search()) {
+              <p>Nadie coincide con «{{ search() }}».</p>
+            } @else if (status()) {
+              <p>No hay clientes en {{ statusLabel() }}.</p>
             } @else {
-              Todavía no hay clientes. Cuando alguien llene el formulario, aparecerá aquí.
+              <p>Todavía no hay clientes. Cuando alguien llene el formulario, aparecerá aquí.</p>
             }
-          </p>
+            @if (search() || status()) {
+              <div class="salidas">
+                @if (search()) {
+                  <button type="button" class="boton secundario" (click)="clearSearch()">
+                    Borrar búsqueda
+                  </button>
+                }
+                @if (status()) {
+                  <button type="button" class="boton secundario" (click)="filter(null)">
+                    Ver todos
+                  </button>
+                }
+              </div>
+            }
+          </div>
         }
         @if (moreFailed()) {
           <p class="aviso" role="alert">No se pudieron cargar más clientes. Revisa tu conexión.</p>
         }
       </main>
     </div>
-    <div class="sombra" [class.visible]="detail.open()" aria-hidden="true"></div>
+    <div class="sombra" [class.visible]="covered()" aria-hidden="true"></div>
     <router-outlet />
+    @if (viewport.split() && !openId()) {
+      <div class="elige vacio">
+        <p>Elige un cliente para ver su viaje.</p>
+      </div>
+    }
   `,
   styleUrl: './clients.page.css',
 })
 export class ClientsPage {
   protected readonly detail = inject(DetailState);
+  protected readonly viewport = inject(Viewport);
   private readonly api = inject(LeadsApi);
   private readonly loading = inject(LoadingService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly memory = inject(ClientsMemory);
+  private readonly injector = inject(Injector);
   private readonly view = viewChild.required<ElementRef<HTMLElement>>('view');
   private readonly end = viewChild<ElementRef<HTMLElement>>('end');
+  private readonly chips = viewChild.required<ElementRef<HTMLElement>>('chips');
 
   protected readonly statuses = LEAD_STATUSES;
   protected readonly maxQuery = LEADS_MAX_QUERY;
@@ -150,8 +210,21 @@ export class ClientsPage {
     ),
     { initialValue: null },
   );
-  protected readonly query = signal('');
-  private readonly search = signal('');
+  /** La búsqueda también vive en la dirección (?buscar=): así se conserva al volver de Hoy. */
+  private readonly search = toSignal(
+    this.route.queryParamMap.pipe(
+      map((params) => (params.get('buscar') ?? '').trim().slice(0, LEADS_MAX_QUERY)),
+    ),
+    { initialValue: '' },
+  );
+  /** Lo que hay escrito en el campo; la búsqueda cambia 250 ms después de la última tecla. */
+  protected readonly statusLabel = computed(() => {
+    const s = this.status();
+    return s ? leadStatusName(s) : '';
+  });
+  protected readonly query = signal(
+    (this.route.snapshot.queryParamMap.get('buscar') ?? '').slice(0, LEADS_MAX_QUERY),
+  );
 
   protected readonly items = signal<LeadListItem[]>([]);
   protected readonly nextCursor = signal<string | null>(null);
@@ -162,26 +235,67 @@ export class ClientsPage {
   protected readonly searching = signal(false);
   protected readonly loadingMore = signal(false);
   protected readonly refreshing = signal(false);
+  /** El refresco falló con renglones en pantalla: se quedan, pero se avisa que pueden ser viejos. */
+  protected readonly refreshFailed = signal(false);
+  /** La fila de filtros tiene más a la izquierda o a la derecha: el borde se desvanece. */
+  protected readonly chipsBefore = signal(false);
+  protected readonly chipsAfter = signal(false);
   protected readonly now = signal(new Date());
 
   /** Cada consulta lleva un número; una respuesta vieja no pisa a una nueva. */
   private request = 0;
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  /**
+   * El desplazamiento de la lista, al día. Al destruirse la página la lista ya salió del
+   * documento y su scrollTop vale 0, así que no se puede leer en ese momento.
+   */
+  private scrollTop = 0;
   private firstLoad = true;
 
   constructor() {
     effect(() => {
       // Al cambiar filtro o búsqueda, la lista empieza de nuevo.
-      this.status();
-      this.search();
-      untracked(() => void this.reload());
+      const status = this.status();
+      const search = this.search();
+      untracked(() => {
+        this.memory.params.set({ estado: status ?? undefined, buscar: search || undefined });
+        void this.reload();
+      });
     });
-    void this.loadSummary();
+    // Los conteos de los filtros siguen a la búsqueda: dicen cuántos coinciden en cada estado.
+    effect(() => {
+      const search = this.search();
+      untracked(() => void this.loadSummary(search));
+    });
     onReturnToApp(() => void this.refresh());
+
+    // Al llegar desde un mosaico de Hoy, el filtro elegido puede quedar fuera de la fila: se
+    // centra. Si ya se ve (porque Andy lo acaba de tocar), la fila no se mueve. Los conteos
+    // cambian el ancho de los filtros, así que también se revisa cuando llegan.
+    afterRenderEffect(() => {
+      this.status();
+      this.summary();
+      const row = this.chips().nativeElement;
+      const chip = row.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (chip) {
+        const r = row.getBoundingClientRect();
+        const c = chip.getBoundingClientRect();
+        if (c.left < r.left || c.right > r.right) {
+          row.scrollLeft += c.left - r.left - (r.width - c.width) / 2;
+        }
+      }
+      this.chipsScrolled();
+    });
 
     const destroyRef = inject(DestroyRef);
     destroyRef.onDestroy(() => {
       if (this.searchTimer) clearTimeout(this.searchTimer);
+      // Al salir a Hoy, la lista guarda su lugar para la próxima vez.
+      this.memory.place = {
+        key: placeKey(this.status(), this.search()),
+        rows: this.items().length,
+        scrollTop: this.scrollTop,
+      };
     });
     // La página siguiente se pide sola al llegar al final; «Cargar más» queda de respaldo.
     let observer: IntersectionObserver | null = null;
@@ -210,12 +324,38 @@ export class ClientsPage {
     return ` ${String(status ? s.counts[status] : s.total)}`;
   }
 
+  protected scrolled(event: Event): void {
+    if (event.target instanceof HTMLElement) this.scrollTop = event.target.scrollTop;
+  }
+
+  protected chipsScrolled(): void {
+    const row = this.chips().nativeElement;
+    this.chipsBefore.set(row.scrollLeft > 1);
+    this.chipsAfter.set(row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
+  }
+
+  protected clearSearch(): void {
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.query.set('');
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { buscar: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
   protected typed(event: Event): void {
     const value = event.target instanceof HTMLInputElement ? event.target.value : '';
     this.query.set(value);
     if (this.searchTimer) clearTimeout(this.searchTimer);
     this.searchTimer = setTimeout(() => {
-      this.search.set(value.trim());
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { buscar: value.trim() || null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
     }, SEARCH_DELAY_MS);
   }
 
@@ -229,6 +369,42 @@ export class ClientsPage {
   }
 
   /** Para devolver el foco al renglón al cerrar el detalle. */
+  /**
+   * El cliente abierto, de la dirección (/clientes/:id). Vive ahí para no perderlo al girar el
+   * iPad o cambiar el tamaño de la ventana.
+   */
+  protected readonly openId = toSignal(
+    this.router.events.pipe(
+      only((e) => e instanceof NavigationEnd),
+      map(() => this.route.snapshot.firstChild?.paramMap.get('id') ?? null),
+    ),
+    { initialValue: this.route.snapshot.firstChild?.paramMap.get('id') ?? null },
+  );
+
+  /** Con menos de 900 px el detalle va encima de la lista; desde 900 px, a su lado. */
+  protected readonly covered = computed(() => this.detail.open() && !this.viewport.split());
+
+  /** Junto a la lista, Escape cierra el detalle también con el foco en la lista. */
+  protected closeDetail(): void {
+    if (!this.viewport.split() || !this.openId()) return;
+    void this.router.navigate(['.'], { relativeTo: this.route, queryParamsHandling: 'preserve' });
+  }
+
+  /** Flechas arriba y abajo recorren los renglones; Enter abre, porque son enlaces. */
+  protected rowKey(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const list = event.target instanceof Element ? event.target.closest('.renglones') : null;
+    if (!list) return;
+    const rows = [...list.querySelectorAll<HTMLElement>('a.renglon')];
+    const at = rows.findIndex((row) => row === document.activeElement);
+    if (at === -1) return;
+    const next = rows[event.key === 'ArrowDown' ? at + 1 : at - 1];
+    if (!next) return;
+    event.preventDefault();
+    next.focus();
+    next.scrollIntoView({ block: 'nearest' });
+  }
+
   protected remember(event: Event): void {
     const target = event.target;
     this.detail.returnFocus = target instanceof Element ? target.closest('a') : null;
@@ -238,9 +414,18 @@ export class ClientsPage {
     const id = ++this.request;
     this.searching.set(true);
     this.moreFailed.set(false);
+    this.refreshFailed.set(false);
     const query = { status: this.status(), q: this.search() };
+    // De vuelta de Hoy con el mismo filtro y la misma búsqueda: tantos renglones como había y
+    // el mismo desplazamiento.
+    const saved = this.memory.place;
+    this.memory.place = null;
+    const place = saved?.key === placeKey(query.status, query.q) ? saved : null;
+    const limit = place
+      ? Math.min(LEADS_MAX_PAGE_SIZE, Math.max(LEADS_PAGE_SIZE, place.rows))
+      : undefined;
     try {
-      const work = this.api.list(query);
+      const work = this.api.list(limit ? { ...query, limit } : query);
       const page = await (this.firstLoad ? this.loading.track(work) : work);
       if (id !== this.request) return;
       this.firstLoad = false;
@@ -248,7 +433,17 @@ export class ClientsPage {
       this.nextCursor.set(page.nextCursor);
       this.now.set(new Date());
       this.failed.set(false);
-      this.view().nativeElement.scrollTop = 0;
+      const view = this.view().nativeElement;
+      if (place) {
+        afterNextRender(
+          { write: () => (view.scrollTop = place.scrollTop) },
+          {
+            injector: this.injector,
+          },
+        );
+      } else {
+        view.scrollTop = 0;
+      }
     } catch {
       if (id !== this.request) return;
       this.firstLoad = false;
@@ -294,26 +489,35 @@ export class ClientsPage {
     try {
       const [page] = await Promise.all([
         this.api.list({ status: this.status(), q: this.search(), limit }),
-        this.loadSummary(),
+        this.loadSummary(this.search()),
       ]);
       if (id !== this.request) return;
       this.items.set(page.items);
       this.nextCursor.set(page.nextCursor);
       this.now.set(new Date());
       this.failed.set(false);
+      this.refreshFailed.set(false);
       this.loaded.set(true);
     } catch {
-      // Con renglones en pantalla, se quedan; sin ellos, se avisa.
-      if (id === this.request && this.items().length === 0) this.failed.set(true);
+      // Con renglones en pantalla, se quedan y se avisa que pueden no estar al día.
+      if (id === this.request) {
+        if (this.items().length) this.refreshFailed.set(true);
+        else this.failed.set(true);
+      }
     } finally {
       this.refreshing.set(false);
       if (id === this.request) this.searching.set(false);
     }
   }
 
-  private async loadSummary(): Promise<void> {
+  private summaryRequest = 0;
+
+  private async loadSummary(search: string): Promise<void> {
+    const id = ++this.summaryRequest;
     try {
-      this.summary.set(await this.api.summary());
+      const summary = await this.api.summary(search);
+      // Una respuesta vieja (de lo que se escribió antes) no pisa a la nueva.
+      if (id === this.summaryRequest) this.summary.set(summary);
     } catch {
       // Los filtros funcionan igual sin conteos.
     }

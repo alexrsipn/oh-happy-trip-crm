@@ -9,8 +9,38 @@
   --linea: #d5e1e8;
   --urgente: #b3261e;
   --urgente-fondo: #ffe1dd;
+  /* Neutros y rellenos de DESIGN.md (Colors, Neutral). */
+  --blanco: #fff;
+  --borde-campo: #9fb4c0;
+  --nav-inactiva: #5d7684;
+  --relleno-busqueda: #e6f1f8;
+  --relleno-neutro: #e9eff3;
+  --relleno-activo: #b5dafa; /* ícono activo de la barra y selección de texto */
+  --riel-pestanas: #e0ebf2;
+  /* Velos y sombras: solo lo que flota sobre otra capa (DESIGN.md, Elevation & Depth). */
+  --velo: rgb(11 41 59 / 60%); /* detrás de las hojas */
+  --capa-detalle: rgb(11 41 59 / 28%); /* sobre la lista con el detalle encima */
+  --sombra-detalle: -8px 0 24px rgb(11 41 59 / 25%);
+  /* Formas de DESIGN.md (Shapes). */
+  --radio-campo: 0.6875rem; /* 11 px */
+  --radio-boton: 0.8125rem; /* 13 px */
+  --radio-pildora: 9999px;
   --titulos: 'Poppins', system-ui, sans-serif;
   --texto: 'Figtree', system-ui, sans-serif;
+  /* Escala tipográfica de DESIGN.md (Typography). Poppins: saludo, títulos y cifras. */
+  --tipo-saludo: 2.125rem; /* 34 px: saludo de Hoy y pantallas de acceso */
+  --tipo-titulo-detalle: 1.5625rem; /* 25 px: nombre del cliente */
+  --tipo-titulo-hoja: 1.3125rem; /* 21 px: hojas */
+  --tipo-titulo: 1.1875rem; /* 19 px: secciones dentro de una vista */
+  --tipo-cifra: 1.875rem; /* 30 px: conteos */
+  /* Figtree: todo lo demás. */
+  --tipo-destacado: 1.0625rem; /* 17 px */
+  --tipo-nombre-renglon: 1.03125rem; /* 16.5 px */
+  --tipo-cuerpo: 1rem; /* 16 px; también el mínimo de los campos */
+  --tipo-secundario: 0.90625rem; /* 14.5 px: destino, resumen y filtros */
+  --tipo-dato: 0.875rem; /* 14 px: etiquetas de datos y pistas */
+  --tipo-etiqueta-campo: 0.9375rem; /* 15 px: etiqueta encima de un campo */
+  --tipo-fecha: 0.84375rem; /* 13.5 px: fecha del renglón */
   /* Detalle: entra por la derecha en 340 ms. */
   --entrada: 340ms cubic-bezier(0.22, 0.8, 0.3, 1);
   color-scheme: light;
@@ -60,7 +90,7 @@ body {
 
 body {
   font-family: var(--texto);
-  font-size: 1.0625rem;
+  font-size: var(--tipo-cuerpo);
   line-height: 1.45;
   color: var(--tinta);
   background: var(--cielo);
@@ -73,13 +103,21 @@ h2,
 h3 {
   font-family: var(--titulos);
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.15;
   margin: 0 0 0.5rem;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--tipo-saludo);
 }
 
 h2 {
-  font-weight: 600;
-  font-size: 1.25rem;
+  font-size: var(--tipo-titulo);
+}
+
+p {
+  text-wrap: pretty;
 }
 
 a {
@@ -93,7 +131,7 @@ input {
 }
 
 ::selection {
-  background: #b5dafa;
+  background: var(--relleno-activo);
   color: var(--tinta);
 }
 
@@ -155,7 +193,7 @@ input {
   place-items: center;
   flex: none;
   background: var(--st-avatar, var(--azul));
-  color: #fff;
+  color: var(--blanco);
   font-weight: 700;
   font-size: 0.9375rem;
 }
@@ -166,14 +204,38 @@ input {
   color: var(--tinta-suave);
 }
 
+.tenue {
+  color: var(--tinta-suave);
+}
+
 /* Aviso que no es urgente: sin red, por ejemplo. El rojo queda para lo urgente. */
 .aviso {
   margin: 1rem 0 0;
   padding: 0.75rem 1rem;
-  border-radius: 0.75rem;
-  background: #fff;
+  border-radius: var(--radio-boton);
+  background: var(--blanco);
   border: 2px solid var(--tinta);
   font-weight: 600;
+}
+
+/* Aviso con su acción al lado: los datos siguen en pantalla y solo hace falta reintentar. */
+.aviso.en-linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding-block: 0.5rem;
+}
+
+.aviso.en-linea p {
+  flex: 1 1 10rem;
+  margin: 0;
+}
+
+.aviso.en-linea .boton {
+  width: auto;
+  min-height: 2.75rem;
+  padding: 0 1rem;
 }
 
 /* ---------- Pantallas de acceso ---------- */
@@ -184,24 +246,30 @@ input {
   padding: max(2rem, env(safe-area-inset-top)) 1.25rem 2rem;
 }
 
+/* Plana, como todo en reposo: la separa el blanco sobre el cielo, no una sombra. */
 .tarjeta {
-  background: #fff;
+  background: var(--blanco);
   border-radius: 1rem;
   padding: 1.5rem 1.25rem;
-  box-shadow: 0 1px 3px rgb(18 48 63 / 12%);
 }
 
+/* Botón de ancho completo de DESIGN.md: 50 px, esquinas de 13 px y Figtree 700. */
 .boton {
   display: block;
   width: 100%;
-  min-height: 3rem;
-  padding: 0.75rem 1rem;
+  min-height: 3.125rem;
+  padding: 0.5rem 1rem;
   border: 0;
-  border-radius: 0.75rem;
+  border-radius: var(--radio-boton);
   background: var(--azul);
-  color: #fff;
-  font-weight: 600;
+  color: var(--blanco);
+  font-weight: 700;
   cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.boton:active:not(:disabled) {
+  transform: scale(0.975);
 }
 
 .boton:disabled {
@@ -210,24 +278,25 @@ input {
 }
 
 .boton.secundario {
-  background: transparent;
+  background: var(--blanco);
   color: var(--azul-profundo);
   border: 2px solid var(--azul);
 }
 
 label {
   display: block;
+  font-size: var(--tipo-etiqueta-campo);
   font-weight: 600;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.3125rem;
 }
 
 input[type='text'] {
   width: 100%;
   min-height: 3rem;
-  padding: 0.5rem 0.75rem;
-  border: 2px solid #8aa7b8;
-  border-radius: 0.75rem;
-  background: #fff;
+  padding: 0.5625rem 0.75rem;
+  border: 1.5px solid var(--borde-campo);
+  border-radius: var(--radio-campo);
+  background: var(--blanco);
   color: var(--tinta);
   letter-spacing: 0.05em;
   text-transform: uppercase;

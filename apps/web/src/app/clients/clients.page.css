@@ -10,7 +10,7 @@
   inset: 0;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--blanco);
   transition: transform var(--entrada);
 }
 
@@ -23,10 +23,16 @@
   position: fixed;
   inset: 0;
   z-index: 9;
-  background: rgb(11 41 59 / 32%);
+  background: var(--capa-detalle);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--entrada);
+}
+
+@media (min-width: 700px) {
+  .sombra {
+    position: absolute;
+  }
 }
 
 .sombra.visible {
@@ -45,14 +51,16 @@
 
 .campo {
   flex: 1;
+  /* Que se encoja con el zoom de página y deje a la vista el botón de actualizar. */
+  min-width: 0;
   margin: 0;
   display: flex;
   align-items: center;
   gap: 0.5rem;
   min-height: 3.125rem;
   padding: 0 1.125rem;
-  border-radius: 1.5625rem;
-  background: #e6f1f8;
+  border-radius: var(--radio-pildora);
+  background: var(--relleno-busqueda);
   color: var(--tinta-suave);
   font-weight: 400;
 }
@@ -66,12 +74,13 @@
 .campo input {
   flex: 1;
   min-width: 0;
+  width: 100%;
   height: 3.125rem;
   border: 0;
   background: transparent;
   color: var(--tinta);
   /* 16 px: con menos, Safari acerca la pantalla al escribir. */
-  font-size: 1rem;
+  font-size: var(--tipo-cuerpo);
 }
 
 .campo input::placeholder {
@@ -85,7 +94,7 @@
 }
 
 .refrescar {
-  background: #e6f1f8;
+  background: var(--relleno-busqueda);
 }
 
 /* Señal que no depende del giro: con movimiento reducido el ícono no gira. */
@@ -104,30 +113,52 @@
   }
 }
 
+/*
+ * Con más filtros fuera de la vista, ese borde se desvanece: así se nota que la fila sigue
+ * aunque el último filtro visible quede entero.
+ */
 .filtros {
+  --antes: 0px;
+  --despues: 0px;
   display: flex;
   gap: 0.5rem;
   overflow-x: auto;
   margin: 0 -1rem;
   padding: 0.75rem 1rem;
   scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--antes),
+    #000 calc(100% - var(--despues)),
+    transparent
+  );
+}
+
+/* 20 px: avisa que sigue sin apagar el texto de un filtro que se ve entero. */
+.filtros.hay-antes {
+  --antes: 1.25rem;
+}
+
+.filtros.hay-mas {
+  --despues: 1.25rem;
 }
 
 .filtros button {
   flex: none;
   min-height: 2.75rem;
   padding: 0 0.875rem;
-  border-radius: 1.375rem;
+  border-radius: var(--radio-pildora);
   border: 2px solid transparent;
-  background: var(--st-fondo, #e9eff3);
-  font-size: 0.9rem;
+  background: var(--st-fondo, var(--relleno-neutro));
+  font-size: var(--tipo-secundario);
   font-weight: 600;
   cursor: pointer;
 }
 
+/* El elegido solo gana el borde: cambiar el peso ensancharía el botón y movería la fila. */
 .filtros button[aria-pressed='true'] {
   border-color: var(--tinta);
-  font-weight: 700;
 }
 
 .vista {
@@ -144,6 +175,8 @@
   margin: 0;
   padding: 0;
   display: grid;
+  /* Sin minmax, un nombre largo sin cortes ensancha la columna y el «…» nunca aparece. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   border-radius: 1.25rem;
   overflow: hidden;
@@ -161,6 +194,62 @@
   height: 1px;
 }
 
-.aviso p {
+.vacio p {
+  margin: 0;
+}
+
+.salidas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.625rem;
+  margin-top: 1rem;
+}
+
+.salidas .boton {
+  width: auto;
+  padding: 0 1.25rem;
+}
+
+.vista > .aviso p {
   margin: 0 0 0.75rem;
+}
+
+.arriba > .aviso {
+  margin: 0 0 0.75rem;
+}
+
+/*
+ * Desde 900 px (docs/diseno.md, Pantallas grandes): la lista (36 %, entre 320 y 420 px) y el
+ * detalle van juntos y se desplazan por separado. Sin recorrido ni sombra.
+ */
+@media (min-width: 900px) {
+  :host {
+    display: grid;
+    grid-template-columns: clamp(320px, 36%, 420px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  /* El ancla del detalle es un elemento vacío: no debe ocupar la celda del detalle. */
+  router-outlet {
+    display: none;
+  }
+
+  .lista {
+    position: relative;
+    inset: auto;
+    min-height: 0;
+    border-right: 1px solid var(--linea);
+  }
+
+  .sombra {
+    display: none;
+  }
+
+  .elige {
+    align-self: center;
+    justify-self: center;
+    max-width: 22rem;
+    text-align: center;
+  }
 }

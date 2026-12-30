@@ -1,19 +1,23 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ClientsMemory } from '../clients/clients-memory';
 import { DetailState } from '../clients/detail-state';
 import { Icon } from '../ui/icon';
+import { Viewport } from '../ui/viewport';
+import { AccountSheet } from './account-sheet';
 
 /**
  * Marco de las pantallas con sesión. docs/diseno.md: en la fase 1 la barra lleva solo Hoy y
- * Clientes; «+», Viajes y Ganancias llegan en su fase. El detalle se pone encima y la tapa.
+ * Clientes, más las iniciales de la cuenta; «+», Viajes y Ganancias llegan en su fase.
+ * Con menos de 700 px va abajo y el detalle la tapa; desde 700 px va al costado y queda a la vista.
  */
 @Component({
   selector: 'oht-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, AccountSheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="contenido"><router-outlet /></div>
-    <nav aria-label="Secciones" [inert]="detail.open()">
+    <nav aria-label="Secciones" [inert]="detail.open() && !viewport.rail()">
       <a
         routerLink="/"
         routerLinkActive="activa"
@@ -24,11 +28,13 @@ import { Icon } from '../ui/icon';
       /></a>
       <a
         routerLink="/clientes"
+        [queryParams]="memory.params()"
         routerLinkActive="activa"
         ariaCurrentWhenActive="page"
         aria-label="Clientes"
         ><oht-icon name="people"
       /></a>
+      <oht-account-sheet class="cuenta" />
     </nav>
   `,
   styles: `
@@ -37,19 +43,47 @@ import { Icon } from '../ui/icon';
       inset: 0;
       display: flex;
       flex-direction: column;
-      background: #fff;
+      background: var(--blanco);
     }
     .contenido {
       position: relative;
       flex: 1;
       min-height: 0;
+      min-width: 0;
+      /* La lista se recorre a la izquierda bajo el detalle: no debe pasar sobre la barra lateral. */
+      overflow: hidden;
     }
     nav {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      background: #fff;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--blanco);
       border-top: 1px solid var(--linea);
       padding: 0.375rem 0.375rem calc(20px + env(safe-area-inset-bottom));
+    }
+    /* docs/diseno.md, Pantallas grandes: barra lateral de 84 px, con las iniciales al final. */
+    @media (min-width: 700px) {
+      :host {
+        flex-direction: row;
+      }
+      nav {
+        order: -1;
+        flex: none;
+        width: calc(84px + env(safe-area-inset-left));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        border-top: 0;
+        border-right: 1px solid var(--linea);
+        padding: calc(20px + env(safe-area-inset-top)) 0 calc(20px + env(safe-area-inset-bottom))
+          env(safe-area-inset-left);
+      }
+      a {
+        width: 3.5rem;
+      }
+      .cuenta {
+        margin-top: auto;
+      }
     }
     a {
       height: 3.25rem;
@@ -57,7 +91,7 @@ import { Icon } from '../ui/icon';
       justify-items: center;
       align-content: center;
       gap: 0.25rem;
-      color: #5d7684;
+      color: var(--nav-inactiva);
       border-radius: 0.75rem;
     }
     a ::ng-deep svg {
@@ -68,7 +102,7 @@ import { Icon } from '../ui/icon';
       color: var(--azul-profundo);
     }
     a.activa ::ng-deep svg {
-      fill: #b5dafa;
+      fill: var(--relleno-activo);
     }
     a.activa::after {
       content: '';
@@ -80,6 +114,9 @@ import { Icon } from '../ui/icon';
   `,
 })
 export class Shell {
-  /** Con el detalle encima, la barra queda tapada: el foco no debe llegar a ella. */
+  /** Con el detalle encima, la barra inferior queda tapada: el foco no debe llegar a ella. */
   protected readonly detail = inject(DetailState);
+  protected readonly viewport = inject(Viewport);
+  /** Clientes regresa con el filtro y la búsqueda de la última visita. */
+  protected readonly memory = inject(ClientsMemory);
 }

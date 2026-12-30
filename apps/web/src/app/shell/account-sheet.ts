@@ -14,8 +14,8 @@ import { initials } from '../leads/format';
 import { LeadsApi } from '../leads/leads.api';
 
 /**
- * Botón de cuenta de Hoy (docs/diseno.md): las iniciales de quien entró. Abre una hoja con
- * Cerrar sesión; en la tarea 9 tendrá también Campos, solo para admin.
+ * Botón de cuenta (docs/diseno.md): las iniciales de quien entró, en la navegación. Abre una
+ * hoja con Cerrar sesión; en la tarea 9 tendrá también Campos, solo para admin.
  */
 @Component({
   selector: 'oht-account-sheet',
@@ -24,7 +24,7 @@ import { LeadsApi } from '../leads/leads.api';
     <button
       type="button"
       class="cuenta"
-      [attr.aria-label]="'Tu cuenta: ' + (auth.user()?.name ?? '')"
+      [attr.aria-label]="buttonLabel()"
       aria-haspopup="dialog"
       (click)="open()"
     >
@@ -47,15 +47,20 @@ import { LeadsApi } from '../leads/leads.api';
     </dialog>
   `,
   styles: `
+    :host {
+      display: grid;
+      place-items: center;
+    }
+    /* 44 px: el mínimo de un control, también en el iPad. */
     .cuenta {
       width: 2.75rem;
       height: 2.75rem;
       border-radius: 50%;
-      border: 2px solid #fff;
-      background: var(--azul-profundo);
-      color: #fff;
+      border: 0;
+      background: var(--tinta);
+      color: var(--blanco);
       font-weight: 700;
-      font-size: 0.9375rem;
+      font-size: 0.875rem;
       cursor: pointer;
     }
     dialog {
@@ -71,7 +76,7 @@ import { LeadsApi } from '../leads/leads.api';
       animation: subir 0.22s ease-out;
     }
     dialog::backdrop {
-      background: rgb(11 41 59 / 60%);
+      background: var(--velo);
     }
     .hoja {
       display: grid;
@@ -80,6 +85,7 @@ import { LeadsApi } from '../leads/leads.api';
     }
     h2 {
       margin: 0;
+      font-size: var(--tipo-titulo-hoja);
     }
     .rol {
       margin: 0 0 0.25rem;
@@ -104,6 +110,14 @@ export class AccountSheet {
   private readonly stay = viewChild.required<ElementRef<HTMLButtonElement>>('stay');
 
   protected readonly letters = computed(() => initials(this.auth.user()?.name ?? null));
+  /**
+   * Empieza con lo que se ve (WCAG 2.5.3): con Control por voz, «toca AD» tiene que funcionar.
+   * Después, para VoiceOver, qué es y de quién.
+   */
+  protected readonly buttonLabel = computed(() => {
+    const name = this.auth.user()?.name.trim();
+    return name ? `${this.letters()}, tu cuenta: ${name}` : `${this.letters()}, tu cuenta`;
+  });
   protected readonly roleLabel = computed(() =>
     this.auth.user()?.role === 'owner' ? 'dueña' : 'administrador',
   );

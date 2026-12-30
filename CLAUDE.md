@@ -24,10 +24,13 @@ Antes de instalar o configurar algo, consulta la documentación vigente de Cloud
 
 ## Diseño
 
-- `docs/diseno.md` es la referencia de diseño: base visual, pantallas, movimiento y qué entra en cada fase. Lee la sección de la pantalla antes de construirla.
-- `docs/prototipo.html` muestra el comportamiento. Copia lo que hace, no su código. Si no coincide con `diseno.md`, manda `diseno.md`.
+- `docs/diseno.md` manda en **comportamiento y fases**: qué hace cada pantalla, cómo se mueve y qué entra en cada fase. Lee la sección de la pantalla antes de construirla.
+- `DESIGN.md` (raíz, formato de impeccable) manda en **valores visuales**: colores, tipografía, espaciado, radios, sombras, duraciones y aspecto de los componentes. Que un componente esté ahí no autoriza construirlo: su fase la decide `docs/diseno.md`.
+- Si `docs/diseno.md` y `DESIGN.md` se contradicen, pregunta antes de seguir. No elijas uno.
+- `docs/prototipo.html` muestra el comportamiento. Copia lo que hace, no su código. Si no coincide con `docs/diseno.md` o `DESIGN.md`, mandan ellos.
 - No construyas ni muestres lo que `diseno.md` asigna a otra fase. Si una tarea pide algo distinto, pregunta.
-- En las auditorías con impeccable, `docs/diseno.md` es el brief. No crees `DESIGN.md` ni `PRODUCT.md`.
+- Con impeccable, `PRODUCT.md` guarda el producto (usuarios, propósito, restricciones). Lo visual va en `DESIGN.md` (valores) o en `docs/diseno.md` (comportamiento y fases), nunca en `PRODUCT.md`.
+- Impeccable puede proponer cambios a `docs/diseno.md` y a `DESIGN.md`, pero no los aplica sin aprobación. `DESIGN.md` no se regenera a partir del código: si el código no coincide, se corrige el código.
 
 ## Convenciones
 
@@ -49,4 +52,6 @@ Antes de instalar o configurar algo, consulta la documentación vigente de Cloud
 - Una tarea termina cuando pasan lint, tipos, pruebas y su criterio de aceptación. Marca la casilla y anota cualquier decisión nueva en `docs/decisiones.md`.
 - Pide aprobación antes de desplegar a producción, aplicar migraciones remotas, borrar datos o agregar un servicio de pago.
 - Solo GitHub Actions publica. Al llegar a `main`, CI aplica las migraciones de staging y publica staging; producción solo con el flujo manual "Deploy production". Todo `wrangler deploy` o comando `--remote` lleva `--env`.
+- Para revisar una rama en staging, el flujo manual "Deploy staging (branch)". No aplica migraciones, se detiene si la rama trae alguna y no habilita producción.
+- `npm run demo` es solo local: la web con datos inventados y sin sesión. Nada fuera de `src/main.demo.ts` y `src/app/demo/` lo importa.
 - No adelantes funciones de otras fases. Si algo hace falta, anótalo y pregunta.

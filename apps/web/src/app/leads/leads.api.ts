@@ -33,8 +33,11 @@ export class LeadsApi {
     return page;
   }
 
-  summary(): Promise<LeadSummary> {
-    return firstValueFrom(this.http.get<LeadSummary>('/api/leads/summary'));
+  /** Conteos por estado; con búsqueda, solo de los que coinciden. */
+  summary(q = ''): Promise<LeadSummary> {
+    let params = new HttpParams();
+    if (q.trim()) params = params.set('q', q.trim());
+    return firstValueFrom(this.http.get<LeadSummary>('/api/leads/summary', { params }));
   }
 
   detail(id: string): Promise<LeadDetail> {

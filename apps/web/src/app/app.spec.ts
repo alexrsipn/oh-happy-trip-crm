@@ -61,6 +61,14 @@ describe('rutas', () => {
     http.verify();
   });
 
+  /** Hoy pide los 3 más recientes de Nuevo y de Por cotizar. */
+  function flushRecent(items: Record<string, unknown[]> = {}) {
+    const requests = http.match((r) => r.url === '/api/leads' && r.params.get('limit') === '3');
+    for (const r of requests) {
+      r.flush({ items: items[r.request.params.get('status') ?? ''] ?? [], nextCursor: null });
+    }
+  }
+
   it('sin sesión, el inicio manda a /entrar', async () => {
     const harness = await RouterTestingHarness.create();
     const navigation = harness.navigateByUrl('/');
@@ -87,13 +95,17 @@ describe('rutas', () => {
   it('con sesión, Hoy saluda y muestra las categorías con su conteo', async () => {
     const harness = await signedIn('/');
     http.expectOne('/api/leads/summary').flush(SUMMARY);
+    flushRecent();
     await settle();
     harness.detectChanges();
 
     expect(TestBed.inject(Router).url).toBe('/');
     const text = root(harness).textContent;
     expect(text).toContain('Hola, Persona');
-    expect(text).toContain('Por contactar');
+    // Cada mosaico lleva el nombre del estado que abre, igual que su filtro.
+    expect(text).toContain('Nuevo');
+    expect(text).toContain('En espera de apertura');
+    expect(text).not.toContain('Por contactar');
     expect(text).toContain('Cotización enviada');
     // Fase 1: sin categorías que todavía no tienen datos.
     expect(text).not.toContain('Comisiones');
@@ -103,16 +115,37 @@ describe('rutas', () => {
     expect(tile.getAttribute('href')).toBe('/clientes?estado=nuevo');
   });
 
+  it('Hoy muestra los más recientes de Nuevo y Por cotizar, y abre cada uno en Clientes', async () => {
+    const harness = await signedIn('/');
+    http.expectOne('/api/leads/summary').flush(SUMMARY);
+    flushRecent({ nuevo: [LEAD] });
+    await settle();
+    harness.detectChanges();
+
+    const sections = [...root(harness).querySelectorAll('.recientes section')];
+    expect(sections.map((s) => s.querySelector('h2')?.textContent.trim())).toEqual([
+      'Nuevo',
+      'Por cotizar',
+    ]);
+    const row = one(sections[0] ?? root(harness), 'oht-lead-row a');
+    expect(row.textContent).toContain('Mariana Torres');
+    // El título ya nombra el estado: el renglón no lo repite.
+    expect(row.textContent).not.toContain('Nuevo.');
+    expect(row.getAttribute('href')).toBe('/clientes/tally_prueba?estado=nuevo');
+    expect(sections[1]?.textContent).toContain('No hay clientes en Por cotizar.');
+  });
+
   it('la barra lleva solo Hoy y Clientes', async () => {
     const harness = await signedIn('/');
     http.expectOne('/api/leads/summary').flush(SUMMARY);
+    flushRecent();
     const links = [...root(harness).querySelectorAll('nav[aria-label=Secciones] a')].map((a) =>
       a.getAttribute('aria-label'),
     );
     expect(links).toEqual(['Hoy', 'Clientes']);
   });
 
-  it('Clientes filtra por el estado de la dirección y escribe el estado en cada renglón', async () => {
+  it('Clientes filtra por el estado de la dirección; el filtro elegido nombra el color', async () => {
     const harness = await signedIn('/clientes?estado=nuevo');
     const list = http.expectOne((r) => r.url === '/api/leads');
     expect(list.request.params.get('status')).toBe('nuevo');
@@ -123,11 +156,132 @@ describe('rutas', () => {
 
     const row = one(root(harness), 'oht-lead-row a');
     expect(row.textContent).toContain('Mariana Torres');
-    expect(row.textContent).toContain('Nuevo.');
+    // Con un filtro de estado, el renglón no repite el estado: lo dice el filtro elegido.
+    expect(row.textContent).not.toContain('Nuevo.');
     expect(row.textContent).toContain('19 al 25 jul 2027, 5 personas');
     expect(row.getAttribute('href')).toBe('/clientes/tally_prueba?estado=nuevo');
     const pressed = one(root(harness), '.filtros [aria-pressed=true]');
     expect(pressed.textContent).toContain('Nuevo 3');
+
+    one(root(harness), '.filtros button').click();
+    await settle();
+    http.expectOne((r) => r.url === '/api/leads').flush({ items: [LEAD], nextCursor: null });
+    await settle();
+    harness.detectChanges();
+    expect(one(root(harness), 'oht-lead-row a').textContent).toContain('Nuevo.');
+  });
+
+  it('si falla actualizar Clientes, los renglones se quedan y se avisa con Reintentar', async () => {
+    const harness = await signedIn('/clientes');
+    http.expectOne((r) => r.url === '/api/leads').flush({ items: [LEAD], nextCursor: null });
+    http.expectOne('/api/leads/summary').flush(SUMMARY);
+    await settle();
+    harness.detectChanges();
+
+    one(root(harness), 'button[aria-label=Actualizar]').click();
+    http
+      .expectOne((r) => r.url === '/api/leads')
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    http.expectOne('/api/leads/summary').flush(SUMMARY);
+    await settle();
+    harness.detectChanges();
+
+    expect(one(root(harness), 'oht-lead-row a').textContent).toContain('Mariana Torres');
+    const notice = one(root(harness), '.arriba [role=alert]');
+    expect(notice.textContent).toContain('No se pudo actualizar');
+
+    one(notice, 'button').click();
+    http.expectOne((r) => r.url === '/api/leads').flush({ items: [LEAD], nextCursor: null });
+    http.expectOne('/api/leads/summary').flush(SUMMARY);
+    await settle();
+    harness.detectChanges();
+    expect(root(harness).querySelector('.arriba [role=alert]')).toBeNull();
+  });
+
+  it('si falla actualizar Hoy, los conteos se quedan y se avisa', async () => {
+    const harness = await signedIn('/');
+    http.expectOne('/api/leads/summary').flush(SUMMARY);
+    flushRecent();
+    await settle();
+    harness.detectChanges();
+
+    // Al volver a la app se actualiza solo.
+    let state: DocumentVisibilityState = 'hidden';
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => state);
+    document.dispatchEvent(new Event('visibilitychange'));
+    state = 'visible';
+    document.dispatchEvent(new Event('visibilitychange'));
+    visibility.mockRestore();
+    http.expectOne('/api/leads/summary').flush(null, { status: 503, statusText: 'Unavailable' });
+    flushRecent();
+    await settle();
+    harness.detectChanges();
+
+    expect(one(root(harness), 'a.st-nuevo').textContent).toContain('3');
+    expect(one(root(harness), '[role=alert]').textContent).toContain('No se pudo actualizar');
+  });
+
+  it('la búsqueda va en la dirección y la barra regresa a Clientes con filtro y búsqueda', async () => {
+    const harness = await signedIn('/clientes?estado=nuevo&buscar=Mariana');
+    const list = http.expectOne((r) => r.url === '/api/leads');
+    expect(list.request.params.get('q')).toBe('Mariana');
+    list.flush({ items: [LEAD], nextCursor: null });
+    // Con búsqueda, los conteos son de los que coinciden.
+    http
+      .expectOne((r) => r.url === '/api/leads/summary' && r.params.get('q') === 'Mariana')
+      .flush({ ...SUMMARY, total: 1, counts: { ...SUMMARY.counts, nuevo: 1 } });
+    await settle();
+    harness.detectChanges();
+
+    expect(one(root(harness), 'input[type=search]')).toHaveProperty('value', 'Mariana');
+    expect(one(root(harness), '.filtros [aria-pressed=true]').textContent.trim()).toBe('Nuevo 1');
+
+    await harness.navigateByUrl('/');
+    http.expectOne('/api/leads/summary').flush(SUMMARY);
+    flushRecent();
+    harness.detectChanges();
+    const link = one(root(harness), 'nav a[aria-label=Clientes]');
+    expect(link.getAttribute('href')).toBe('/clientes?estado=nuevo&buscar=Mariana');
+  });
+
+  it('sin resultados, el vacío dice qué no coincidió y ofrece salidas', async () => {
+    const harness = await signedIn('/clientes?estado=reservado&buscar=zzqq');
+    http.expectOne((r) => r.url === '/api/leads').flush({ items: [], nextCursor: null });
+    http.expectOne((r) => r.url === '/api/leads/summary').flush(SUMMARY);
+    await settle();
+    harness.detectChanges();
+
+    const empty = one(root(harness), '.vacio');
+    expect(empty.textContent).toContain('Nadie en Reservado coincide con «zzqq».');
+    const exits = [...empty.querySelectorAll('button')].map((b) => b.textContent.trim());
+    expect(exits).toEqual(['Borrar búsqueda', 'Ver todos']);
+
+    one(empty, 'button').click();
+    await settle();
+    http.expectOne((r) => r.url === '/api/leads').flush({ items: [], nextCursor: null });
+    http.expectOne((r) => r.url === '/api/leads/summary').flush(SUMMARY);
+    await settle();
+    harness.detectChanges();
+    expect(one(root(harness), '.vacio').textContent).toContain('No hay clientes en Reservado.');
+    expect(one(root(harness), 'input[type=search]')).toHaveProperty('value', '');
+  });
+
+  it('un cliente que no existe se dice con una salida a Clientes', async () => {
+    const harness = await signedIn('/clientes/no_existe');
+    http.expectOne((r) => r.url === '/api/leads').flush({ items: [], nextCursor: null });
+    http.expectOne('/api/leads/summary').flush(SUMMARY);
+    http
+      .expectOne('/api/leads/no_existe')
+      .flush({ error: 'not_found' }, { status: 404, statusText: 'Not Found' });
+    await settle();
+    harness.detectChanges();
+
+    const detail = one(root(harness), 'oht-lead-detail-page');
+    expect(detail.getAttribute('aria-label')).toBe('Cliente no encontrado');
+    expect(one(detail, 'h1').textContent).toContain('No encontramos a este cliente');
+    expect(one(detail, '.no-encontrado button').textContent).toContain('Ir a Clientes');
+    // Sin cliente no hay estado, así que la barra no lleva color de estado.
+    expect(one(detail, '.barra').className).not.toContain('st-perdido');
   });
 
   it('el detalle muestra lo de la lista, completa el resto y tiene sus tres pestañas', async () => {
@@ -153,7 +307,11 @@ describe('rutas', () => {
     const detail = one(root(harness), 'oht-lead-detail-page');
     expect(detail.querySelector('h1')?.textContent).toContain('Mariana Torres');
     expect(detail.textContent).toContain('De 5,000 a 7,000 USD');
-    expect(detail.textContent).toContain('No llegó: correo.');
+    // Lo que no llegó se dice en su propio campo, una sola vez.
+    expect(detail.textContent).toMatch(/Correo\s*No llegó/);
+    expect(detail.textContent).not.toContain('No llegó: correo');
+    // Cuánto lleva esperando va en la cabecera.
+    expect(detail.querySelector('.cabeza')?.textContent).toContain('llegó ayer');
     const tabs = [...detail.querySelectorAll('[role=tab]')].map((t) => t.textContent.trim());
     expect(tabs).toEqual(['Viaje', 'Respuestas', 'Historial']);
     // Fase 1: sin barra de acciones.
@@ -162,6 +320,39 @@ describe('rutas', () => {
     one(detail, '#pestana-respuestas').click();
     harness.detectChanges();
     expect(detail.textContent).toContain('Edades de los viajeros');
+  });
+
+  it('el cliente abierto queda marcado en la lista y las flechas recorren los renglones', async () => {
+    const other = { ...LEAD, id: 'tally_otra', name: 'Paola Ríos' };
+    const harness = await signedIn('/clientes/tally_otra');
+    http.expectOne((r) => r.url === '/api/leads').flush({ items: [LEAD, other], nextCursor: null });
+    http.expectOne('/api/leads/summary').flush(SUMMARY);
+    http.expectOne('/api/leads/tally_otra').flush({
+      ...other,
+      phone: null,
+      email: null,
+      budget: null,
+      channel: null,
+      priority: null,
+      notes: '',
+      lostReason: null,
+      missingFields: [],
+      answers: [],
+      events: [],
+    });
+    await settle();
+    harness.detectChanges();
+
+    const rows = [...root(harness).querySelectorAll<HTMLElement>('oht-lead-row a')];
+    expect(rows.map((r) => r.getAttribute('aria-current'))).toEqual([null, 'true']);
+
+    const [first, second] = rows;
+    if (!first || !second) throw new Error('Faltan renglones');
+    first.focus();
+    first.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(document.activeElement).toBe(second);
+    second.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    expect(document.activeElement).toBe(first);
   });
 
   it('la invitación toma el código del # y lo quita de la barra', async () => {
@@ -186,6 +377,7 @@ describe('rutas', () => {
     async function signedInHome() {
       const harness = await signedIn('/');
       http.expectOne('/api/leads/summary').flush(SUMMARY);
+      flushRecent();
       const el = root(harness);
       one(el, 'button.cuenta').click();
       harness.detectChanges();

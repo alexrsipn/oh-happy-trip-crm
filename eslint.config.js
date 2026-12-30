@@ -46,6 +46,31 @@ export default defineConfig(
     },
   },
   {
+    // Los leads inventados y el modo demo nunca entran en lo que se publica. Solo los importan
+    // el demo (src/main.demo.ts y src/app/demo) y los scripts de la API.
+    files: ['apps/**/*.ts', 'packages/**/*.ts'],
+    ignores: [
+      'apps/web/src/main.demo.ts',
+      'apps/web/src/app/demo/**',
+      'apps/web/scripts/**',
+      'apps/api/scripts/**',
+      'packages/shared/src/fake-leads.ts',
+    ],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/demo/**', '**/demo', '@oht/shared/fake-leads', '**/fake-leads*'],
+              message: 'Solo el modo demo y los scripts usan datos inventados.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['apps/web/**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
   },

@@ -11,14 +11,8 @@ let planeHasFlown = false;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { 'aria-hidden': 'true' },
   template: `
-    <svg viewBox="0 0 390 320" preserveAspectRatio="xMidYMax slice" focusable="false">
-      <defs>
-        <linearGradient id="hoy-cielo" x1="0" y1="0" x2="0" y2="1">
-          <stop stop-color="#3f9fd8" />
-          <stop offset=".68" stop-color="#bfe6f8" />
-        </linearGradient>
-      </defs>
-      <path fill="url(#hoy-cielo)" d="M0 0h390v230H0z" />
+    <!-- Sol y nube: anclados a la izquierda. -->
+    <svg class="sol" viewBox="0 30 390 200" focusable="false">
       <circle cx="82" cy="112" r="62" fill="#ffd43b" opacity=".28" />
       <circle cx="82" cy="112" r="43" fill="#ffd43b" />
       <path
@@ -26,6 +20,17 @@ let planeHasFlown = false;
         opacity=".75"
         d="M-10 176c4-22 32-26 42-10 10-24 48-22 54 4 20-8 36 4 36 20H-10z"
       />
+    </svg>
+    <!-- Nube lejana: solo con espacio de sobra, desde 700 px. -->
+    <svg class="lejos" viewBox="0 30 390 200" focusable="false">
+      <path
+        fill="#fff"
+        opacity=".6"
+        d="M40 150c4-18 26-24 36-8 10-20 44-20 50 4 16-6 30 2 30 14H40z"
+      />
+    </svg>
+    <!-- Isla, castillo, palmera, maleta y avión: anclados a la derecha. -->
+    <svg class="escena" viewBox="0 30 390 200" focusable="false">
       <path
         fill="#fff"
         opacity=".55"
@@ -55,7 +60,6 @@ let planeHasFlown = false;
           />
         </g>
       </g>
-      <path fill="#1b6594" d="M0 226h390v94H0z" />
       <path fill="#ffe3a3" d="M166 230c20-22 84-29 146-27 40 2 62 12 76 27z" />
       <g transform="translate(186 135)">
         <path fill="#dca544" d="M31 50 33 14h-3V4h6v5h6V4h6v5h6V4h6v10h-3l2 36z" />
@@ -91,6 +95,9 @@ let planeHasFlown = false;
           d="M273 200v-6h12v6M270 200v20M288 200v20"
         />
       </g>
+    </svg>
+    <!-- Olas: en el mar, bajo la escena y con su misma escala. -->
+    <svg class="olas" viewBox="0 230 390 70" focusable="false">
       <path
         fill="none"
         stroke="#6fb4dc"
@@ -101,11 +108,55 @@ let planeHasFlown = false;
     </svg>
   `,
   styles: `
-    :host,
-    svg {
+    /*
+     * Encabezado por capas (docs/diseno.md, Pantallas grandes): el cielo y el mar son fondos que
+     * llenan el ancho; los dibujos conservan su proporción y se apoyan en el horizonte. Nunca una
+     * sola imagen ampliada. Su escala sale del alto completo del encabezado (--alto), no del
+     * actual: al encogerse se recortan por arriba, como antes, y no se achican.
+     */
+    :host {
+      --ancho: min(100%, calc((var(--alto, 306px) - var(--mar)) * 1.95));
       display: block;
-      width: 100%;
-      height: 100%;
+      overflow: hidden;
+      /* El cielo llega a su tono claro al 68 % de su alto, como en la ilustración original. */
+      background: linear-gradient(#3f9fd8, #bfe6f8 calc((100% - var(--mar)) * 0.68));
+    }
+    :host::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0;
+      height: var(--mar);
+      background: var(--azul);
+    }
+    svg {
+      position: absolute;
+      bottom: calc(var(--mar) - 1px);
+      width: var(--ancho);
+      height: auto;
+      aspect-ratio: 390 / 200;
+    }
+    .sol {
+      left: 0;
+    }
+    .escena {
+      right: 0;
+      z-index: 1;
+    }
+    .lejos {
+      display: none;
+    }
+    .olas {
+      right: 0;
+      bottom: auto;
+      top: calc(100% - var(--mar) - 1px);
+      z-index: 1;
+      aspect-ratio: 390 / 70;
+    }
+    @media (min-width: 700px) {
+      .lejos {
+        display: block;
+        left: 42%;
+      }
     }
     .vuela {
       animation: entrar 1.5s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;

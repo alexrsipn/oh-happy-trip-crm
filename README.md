@@ -42,12 +42,20 @@ Requiere Node 26 (`.nvmrc`). Instala con `npm ci` y copia `apps/api/.dev.vars.ex
 | Comando | Qué hace |
 | --- | --- |
 | `npm run dev` | API en :8787 y web en http://localhost:4200, con `/api` por proxy hacia la API |
+| `npm run demo` | Solo la web en http://localhost:4200 con 1,000 leads inventados, sin sesión, sin API y sin base. Ver «Modo demo» |
 | `npm run preview` | Compila la web y sirve web y API desde el Worker en http://localhost:8787, como en producción |
 | `npm run check` | Formato, lint, tipos y pruebas |
 | `npm run format` | Da formato a código y configuración (no toca los `.md`) |
 | `npm run types -w @oht/api` | Regenera `worker-configuration.d.ts` después de cambiar `wrangler.jsonc` |
 | `npm run db:migrate:local -w @oht/api` | Aplica las migraciones pendientes a la base local (`npm run dev` lo hace solo) |
 | `npm run db:reset:local -w @oht/api` | Borra la base local de desarrollo y la vuelve a crear desde las migraciones |
+| `npm run fake-leads -w @oht/api -- --count 1000 --out <archivo.sql>` | Escribe leads inventados (ids `fake_`) en un archivo SQL; no toca ninguna base |
+
+### Modo demo
+
+`npm run demo` arranca la web con `src/main.demo.ts`, que responde todo `/api/*` en el navegador con los mismos leads inventados que `fake-leads` (`packages/shared/src/fake-leads.ts`). Entra como «Andy Demo», sin passkey. Sirve para revisar el diseño y tomar capturas sin la base local, que tiene datos reales. El título de cada pantalla empieza con «Demo · ».
+
+No llega a staging ni a producción: esas compilaciones arrancan con `src/main.ts`, ESLint impide importar el demo desde la app, y `npm run test:no-demo -w @oht/web` (después de `npm run build`) revisa la compilación que se publica; corre en CI y antes de cada publicación en staging.
 
 | Carpeta | Contenido |
 | --- | --- |
@@ -59,11 +67,12 @@ Requiere Node 26 (`.nvmrc`). Instala con `npm ci` y copia `apps/api/.dev.vars.ex
 
 | Ambiente | Cuándo se publica | Base D1 |
 | --- | --- | --- |
-| staging | Solo, con cada push a `main`, después de aplicar sus migraciones | `oh-happy-trip-staging` |
+| staging | Solo, con cada push a `main`, después de aplicar sus migraciones. También a mano con una rama: Actions → Deploy staging (branch) → Run workflow, sin migraciones | `oh-happy-trip-staging` |
 | production | A mano: Actions → Deploy production → Run workflow sobre `main`, escribiendo `production` | `oh-happy-trip-production` |
 
 - Cada pull request corre el flujo CI: formato, secretos, lint, tipos, pruebas, compilación y un armado del Worker sin publicar.
-- Producción solo acepta un commit de `main` que ya se publicó con éxito en staging.
+- Producción solo acepta un commit de `main` que ya se publicó con éxito en staging con Deploy staging; una rama publicada a mano no cuenta.
+- Deploy staging (branch) se detiene si la rama trae migraciones que staging no tiene: esas llegan por `main`. Staging corre la rama hasta el próximo push a `main`.
 - Los secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` viven en GitHub; no se guardan en el repositorio.
 - No publiques desde tu máquina. Si alguna vez hace falta, usa siempre `--env staging` o `--env production`.
 

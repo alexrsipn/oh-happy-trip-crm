@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# Capturas de prueba (npm run shots -w @oht/web)
+apps/web/shots/
 .angular/
 .wrangler/
 coverage/

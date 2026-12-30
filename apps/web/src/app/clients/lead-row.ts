@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { leadStatusName, type LeadListItem } from '@oht/shared';
+import { leadStatusName, type LeadListItem, type LeadStatusId } from '@oht/shared';
 import {
   ageLabel,
   businessDate,
@@ -13,6 +13,8 @@ import {
 /**
  * Un renglón de Clientes: iniciales, nombre, antigüedad, destino y resumen. El color del
  * estado pinta el renglón completo y el nombre del estado siempre va escrito.
+ * Todo en peso normal, como en el prototipo: el nombre destaca por tamaño. Las negritas
+ * quedan para el lead nuevo sin abrir (fase 2).
  */
 @Component({
   selector: 'oht-lead-row',
@@ -21,23 +23,35 @@ import {
   template: `
     <a
       class="renglon st-{{ lead().status }}"
-      [routerLink]="lead().id"
-      queryParamsHandling="preserve"
+      [class.abierto]="current()"
+      [attr.aria-current]="current() ? 'true' : null"
+      [routerLink]="from() ? ['/clientes', lead().id] : lead().id"
+      [queryParams]="from() ? { estado: from() } : null"
+      [queryParamsHandling]="from() ? 'replace' : 'preserve'"
     >
-      <span class="avatar">{{ letters() }}</span>
+      <!-- Las iniciales repiten el nombre: VoiceOver no las lee antes de cada renglón. -->
+      <span class="avatar" aria-hidden="true">{{ letters() }}</span>
       <span class="texto">
         <span class="linea">
           <span class="nombre">{{ name() }}</span>
-          <span class="edad">{{ age() }}</span>
+          <span class="edad"><span class="solo-lector">Llegó </span>{{ age() }}</span>
         </span>
         <span class="destino">{{ lead().destination ?? 'Destino por definir' }}</span>
-        <span class="resumen"
-          ><strong>{{ statusName() }}.</strong> {{ summary() }}</span
+        <!-- Con un filtro de estado, el filtro elegido ya nombra el color de todos los renglones. -->
+        <span class="resumen">
+          @if (showStatus()) {
+            {{ statusName() }}.
+          }
+          {{ summary() }}</span
         >
       </span>
     </a>
   `,
   styles: `
+    :host {
+      display: block;
+      container-type: inline-size;
+    }
     .renglon {
       display: flex;
       gap: 0.75rem;
@@ -52,10 +66,35 @@ import {
     .renglon:active {
       transform: scale(0.985);
     }
+    /*
+     * El cliente abierto junto a la lista (desde 900 px): un anillo completo por dentro, en el
+     * tono del avatar. No una franja de un solo lado.
+     */
+    .renglon.abierto {
+      box-shadow: inset 0 0 0 3px var(--st-avatar);
+    }
+    /* Con ratón: el renglón bajo el cursor se oscurece un poco, sin transición. */
+    @media (hover: hover) {
+      .renglon:hover {
+        filter: brightness(0.96);
+      }
+    }
+    /*
+     * El grupo redondeado recorta lo que sale del renglón, así que el foco se dibuja por dentro:
+     * tinta, sol y tinta, para que se vea también sobre el amarillo de Nuevo.
+     */
+    .renglon:focus-visible {
+      outline: 3px solid var(--tinta);
+      outline-offset: -3px;
+      box-shadow:
+        inset 0 0 0 6px var(--amarillo),
+        inset 0 0 0 8px var(--tinta);
+    }
     .texto {
       flex: 1;
       min-width: 0;
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
     }
     .linea {
       display: flex;
@@ -64,26 +103,49 @@ import {
       align-items: baseline;
     }
     .nombre {
-      font-weight: 700;
-      font-size: 1.03rem;
+      font-size: var(--tipo-nombre-renglon);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
     .edad {
       flex: none;
-      font-size: 0.85rem;
-      font-weight: 600;
+      font-size: var(--tipo-fecha);
     }
     .destino,
     .resumen {
-      font-size: 0.9rem;
+      font-size: var(--tipo-secundario);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .resumen strong {
-      font-weight: 700;
+    /* Con un estado largo, fechas y personas pasan a una segunda línea en vez de perderse. */
+    .resumen {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      white-space: normal;
+    }
+    /*
+     * Muy angosto (zoom de página al 200 %): sin iniciales, todo el texto se parte en líneas y la
+     * fecha baja debajo del nombre. El renglón crece, pero el cliente se reconoce.
+     */
+    @container (width < 15rem) {
+      .avatar {
+        display: none;
+      }
+      .linea {
+        display: block;
+      }
+      .nombre,
+      .edad,
+      .destino,
+      .resumen {
+        display: block;
+        white-space: normal;
+        overflow-wrap: break-word;
+      }
     }
   `,
 })
@@ -91,6 +153,15 @@ export class LeadRow {
   readonly lead = input.required<LeadListItem>();
   /** Para calcular la antigüedad; lo pasa la lista para que todos los renglones coincidan. */
   readonly now = input.required<Date>();
+  /** Falso cuando la lista está filtrada por estado: el filtro elegido ya lo dice. */
+  readonly showStatus = input(true);
+  /** Es el cliente abierto en el detalle. */
+  readonly current = input(false);
+  /**
+   * Fuera de Clientes (las listas de Hoy): abre el cliente dentro de Clientes filtrada por este
+   * estado, para que volver deje la lista de donde vino.
+   */
+  readonly from = input<LeadStatusId | null>(null);
 
   protected readonly name = computed(() => displayName(this.lead().name));
   protected readonly letters = computed(() => initials(this.lead().name));

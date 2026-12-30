@@ -5,14 +5,21 @@
   z-index: 10;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--blanco);
   transform: translateX(100%);
   transition: transform var(--entrada);
 }
 
+/* Desde 700 px la barra va al costado: el detalle tapa solo el contenido y ella queda a la vista. */
+@media (min-width: 700px) {
+  :host {
+    position: absolute;
+  }
+}
+
 :host(.dentro) {
   transform: none;
-  box-shadow: -8px 0 24px rgb(11 41 59 / 25%);
+  box-shadow: var(--sombra-detalle);
 }
 
 .barra {
@@ -21,7 +28,7 @@
   gap: 0.75rem;
   min-height: 3.5rem;
   padding: calc(0.5rem + env(safe-area-inset-top)) 0.875rem 0.375rem;
-  background: var(--st-fondo);
+  background: var(--st-fondo, var(--blanco));
 }
 
 .nombre-barra {
@@ -42,6 +49,7 @@
 }
 
 .vista {
+  container: detalle / inline-size;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -64,10 +72,16 @@
   font-size: 1.1875rem;
 }
 
+/* Sin min-width, el nombre no se encoge junto al avatar y se partiría a media palabra. */
+.cabeza > div {
+  min-width: 0;
+}
+
+/* Parte una palabra solo si no cabe sola en el renglón. */
 .cabeza h1 {
   margin: 0;
-  font-size: 1.5625rem;
-  overflow-wrap: anywhere;
+  font-size: var(--tipo-titulo-detalle);
+  overflow-wrap: break-word;
 }
 
 .cabeza p {
@@ -81,8 +95,8 @@
   z-index: 1;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  background: #fff;
-  border-bottom: 4px solid #e0ebf2;
+  background: var(--blanco);
+  border-bottom: 4px solid var(--riel-pestanas);
 }
 
 .pestanas button {
@@ -97,6 +111,56 @@
 .pestanas button[aria-selected='true'] {
   color: var(--azul-profundo);
   font-weight: 700;
+}
+
+/*
+ * Muy angosto (zoom de página al 200 %): las tres columnas no caben. El avatar sube sobre el
+ * nombre y las pestañas se recorren de lado; la elegida lleva su propio subrayado.
+ */
+@container detalle (width < 19rem) {
+  .cabeza {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .pestanas {
+    --antes: 0px;
+    --despues: 0px;
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 0;
+    box-shadow: inset 0 -4px var(--riel-pestanas);
+    /* Como la fila de filtros: el borde con más pestañas se desvanece. */
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--antes),
+      #000 calc(100% - var(--despues)),
+      transparent
+    );
+  }
+
+  .pestanas.hay-antes {
+    --antes: 1.25rem;
+  }
+
+  .pestanas.hay-mas {
+    --despues: 1.25rem;
+  }
+
+  .pestanas button {
+    flex: none;
+    padding: 0 0.875rem;
+  }
+
+  .pestanas button[aria-selected='true'] {
+    box-shadow: inset 0 -4px var(--azul);
+  }
+
+  .subrayado {
+    display: none;
+  }
 }
 
 .subrayado {
@@ -127,7 +191,7 @@ dl div {
 }
 
 dt {
-  font-size: 0.875rem;
+  font-size: var(--tipo-dato);
   color: var(--tinta-suave);
 }
 
@@ -143,7 +207,6 @@ dd {
 }
 
 h2 {
-  font-size: 1.1875rem;
   margin: 1.5rem 0 0.5rem;
 }
 
@@ -153,10 +216,8 @@ h2 {
   overflow-wrap: anywhere;
 }
 
-.tenue,
-.falta {
+.tenue {
   margin: 0.75rem 0 0;
-  color: var(--tinta-suave);
 }
 
 .aviso p {
@@ -166,4 +227,71 @@ h2 {
 .vacio,
 .vista > .aviso {
   margin: 1rem;
+}
+
+.no-encontrado {
+  padding: 1.25rem 1rem;
+}
+
+.no-encontrado h1 {
+  margin: 0;
+  font-size: var(--tipo-titulo-hoja);
+}
+
+.no-encontrado p {
+  margin: 0.5rem 0 1.25rem;
+  color: var(--tinta-suave);
+}
+
+/*
+ * Desde 900 px, junto a la lista: sin flecha de volver, sin animación y sin nombre en la barra.
+ * Las pestañas no se estiran y los textos no pasan de 760 px.
+ */
+@media (min-width: 900px) {
+  :host,
+  :host(.dentro) {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+    min-height: 0;
+    transform: none;
+    transition: none;
+    box-shadow: none;
+  }
+
+  .barra {
+    display: none;
+  }
+
+  .cabeza {
+    padding: calc(1.625rem + env(safe-area-inset-top)) 2rem 1.5rem;
+  }
+
+  .pestanas {
+    grid-template-columns: repeat(3, 9.5rem);
+    padding-inline: 1.5rem;
+  }
+
+  .subrayado {
+    left: 1.5rem;
+    width: 9.5rem;
+  }
+
+  .panel {
+    max-width: 47.5rem;
+    padding: 0.75rem 2rem 2.5rem;
+  }
+
+  #panel-viaje dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 2rem;
+  }
+
+  .vacio,
+  .vista > .aviso,
+  .no-encontrado {
+    max-width: 47.5rem;
+    margin-inline: 2rem;
+  }
 }

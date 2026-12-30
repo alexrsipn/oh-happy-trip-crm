@@ -1,12 +1,12 @@
 import {
   ageLabel,
+  arrivedLabel,
   answerText,
   businessDate,
   daysBetween,
   eventText,
   initials,
   instantLabel,
-  missingFieldsText,
   partyLabel,
   shortDate,
   tripDates,
@@ -42,6 +42,8 @@ describe('antigüedad, en la hora de la Ciudad de México', () => {
 
   it('hoy, hace unos días o la fecha', () => {
     expect(ageLabel('2026-12-29T06:30:00.000Z', now)).toBe('hoy');
+    expect(arrivedLabel('2026-12-29T06:30:00.000Z', now)).toBe('llegó hoy');
+    expect(arrivedLabel('2026-11-20T18:00:00.000Z', now)).toBe('llegó el 20 nov');
     expect(ageLabel('2026-12-24T18:00:00.000Z', now)).toBe('hace 5 días');
     expect(ageLabel('2026-10-01T18:00:00.000Z', now)).toBe('1 oct');
     expect(ageLabel('2025-10-01T18:00:00.000Z', now)).toBe('1 oct 2025');
@@ -59,6 +61,14 @@ describe('textos', () => {
     expect(initials(null)).toBe('?');
   });
 
+  it('iniciales con emoji, signos o sin letras', () => {
+    expect(initials('🌴 Ana Ruiz')).toBe('AR');
+    expect(initials('(Ana) "Lu" Ruiz')).toBe('AL');
+    expect(initials('ñandú 🏰')).toBe('Ñ');
+    expect(initials('🙂 123')).toBe('?');
+    expect(initials('   ')).toBe('?');
+  });
+
   it('personas', () => {
     expect(partyLabel(1)).toBe('1 persona');
     expect(partyLabel(5)).toBe('5 personas');
@@ -71,13 +81,6 @@ describe('textos', () => {
     expect(answerText(null)).toBe('Sin respuesta');
   });
 
-  it('campos que no llegaron', () => {
-    expect(missingFieldsText([])).toBeNull();
-    expect(missingFieldsText(['phone', 'email', 'start_date'])).toBe(
-      'No llegó: teléfono, correo y fecha de salida.',
-    );
-  });
-
   it('historial', () => {
     const base = { id: 'e', userName: null, createdAt: '2026-12-01T00:00:00.000Z' };
     expect(eventText({ ...base, type: 'created', fromStatus: null, toStatus: 'nuevo' })).toBe(
@@ -85,6 +88,6 @@ describe('textos', () => {
     );
     expect(
       eventText({ ...base, type: 'status_changed', fromStatus: 'nuevo', toStatus: 'contactado' }),
-    ).toBe('Nuevo → Contactado');
+    ).toBe('Pasó de Nuevo a Contactado');
   });
 });

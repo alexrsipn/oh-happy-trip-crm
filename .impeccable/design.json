@@ -1,0 +1,1025 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-30T01:14:08.918Z",
+  "title": "Design System: Oh Happy Trip",
+  "extensions": {
+    "colorMeta": {
+      "blue": {
+        "role": "primary",
+        "displayName": "Azul Oh Happy Trip",
+        "canonical": "#1b6594",
+        "tonalRamp": [
+          "#000c21",
+          "#00294d",
+          "#004977",
+          "#246c9b",
+          "#4b90c2",
+          "#7db5df",
+          "#b3d6f2",
+          "#e3f1fc"
+        ]
+      },
+      "blue-deep": {
+        "role": "primary",
+        "displayName": "Azul profundo",
+        "canonical": "#114a6e",
+        "tonalRamp": [
+          "#000c1d",
+          "#002946",
+          "#10496d",
+          "#366c92",
+          "#5a8fb7",
+          "#88b4d6",
+          "#b9d5ec",
+          "#e5f0f9"
+        ]
+      },
+      "sky": {
+        "role": "secondary",
+        "displayName": "Cielo",
+        "canonical": "#d8ecf8",
+        "tonalRamp": [
+          "#050c11",
+          "#1b2830",
+          "#374851",
+          "#576973",
+          "#7a8c97",
+          "#a1b1ba",
+          "#c8d3d9",
+          "#ebeff2"
+        ]
+      },
+      "sun": {
+        "role": "secondary",
+        "displayName": "Sol",
+        "canonical": "#ffd43b",
+        "tonalRamp": [
+          "#190600",
+          "#3f1e00",
+          "#643c00",
+          "#885f00",
+          "#ad8300",
+          "#cdab35",
+          "#e5d08e",
+          "#f7eed5"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#12303f",
+        "tonalRamp": [
+          "#020d14",
+          "#112a36",
+          "#2b4959",
+          "#4c6b7c",
+          "#6e8ea0",
+          "#98b3c2",
+          "#c2d4de",
+          "#e9f0f4"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Tinta suave",
+        "canonical": "#4a6472",
+        "tonalRamp": [
+          "#030d13",
+          "#152934",
+          "#304956",
+          "#506a78",
+          "#728e9d",
+          "#9bb2bf",
+          "#c5d4dc",
+          "#e9eff3"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Blanco",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Línea",
+        "canonical": "#d5e1e8",
+        "tonalRamp": [
+          "#080c0e",
+          "#20282c",
+          "#3d474c",
+          "#5d686e",
+          "#808b91",
+          "#a6b0b5",
+          "#ccd2d6",
+          "#eceff0"
+        ]
+      },
+      "field-stroke": {
+        "role": "neutral",
+        "displayName": "field stroke",
+        "canonical": "#9fb4c0",
+        "tonalRamp": [
+          "#050c11",
+          "#1a2931",
+          "#364852",
+          "#566974",
+          "#788d98",
+          "#a0b1bb",
+          "#c8d3da",
+          "#ebeff2"
+        ]
+      },
+      "nav-idle": {
+        "role": "neutral",
+        "displayName": "nav idle",
+        "canonical": "#5d7684",
+        "tonalRamp": [
+          "#030d12",
+          "#162933",
+          "#314956",
+          "#516a78",
+          "#748d9c",
+          "#9cb2be",
+          "#c5d3dc",
+          "#eaeff3"
+        ]
+      },
+      "header-subtext": {
+        "role": "neutral",
+        "displayName": "header subtext",
+        "canonical": "#e3f1fa",
+        "tonalRamp": [
+          "#070c0f",
+          "#1f282e",
+          "#3b474e",
+          "#5c6870",
+          "#7f8b93",
+          "#a5b0b7",
+          "#cbd2d7",
+          "#eceff1"
+        ]
+      },
+      "search-fill": {
+        "role": "neutral",
+        "displayName": "search fill",
+        "canonical": "#e6f1f8",
+        "tonalRamp": [
+          "#080c0e",
+          "#20282c",
+          "#3e464c",
+          "#5e686e",
+          "#818b91",
+          "#a7afb5",
+          "#ccd2d5",
+          "#eceff0"
+        ]
+      },
+      "neutral-fill": {
+        "role": "neutral",
+        "displayName": "neutral fill",
+        "canonical": "#e9eff3",
+        "tonalRamp": [
+          "#090b0d",
+          "#23272a",
+          "#414649",
+          "#62676a",
+          "#858a8e",
+          "#aaafb2",
+          "#ced1d3",
+          "#edefef"
+        ]
+      },
+      "tab-rail": {
+        "role": "neutral",
+        "displayName": "tab rail",
+        "canonical": "#e0ebf2",
+        "tonalRamp": [
+          "#080c0e",
+          "#20282c",
+          "#3e464c",
+          "#5e686e",
+          "#818b91",
+          "#a7afb5",
+          "#ccd2d5",
+          "#eceff0"
+        ]
+      },
+      "progress-track": {
+        "role": "neutral",
+        "displayName": "progress track",
+        "canonical": "#dfe8ed",
+        "tonalRamp": [
+          "#080c0d",
+          "#22272b",
+          "#3f464a",
+          "#60676c",
+          "#828b8f",
+          "#a8afb3",
+          "#cdd2d4",
+          "#edeff0"
+        ]
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "scrim",
+        "canonical": "#0b293b99",
+        "tonalRamp": [
+          "#020d15",
+          "#112939",
+          "#2b495c",
+          "#4c6a7f",
+          "#6e8ea4",
+          "#97b2c5",
+          "#c2d4e0",
+          "#e9f0f5"
+        ]
+      },
+      "plus-veil": {
+        "role": "neutral",
+        "displayName": "plus veil",
+        "canonical": "#eaf5fcf2",
+        "tonalRamp": [
+          "#080c0e",
+          "#20282c",
+          "#3e464c",
+          "#5e686e",
+          "#818b91",
+          "#a7afb5",
+          "#ccd2d5",
+          "#eceff0"
+        ]
+      },
+      "whatsapp": {
+        "role": "tertiary",
+        "displayName": "Verde WhatsApp",
+        "canonical": "#087f5b",
+        "tonalRamp": [
+          "#001205",
+          "#00341a",
+          "#005635",
+          "#007956",
+          "#3a9e78",
+          "#74c09f",
+          "#aedec7",
+          "#e1f4eb"
+        ]
+      },
+      "whatsapp-bubble": {
+        "role": "tertiary",
+        "displayName": "whatsapp bubble",
+        "canonical": "#e3f7e8",
+        "tonalRamp": [
+          "#060d08",
+          "#1d2a21",
+          "#394a3e",
+          "#5a6b5e",
+          "#7c8f81",
+          "#a3b3a7",
+          "#cad4cc",
+          "#ecf0ec"
+        ]
+      },
+      "urgent": {
+        "role": "tertiary",
+        "displayName": "Rojo urgente",
+        "canonical": "#b3261e",
+        "tonalRamp": [
+          "#290000",
+          "#5d0000",
+          "#8c0000",
+          "#b62921",
+          "#e05446",
+          "#fd8777",
+          "#ffbaae",
+          "#ffe6e0"
+        ]
+      },
+      "urgent-bg": {
+        "role": "tertiary",
+        "displayName": "Fondo urgente",
+        "canonical": "#ffe1dd",
+        "tonalRamp": [
+          "#120807",
+          "#33211f",
+          "#563e3b",
+          "#785f5c",
+          "#9d827e",
+          "#bfa8a5",
+          "#ddcdcb",
+          "#f3edec"
+        ]
+      },
+      "urgent-ink": {
+        "role": "tertiary",
+        "displayName": "Texto urgente",
+        "canonical": "#7a1710",
+        "tonalRamp": [
+          "#230000",
+          "#510000",
+          "#7e1b13",
+          "#a54136",
+          "#ce6658",
+          "#ec9285",
+          "#fcc0b6",
+          "#ffe8e4"
+        ]
+      },
+      "status-nuevo": {
+        "role": "status",
+        "displayName": "status nuevo",
+        "canonical": "#ffe38a",
+        "tonalRamp": [
+          "#150900",
+          "#372200",
+          "#5a4100",
+          "#7d6300",
+          "#a1872a",
+          "#c3ad67",
+          "#dfd1a5",
+          "#f4eedd"
+        ]
+      },
+      "status-nuevo-avatar": {
+        "role": "status",
+        "displayName": "status nuevo avatar",
+        "canonical": "#805a00",
+        "tonalRamp": [
+          "#170700",
+          "#3c1f00",
+          "#613d00",
+          "#845e09",
+          "#aa8239",
+          "#caa86f",
+          "#e4cea9",
+          "#f6eddf"
+        ]
+      },
+      "status-contactado": {
+        "role": "status",
+        "displayName": "status contactado",
+        "canonical": "#dcd3fb",
+        "tonalRamp": [
+          "#0c0817",
+          "#28213b",
+          "#473f60",
+          "#686083",
+          "#8b83a7",
+          "#b0a9c8",
+          "#d2cee3",
+          "#efedf6"
+        ]
+      },
+      "status-contactado-avatar": {
+        "role": "status",
+        "displayName": "status contactado avatar",
+        "canonical": "#5b45b0",
+        "tonalRamp": [
+          "#0d002e",
+          "#290965",
+          "#462b95",
+          "#6550bc",
+          "#8675e5",
+          "#aa9ffe",
+          "#cec9ff",
+          "#edebff"
+        ]
+      },
+      "status-por-cotizar": {
+        "role": "status",
+        "displayName": "status por cotizar",
+        "canonical": "#b5dafa",
+        "tonalRamp": [
+          "#010c18",
+          "#0d293e",
+          "#284863",
+          "#486a86",
+          "#6b8dab",
+          "#95b2cb",
+          "#c1d4e5",
+          "#e8f0f6"
+        ]
+      },
+      "status-por-cotizar-avatar": {
+        "role": "status",
+        "displayName": "status por cotizar avatar",
+        "canonical": "#14639f",
+        "tonalRamp": [
+          "#000a25",
+          "#002755",
+          "#004781",
+          "#1e6aa7",
+          "#468ece",
+          "#7ab4ea",
+          "#b0d6f9",
+          "#e2f1ff"
+        ]
+      },
+      "status-cotizacion-enviada": {
+        "role": "status",
+        "displayName": "status cotizacion enviada",
+        "canonical": "#ffcfa8",
+        "tonalRamp": [
+          "#170600",
+          "#3c1d00",
+          "#623a16",
+          "#855c38",
+          "#ab7f5a",
+          "#cba587",
+          "#e5ccb7",
+          "#f7ece4"
+        ]
+      },
+      "status-cotizacion-enviada-avatar": {
+        "role": "status",
+        "displayName": "status cotizacion enviada avatar",
+        "canonical": "#a34a00",
+        "tonalRamp": [
+          "#210000",
+          "#4f0400",
+          "#7a2400",
+          "#a14900",
+          "#c96d33",
+          "#e8986b",
+          "#f9c4a7",
+          "#ffe9de"
+        ]
+      },
+      "status-reservado": {
+        "role": "status",
+        "displayName": "status reservado",
+        "canonical": "#bde8b8",
+        "tonalRamp": [
+          "#010f01",
+          "#0f2e0d",
+          "#2a4f27",
+          "#4b7247",
+          "#6e9669",
+          "#97b993",
+          "#c2d8bf",
+          "#e8f1e7"
+        ]
+      },
+      "status-reservado-avatar": {
+        "role": "status",
+        "displayName": "status reservado avatar",
+        "canonical": "#1c7a3c",
+        "tonalRamp": [
+          "#001200",
+          "#003401",
+          "#00561a",
+          "#1b7a3c",
+          "#479e5e",
+          "#7bc18a",
+          "#b2deba",
+          "#e3f4e5"
+        ]
+      },
+      "status-en-espera": {
+        "role": "status",
+        "displayName": "status en espera",
+        "canonical": "#aee7df",
+        "tonalRamp": [
+          "#000f0d",
+          "#002e2a",
+          "#164f49",
+          "#3b716b",
+          "#5e958e",
+          "#8bb8b2",
+          "#bbd8d4",
+          "#e6f1ef"
+        ]
+      },
+      "status-en-espera-avatar": {
+        "role": "status",
+        "displayName": "status en espera avatar",
+        "canonical": "#0f7268",
+        "tonalRamp": [
+          "#00110d",
+          "#00312a",
+          "#00534a",
+          "#16766b",
+          "#449a8f",
+          "#7abdb3",
+          "#b1dbd4",
+          "#e2f3f0"
+        ]
+      },
+      "status-perdido": {
+        "role": "status",
+        "displayName": "status perdido",
+        "canonical": "#dde1e4",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#242729",
+          "#424548",
+          "#636769",
+          "#868a8c",
+          "#abaeb1",
+          "#cfd1d3",
+          "#eeeeef"
+        ]
+      },
+      "status-perdido-avatar": {
+        "role": "status",
+        "displayName": "status perdido avatar",
+        "canonical": "#56636b",
+        "tonalRamp": [
+          "#070c0f",
+          "#1e282e",
+          "#3b474f",
+          "#5b6870",
+          "#7e8b94",
+          "#a4b0b7",
+          "#cad2d7",
+          "#eceff1"
+        ]
+      },
+      "pastel-yellow": {
+        "role": "accent",
+        "displayName": "pastel yellow",
+        "canonical": "#ffdc6b",
+        "tonalRamp": [
+          "#170700",
+          "#3b2000",
+          "#5f3f00",
+          "#826100",
+          "#a78500",
+          "#c7ac53",
+          "#e2d09b",
+          "#f5eed9"
+        ]
+      },
+      "pastel-peach": {
+        "role": "accent",
+        "displayName": "pastel peach",
+        "canonical": "#ffb587",
+        "tonalRamp": [
+          "#1d0200",
+          "#471400",
+          "#6f3100",
+          "#945325",
+          "#bb7649",
+          "#da9f7a",
+          "#f0c8b0",
+          "#fbebe1"
+        ]
+      },
+      "pastel-lilac": {
+        "role": "accent",
+        "displayName": "pastel lilac",
+        "canonical": "#c5b2f8",
+        "tonalRamp": [
+          "#0e051f",
+          "#2b1a4b",
+          "#4b3773",
+          "#6c5998",
+          "#8f7cbe",
+          "#b3a4dc",
+          "#d4caf0",
+          "#efecfb"
+        ]
+      },
+      "pastel-blue": {
+        "role": "accent",
+        "displayName": "pastel blue",
+        "canonical": "#8fc9f8",
+        "tonalRamp": [
+          "#000c1e",
+          "#002949",
+          "#0a4971",
+          "#336b95",
+          "#578fbb",
+          "#85b4da",
+          "#b7d5ee",
+          "#e4f0fa"
+        ]
+      },
+      "pastel-mint": {
+        "role": "accent",
+        "displayName": "pastel mint",
+        "canonical": "#86dccf",
+        "tonalRamp": [
+          "#00110d",
+          "#00312a",
+          "#00534a",
+          "#13766b",
+          "#439a8e",
+          "#79bdb2",
+          "#b1dbd4",
+          "#e2f3f0"
+        ]
+      },
+      "chart-empty": {
+        "role": "accent",
+        "displayName": "chart empty",
+        "canonical": "#eef4f8",
+        "tonalRamp": [
+          "#090b0d",
+          "#23272a",
+          "#414649",
+          "#62676a",
+          "#858a8e",
+          "#aaafb2",
+          "#ced1d3",
+          "#edefef"
+        ]
+      },
+      "chart-pending": {
+        "role": "accent",
+        "displayName": "chart pending",
+        "canonical": "#d3e9fb",
+        "tonalRamp": [
+          "#050c13",
+          "#192834",
+          "#354756",
+          "#556978",
+          "#788c9c",
+          "#9fb1bf",
+          "#c7d3dc",
+          "#ebeff3"
+        ]
+      },
+      "star-violet": {
+        "role": "accent",
+        "displayName": "star violet",
+        "canonical": "#7b63d6",
+        "tonalRamp": [
+          "#0e002f",
+          "#2b0467",
+          "#482797",
+          "#684ebf",
+          "#8973e7",
+          "#ad9dff",
+          "#cfc8ff",
+          "#edebff"
+        ]
+      },
+      "star-cyan": {
+        "role": "accent",
+        "displayName": "star cyan",
+        "canonical": "#4fb3e8",
+        "tonalRamp": [
+          "#000d23",
+          "#002b51",
+          "#004c7b",
+          "#006fa0",
+          "#2994c7",
+          "#6bb8e4",
+          "#a9d9f5",
+          "#dff2fd"
+        ]
+      },
+      "star-orange": {
+        "role": "accent",
+        "displayName": "star orange",
+        "canonical": "#ff9f5a",
+        "tonalRamp": [
+          "#210000",
+          "#4f0500",
+          "#7a2500",
+          "#a14900",
+          "#c96e23",
+          "#e79963",
+          "#f9c5a2",
+          "#ffeadc"
+        ]
+      },
+      "script-orange": {
+        "role": "accent",
+        "displayName": "script orange",
+        "canonical": "#e07b2a",
+        "tonalRamp": [
+          "#230000",
+          "#520000",
+          "#7e1f00",
+          "#a54600",
+          "#ce6a0e",
+          "#ec975c",
+          "#fcc39f",
+          "#ffe9db"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "display",
+        "purpose": "Saludo de Hoy; baja a 24 px al desplazar."
+      },
+      "headline": {
+        "displayName": "headline",
+        "purpose": "Título de pestaña sobre el encabezado azul."
+      },
+      "headline-detail": {
+        "displayName": "headline-detail",
+        "purpose": "Nombre del cliente en el detalle."
+      },
+      "title-sheet": {
+        "displayName": "title-sheet",
+        "purpose": "Título de hojas."
+      },
+      "title": {
+        "displayName": "title",
+        "purpose": "Títulos de sección dentro de una vista."
+      },
+      "numeral": {
+        "displayName": "numeral",
+        "purpose": "Conteos de mosaicos y montos grandes."
+      },
+      "body": {
+        "displayName": "body",
+        "purpose": "Texto corrido, campos, pestañas y valores."
+      },
+      "body-strong": {
+        "displayName": "body-strong",
+        "purpose": "Nombres en tarjetas y mosaicos."
+      },
+      "secondary": {
+        "displayName": "secondary",
+        "purpose": "Destino, resumen y filtros."
+      },
+      "label": {
+        "displayName": "label",
+        "purpose": "Línea pequeña de mosaicos y pastilla de porcentaje."
+      },
+      "code": {
+        "displayName": "code",
+        "purpose": "Solo los códigos de recuperación."
+      }
+    },
+    "shadows": [
+      {
+        "name": "detail-edge",
+        "value": "-8px 0 24px #0b293b40",
+        "purpose": "Detalle que entra por la derecha sobre la lista."
+      },
+      {
+        "name": "plus-option",
+        "value": "0 3px 14px #114a6e2b",
+        "purpose": "Opciones que salen del botón +."
+      },
+      {
+        "name": "segment-thumb",
+        "value": "0 1px 3px #12303f33",
+        "purpose": "Opción elegida del control segmentado."
+      },
+      {
+        "name": "percent-pill",
+        "value": "0 1px 3px #12303f40",
+        "purpose": "Pastilla del porcentaje bajo el círculo de avance."
+      },
+      {
+        "name": "focus-ring",
+        "value": "outline: 3px solid #ffd43b; outline-offset: 2px; box-shadow: 0 0 0 2px #12303f",
+        "purpose": "Foco visible en todo control."
+      }
+    ],
+    "motion": [
+      {
+        "name": "detail-enter",
+        "value": "340ms cubic-bezier(.22,.8,.3,1)",
+        "purpose": "Detalle entra por la derecha; la lista se recorre 28 % y se oscurece con una capa #0b293b a 28 %."
+      },
+      {
+        "name": "tab-indicator",
+        "value": "280ms cubic-bezier(.3,.9,.3,1)",
+        "purpose": "Subrayado de pestañas."
+      },
+      {
+        "name": "press",
+        "value": "120ms; scale(.975)",
+        "purpose": "Al tocar mosaicos, renglones y botones."
+      },
+      {
+        "name": "bar-title",
+        "value": "180ms; translateY(6px) a 0",
+        "purpose": "Nombre en la barra del detalle tras 56 px de desplazamiento."
+      },
+      {
+        "name": "sheet-up",
+        "value": "220ms ease-out; translateY(70px) scale(.9)",
+        "purpose": "Entrada de hojas."
+      },
+      {
+        "name": "plus-pop",
+        "value": "380ms cubic-bezier(.2,1.4,.4,1); 45ms entre opciones",
+        "purpose": "Opciones del +."
+      },
+      {
+        "name": "plus-spin",
+        "value": "300ms ease-out; rotate 45deg",
+        "purpose": "Botón + que gira."
+      },
+      {
+        "name": "state-wash",
+        "value": "600ms ease-out; scale de un círculo desde 30% 110%",
+        "purpose": "Color nuevo al cambiar de estado."
+      },
+      {
+        "name": "progress-unfold",
+        "value": "240ms ease-out; translateY(-10px) scale(.97)",
+        "purpose": "Desglose del avance."
+      },
+      {
+        "name": "paid-shine",
+        "value": "900ms ease-out; scale(1.16) rotate(8deg) a la mitad",
+        "purpose": "Brillo al marcar Ya me pagaron, una vez."
+      },
+      {
+        "name": "plane",
+        "value": "1.5s cubic-bezier(.2,.7,.3,1)",
+        "purpose": "Avión de Hoy, una vez."
+      },
+      {
+        "name": "script-write",
+        "value": "1.9s ease-in-out",
+        "purpose": "Estela que escribe Oh Happy Trip en la carga."
+      },
+      {
+        "name": "load-fade",
+        "value": "350ms",
+        "purpose": "Salida de la capa de carga."
+      },
+      {
+        "name": "accordion-chevron",
+        "value": "200ms; rotate 180deg",
+        "purpose": "Flecha de secciones desplegables."
+      },
+      {
+        "name": "toast-duration",
+        "value": "7s",
+        "purpose": "Tiempo visible del aviso."
+      }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Botón principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Acción principal de ancho completo en hojas y formularios.",
+      "html": "<button class=\"ds-btn\">Guardar</button>",
+      "css": ".ds-btn{font-family:Figtree,system-ui,sans-serif;display:flex;width:100%;min-height:50px;align-items:center;justify-content:center;border:0;border-radius:13px;background:#1b6594;color:#fff;font-weight:700;font-size:16px;padding:8px 16px;transition:transform .12s}.ds-btn:active{transform:scale(.975)}.ds-btn:focus-visible{outline:3px solid #ffd43b;outline-offset:2px;box-shadow:0 0 0 2px #12303f}"
+    },
+    {
+      "name": "Botón secundario",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Alternativa a la acción principal.",
+      "html": "<button class=\"ds-btn-sec\">Agregar más detalles</button>",
+      "css": ".ds-btn-sec{font-family:Figtree,system-ui,sans-serif;display:flex;width:100%;min-height:50px;align-items:center;justify-content:center;border:2px solid #1b6594;border-radius:13px;background:#fff;color:#114a6e;font-weight:700;font-size:16px;padding:8px 16px;transition:transform .12s}.ds-btn-sec:active{transform:scale(.975)}.ds-btn-sec:focus-visible{outline:3px solid #ffd43b;outline-offset:2px;box-shadow:0 0 0 2px #12303f}"
+    },
+    {
+      "name": "Barra de acciones",
+      "kind": "custom",
+      "refersTo": "action-main",
+      "description": "Acción siguiente, WhatsApp y Más, abajo del detalle.",
+      "html": "<div class=\"ds-acts\"><button class=\"ds-a ds-main\">Ya confirmó</button><button class=\"ds-a ds-wa\">WhatsApp</button><button class=\"ds-a ds-dots\" aria-label=\"Más\">•••</button></div>",
+      "css": ".ds-acts{font-family:Figtree,system-ui,sans-serif;display:flex;gap:8px;padding:10px 14px 20px;border-top:1px solid #d5e1e8;background:#fff}.ds-a{flex:1 1 auto;min-height:50px;border:0;border-radius:25px;padding:0 12px;font-weight:700;font-size:16px;background:#b5dafa;color:#114a6e;transition:transform .12s}.ds-a:active{transform:scale(.975)}.ds-a:focus-visible{outline:3px solid #ffd43b;outline-offset:2px;box-shadow:0 0 0 2px #12303f}.ds-main{background:#1b6594;color:#fff}.ds-wa{background:#087f5b;color:#fff}.ds-dots{flex:0 0 50px;padding:0}"
+    },
+    {
+      "name": "Buscador",
+      "kind": "input",
+      "refersTo": "search-field",
+      "description": "Búsqueda de clientes arriba de la lista.",
+      "html": "<input class=\"ds-search\" type=\"search\" placeholder=\"Buscar cliente\" aria-label=\"Buscar por nombre, destino o teléfono\">",
+      "css": ".ds-search{font-family:Figtree,system-ui,sans-serif;width:100%;min-height:50px;border:0;border-radius:25px;padding:0 20px;background:#e6f1f8;color:#12303f;font-size:16px}.ds-search:focus-visible{outline:3px solid #ffd43b;outline-offset:2px;box-shadow:0 0 0 2px #12303f}"
+    },
+    {
+      "name": "Campo",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Campo de formulario con etiqueta encima.",
+      "html": "<label class=\"ds-label\">Teléfono<input class=\"ds-input\" inputmode=\"tel\"></label>",
+      "css": ".ds-label{font-family:Figtree,system-ui,sans-serif;display:block;font-weight:600;font-size:15px;color:#12303f}.ds-input{font-family:Figtree,system-ui,sans-serif;display:block;width:100%;min-height:48px;margin-top:5px;border:1.5px solid #9fb4c0;border-radius:11px;background:#fff;padding:9px 12px;font-size:16px;font-weight:400;color:#12303f}.ds-input:focus-visible{outline:3px solid #ffd43b;outline-offset:2px;box-shadow:0 0 0 2px #12303f}"
+    },
+    {
+      "name": "Filtros por estado",
+      "kind": "chip",
+      "refersTo": "chip-status",
+      "description": "Filtros con conteo; el elegido lleva borde de tinta.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" style=\"background:#e9eff3\" aria-pressed=\"false\">Todos 24</button><button class=\"ds-chip\" style=\"background:#ffe38a\" aria-pressed=\"true\">Nuevo 5</button><button class=\"ds-chip\" style=\"background:#b5dafa\" aria-pressed=\"false\">Por cotizar 3</button></div>",
+      "css": ".ds-chips{display:flex;gap:8px}.ds-chip{font-family:Figtree,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:22px;border:2px solid transparent;font-size:14.5px;font-weight:600;color:#12303f}.ds-chip[aria-pressed=true]{border-color:#12303f}.ds-chip:focus-visible{outline:3px solid #ffd43b;outline-offset:2px;box-shadow:0 0 0 2px #12303f}"
+    },
+    {
+      "name": "Renglón de cliente",
+      "kind": "card",
+      "refersTo": "lead-row",
+      "description": "Renglón de la lista; el color del estado lo pinta completo.",
+      "html": "<div class=\"ds-mails\"><button class=\"ds-mail ds-new\" style=\"background:#ffe38a\"><span class=\"ds-av\" style=\"background:#805a00\">CD</span><span class=\"ds-t\"><span class=\"ds-l\"><span>Cliente de ejemplo</span><em>hoy</em></span><span class=\"ds-s ds-d\">Disney World</span><span class=\"ds-s\">Nuevo. 4 personas, mayo</span></span></button><button class=\"ds-mail\" style=\"background:#bde8b8\"><span class=\"ds-av\" style=\"background:#1c7a3c\">HL</span><span class=\"ds-t\"><span class=\"ds-l\"><span>Otro cliente</span><em>3 dic</em></span><span class=\"ds-s\">Universal Orlando</span><span class=\"ds-s\">Reservado 40 %. Solo hotel</span></span></button></div>",
+      "css": ".ds-mails{border-radius:20px;overflow:hidden;display:grid;gap:2px}.ds-mail{font-family:Figtree,system-ui,sans-serif;display:flex;gap:12px;width:100%;padding:12px 14px;border:0;text-align:start;color:#12303f;transition:transform .12s}.ds-mail:active{transform:scale(.975)}.ds-mail:focus-visible{outline:3px solid #ffd43b;outline-offset:2px;box-shadow:0 0 0 2px #12303f}.ds-av{width:42px;height:42px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px;flex:none}.ds-t{flex:1;min-width:0}.ds-l{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:16.5px}.ds-l em{font-style:normal;font-size:13.5px;display:flex;gap:6px;align-items:center}.ds-s{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ds-new .ds-l,.ds-new .ds-d{font-weight:700}.ds-new em::after{content:\"\";width:9px;height:9px;border-radius:50%;background:#1b6594}"
+    },
+    {
+      "name": "Mosaico de categoría",
+      "kind": "card",
+      "refersTo": "tile-category",
+      "description": "Categorías de Hoy con ícono y conteo.",
+      "html": "<div class=\"ds-tiles\"><button class=\"ds-tile\" style=\"background:#ffe38a\"><b>Por contactar</b><strong>5</strong></button><button class=\"ds-tile\" style=\"background:#ffe1dd;color:#7a1710\"><b>Comisiones<small>Vence en 3 días</small></b><strong>2</strong></button></div>",
+      "css": ".ds-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ds-tile{font-family:Figtree,system-ui,sans-serif;border:0;border-radius:20px;padding:13px 15px;min-height:96px;display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:flex-end;text-align:start;color:#12303f;transition:transform .12s}.ds-tile:active{transform:scale(.975)}.ds-tile:focus-visible{outline:3px solid #ffd43b;outline-offset:2px;box-shadow:0 0 0 2px #12303f}.ds-tile strong{align-self:flex-start;font:700 30px/1 Poppins,Figtree,sans-serif}.ds-tile b{font-size:16px;line-height:1.2}.ds-tile small{display:block;font-size:13.5px;font-weight:500}"
+    },
+    {
+      "name": "Pestañas",
+      "kind": "nav",
+      "refersTo": "tabs",
+      "description": "Pestañas subrayadas del detalle.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button role=\"tab\" aria-selected=\"true\">Viaje</button><button role=\"tab\" aria-selected=\"false\">Respuestas</button><button role=\"tab\" aria-selected=\"false\">Historial</button><i></i></div>",
+      "css": ".ds-tabs{font-family:Figtree,system-ui,sans-serif;position:relative;display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-bottom:4px solid #e0ebf2}.ds-tabs button{min-height:52px;border:0;background:none;font-size:16px;font-weight:600;color:#4a6472}.ds-tabs button:focus-visible{outline:3px solid #ffd43b;outline-offset:2px;box-shadow:0 0 0 2px #12303f}.ds-tabs [aria-selected=true]{color:#114a6e;font-weight:700}.ds-tabs i{position:absolute;bottom:-4px;left:0;width:33.33%;height:4px;background:#1b6594;transition:transform .28s cubic-bezier(.3,.9,.3,1)}"
+    },
+    {
+      "name": "Navegación inferior",
+      "kind": "nav",
+      "refersTo": "nav-bar",
+      "description": "Solo íconos; el activo lleva relleno y un punto.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Secciones\"><button aria-label=\"Hoy\" aria-current=\"page\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 20V10l4-3 4 3 4-3 4 3v10z\"/></svg></button><button aria-label=\"Clientes\"><svg viewBox=\"0 0 24 24\"><circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .7 3 3 3 6\"/></svg></button></nav>",
+      "css": ".ds-nav{display:grid;grid-template-columns:repeat(2,1fr);background:#fff;border-top:1px solid #d5e1e8;padding:6px 6px 20px}.ds-nav button{height:52px;border:0;background:none;display:grid;justify-items:center;align-content:center;gap:1px;color:#5d7684}.ds-nav button:focus-visible{outline:3px solid #ffd43b;outline-offset:2px;box-shadow:0 0 0 2px #12303f}.ds-nav svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.ds-nav [aria-current=page]{color:#114a6e}.ds-nav [aria-current=page] svg{fill:#b5dafa}.ds-nav [aria-current=page]::after{content:\"\";width:6px;height:6px;border-radius:50%;background:#1b6594}"
+    },
+    {
+      "name": "Aviso",
+      "kind": "custom",
+      "refersTo": "toast",
+      "description": "Confirmación breve con Deshacer.",
+      "html": "<div class=\"ds-toast\" role=\"status\"><span>Marcado como contactado</span><button>Deshacer</button></div>",
+      "css": ".ds-toast{font-family:Figtree,system-ui,sans-serif;background:#12303f;color:#fff;border-radius:13px;padding:6px 8px 6px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;font-size:15px}.ds-toast button{min-height:44px;padding:0 12px;border:0;background:none;color:#ffd43b;font-weight:700;font-size:15px}.ds-toast button:focus-visible{outline:3px solid #ffd43b;outline-offset:2px;box-shadow:0 0 0 2px #12303f}"
+    }
+  ],
+  "narrative": {
+    "northStar": "La postal soleada",
+    "overview": "**Creative North Star: \"La postal soleada\"**\n\nPor fuera, una postal de vacaciones: cielo azul, sol amarillo, una isla con su castillo de arena y un avión que entra una sola vez. Por dentro, una bandeja de correo ordenada, donde cada renglón se lee de un vistazo y el color dice en qué va cada cliente. Andy usa la app entre conversaciones de WhatsApp, con una mano y con prisa: la alegría vive en el inicio, la carga y los festejos, y nunca estorba el trabajo.\n\nLa densidad es la de una app de correo en el iPhone: renglones de unos 90 px con tres líneas, texto que se recorre con el pulgar, controles de 44 px como mínimo. La superficie es blanca y plana; la profundidad la dan los rellenos de color, no las sombras. Hay dos tipos de color con papeles separados: el azul de la marca para la estructura y las acciones, y los siete tonos pastel de estado para los clientes. El rojo solo aparece cuando algo es urgente.\n\nLas referencias (Gmail, la app de Disneyland y Recordatorios de iPhone) aportan ideas de interacción, nunca su marca. No se usan logotipos, personajes, castillos de Disney, globos con orejas ni sus íconos o ilustraciones. El castillo de la app es de arena y es propio.",
+    "keyCharacteristics": [
+      "Superficie blanca y plana, con el color como relleno completo del renglón o del mosaico.",
+      "Siete tonos pastel de estado, siempre con el nombre del estado al lado.",
+      "Poppins para títulos y cifras, Figtree para todo lo demás.",
+      "Esquinas generosas: mosaicos de 20 px, tarjetas de 16 px, botones de acción en píldora.",
+      "Movimiento breve y con propósito. Los festejos (estrellas, avión, brillo) suceden una sola vez."
+    ],
+    "rules": [
+      {
+        "name": "The Red Means Now Rule",
+        "body": "El rojo es exclusivo de lo urgente y de lo destructivo. Nada decorativo, ningún estado y ninguna gráfica usa rojo.",
+        "section": "colors"
+      },
+      {
+        "name": "The Color Has a Name Rule",
+        "body": "Un color de estado nunca aparece solo: siempre va con el nombre del estado en texto. Lo mismo vale para el degradado de cobro. Se cumple por pantalla: en una lista filtrada por un estado, el filtro elegido lo nombra y los renglones no lo repiten.",
+        "section": "colors"
+      },
+      {
+        "name": "The Green Is WhatsApp Rule",
+        "body": "`whatsapp` solo identifica acciones de WhatsApp. El verde de Reservado es otro tono (`status-reservado`) y no se intercambian.",
+        "section": "colors"
+      },
+      {
+        "name": "The 13 Pixel Floor Rule",
+        "body": "Ningún texto baja de 13 px, ninguno.",
+        "section": "typography"
+      },
+      {
+        "name": "The Poppins Is a Headline Rule",
+        "body": "Poppins solo va en títulos y cifras. Botones, renglones, pestañas y etiquetas van en Figtree.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Until It Floats Rule",
+        "body": "Nada en reposo dentro de una página lleva sombra. Solo la llevan las capas que se mueven por encima de otra: el detalle, el menú del \"+\" y lo elegido dentro de un control.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Once Is a Celebration Rule",
+        "body": "El avión, las estrellas de Reservado, las de 100 % y el brillo de cobro suceden una sola vez por evento. Nada festivo se repite en bucle.",
+        "section": "components"
+      },
+      {
+        "name": "The Transform and Opacity Rule",
+        "body": "Solo se animan `transform` y `opacity`. La única excepción es la altura del encabezado de Hoy.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do pintar el renglón completo con el fondo del estado y escribir el nombre del estado en el mismo renglón, salvo en una lista filtrada por ese estado, donde lo dice el filtro elegido.",
+      "Do usar 44 px como mínimo para cualquier control, 16 px en todo campo y 13 px como mínimo en cualquier texto.",
+      "Do usar el anillo de foco `sun` de 3 px con contorno `ink` en todo lo que se pueda enfocar.",
+      "Do poner `aria-label` a cada botón que solo tenga ícono.",
+      "Do quitar desplazamientos, estrellas y avión con `prefers-reduced-motion`.",
+      "Do servir Poppins y Figtree desde la propia app."
+    ],
+    "donts": [
+      "Don't usar rojo para algo que no sea urgente o destructivo.",
+      "Don't usar logotipos, personajes, castillos de Disney, globos con orejas, ni íconos o ilustraciones de Disney o de las otras referencias.",
+      "Don't poner sombras en tarjetas, renglones o mosaicos en reposo.",
+      "Don't usar Poppins en botones, renglones o etiquetas.",
+      "Don't animar `filter`, `clip-path`, `background-color`, ancho o márgenes; la única excepción es la altura del encabezado de Hoy.",
+      "Don't repetir un festejo ni retrasar contenido listo para lucir una animación.",
+      "Don't mostrar el degradado de cobro sin su texto."
+    ]
+  }
+}
