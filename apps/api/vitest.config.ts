@@ -20,6 +20,8 @@ export default defineConfig({
     }),
   ],
   test: {
+    // scripts/*.test.mts corre con node --test (npm run test:config), fuera del Worker.
+    include: ['test/**/*.test.ts'],
     setupFiles: ['./test/apply-migrations.ts'],
   },
 });
