@@ -6,5 +6,11 @@
     "allowImportingTsExtensions": true,
     "types": ["./worker-configuration.d.ts", "@cloudflare/vitest-plugin/types"]
   },
-  "include": ["src/**/*.ts", "test/**/*.ts", "scripts/invite-sql.ts", "vitest.config.ts"]
+  "include": [
+    "src/**/*.ts",
+    "test/**/*.ts",
+    "scripts/invite-sql.ts",
+    "scripts/revoke-sql.ts",
+    "vitest.config.ts"
+  ]
 }

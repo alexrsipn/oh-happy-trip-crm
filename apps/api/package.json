@@ -12,6 +12,7 @@
     "typecheck": "wrangler types --check && tsc --noEmit -p tsconfig.json && tsc -p scripts",
     "test": "vitest run",
     "invite": "node scripts/invite.ts",
+    "revoke": "node scripts/revoke.ts",
     "import:sheet": "node scripts/import-sheet.ts",
     "fake-leads": "node scripts/fake-leads.ts"
   },

@@ -70,9 +70,11 @@ No llega a staging ni a producción: esas compilaciones arrancan con `src/main.t
 | staging | Solo, con cada push a `main`, después de aplicar sus migraciones. También a mano con una rama: Actions → Deploy staging (branch) → Run workflow, sin migraciones | `oh-happy-trip-staging` |
 | production | A mano: Actions → Deploy production → Run workflow sobre `main`, escribiendo `production` | `oh-happy-trip-production` |
 
-- Cada pull request corre el flujo CI: formato, secretos, lint, tipos, pruebas, compilación y un armado del Worker sin publicar.
+- Cada pull request corre el flujo CI: formato, secretos, lint, tipos, pruebas, compilación, que la compilación cumpla su CSP (`npm run test:csp -w @oht/web`) y un armado del Worker sin publicar.
+- Los encabezados de seguridad de las páginas (CSP, `X-Frame-Options`, `Referrer-Policy`) están en `apps/web/public/_headers`; los de `/api/*`, en `apps/api/src/index.ts`, porque Cloudflare no aplica `_headers` a lo que responde el Worker.
 - Producción solo acepta un commit de `main` que ya se publicó con éxito en staging con Deploy staging; una rama publicada a mano no cuenta.
 - Deploy staging (branch) se detiene si la rama trae migraciones que staging no tiene: esas llegan por `main`. Staging corre la rama hasta el próximo push a `main`.
+- Deploy staging (branch) se corre desde `main` (Use workflow from: main) y se detiene, antes de instalar nada, si la rama difiere de `main` en `apps/api/wrangler.jsonc`, algún `package.json`, el lockfile, `.nvmrc`, `.npmrc` o `.github/`: esos cambios llegan por `main`, porque el token de Cloudflare también sirve para producción.
 - Los secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` viven en GitHub; no se guardan en el repositorio.
 - No publiques desde tu máquina. Si alguna vez hace falta, usa siempre `--env staging` o `--env production`.
 
@@ -110,6 +112,28 @@ npm run invite -w @oht/api -- --env staging --name "Nombre" --email persona@domi
 - Para otro dispositivo de la misma persona, otra invitación con el mismo correo.
 - Las llaves quedan ligadas al dominio donde se registraron.
 - En local, usar Chrome o Edge: la cookie `Secure` en `http://localhost` no está garantizada en Safari.
+
+### Teléfono perdido o robado
+
+Una sesión dura 30 días y se renueva con el uso, así que un teléfono perdido sigue entrando hasta que se cierre.
+
+1. Si la persona entra con un código de recuperación en otro teléfono, todas sus demás sesiones se cierran solas. La llave del teléfono perdido sigue valiendo, así que hay que borrarla igual (paso 3).
+2. Ver sus llaves y elegir cuál borrar por la fecha de creación y de último uso:
+
+   ```sh
+   npm run revoke -w @oht/api -- --env production --email persona@dominio --list
+   ```
+
+3. Borrar esa llave. Esto también cierra todas sus sesiones; con la llave que le quede vuelve a entrar con Face ID:
+
+   ```sh
+   npm run revoke -w @oht/api -- --env production --email persona@dominio --passkey <id>
+   ```
+
+- `--all-passkeys --codes` borra todas sus llaves, invitaciones y códigos sin usar. Después solo entra con una invitación nueva (`npm run invite`), que le entrega códigos nuevos.
+- `--disable` la deja fuera por completo. Para reactivarla hay que poner `users.disabled_at` en `NULL` a mano, con aprobación.
+- En producción pide escribir `production`. La salida solo lleva ids y conteos. Todas las opciones se pueden repetir sin cambiar el resultado.
+- Las llaves de iCloud se sincronizan: si se borra una llave, deja de servir en todos los equipos Apple de esa persona.
 
 ## Importar la hoja
 

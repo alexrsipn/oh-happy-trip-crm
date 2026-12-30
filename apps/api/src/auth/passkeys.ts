@@ -198,8 +198,9 @@ export async function registerPasskey(
       : [];
 
   const session = await newSession(now);
-  const guard = 'WHERE EXISTS (SELECT 1 FROM access_codes WHERE code_hash = ? AND used_at IS NULL)';
-  // Una sola operación: si otro proceso gastó el código primero, nada se inserta.
+  const unused = 'EXISTS (SELECT 1 FROM access_codes WHERE code_hash = ? AND used_at IS NULL)';
+  const guard = `WHERE ${unused}`;
+  // Una sola operación: si otro proceso gastó el código primero, nada se escribe ni se borra.
   const statements = [
     db
       .prepare(
@@ -215,6 +216,15 @@ export async function registerPasskey(
         nowIso,
         found.code_hash,
       ),
+    // Quien recupera el acceso perdió su teléfono (o se lo robaron): las sesiones abiertas en
+    // otros equipos se cierran. Una invitación para otro dispositivo no cierra nada.
+    ...(kind === 'recovery'
+      ? [
+          db
+            .prepare(`DELETE FROM sessions WHERE user_id = ? AND ${unused}`)
+            .bind(found.user_id, found.code_hash),
+        ]
+      : []),
     sessionInsert(db, session, found.user_id, found.code_hash),
     ...(await Promise.all(
       recoveryCodes.map(async (code) =>
@@ -231,9 +241,11 @@ export async function registerPasskey(
   ];
 
   let claimed: boolean;
+  let sessionsClosed = 0;
   try {
     const results = await db.batch(statements);
     claimed = results.at(-1)?.meta.changes === 1;
+    if (kind === 'recovery') sessionsClosed = results[1]?.meta.changes ?? 0;
   } catch (error) {
     // Llave ya registrada (credential_id repetido) u otra falla de D1: nada quedó escrito.
     logEvent('auth_register_failed', { userId: found.user_id, error: errorName(error) });
@@ -245,6 +257,7 @@ export async function registerPasskey(
     userId: found.user_id,
     kind,
     recoveryCodes: recoveryCodes.length,
+    sessionsClosed,
   });
   return {
     ok: true,

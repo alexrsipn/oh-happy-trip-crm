@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { secureHeaders } from 'hono/secure-headers';
 import type { HealthResponse } from '@oht/shared';
 import { deleteExpiredAuthRows } from './auth/cleanup';
 import type { AppEnv } from './auth/context';
@@ -13,6 +14,17 @@ import { leadRoutes } from './leads/routes';
 import { tallyWebhook } from './webhooks/tally';
 
 export const app = new Hono<AppEnv>().basePath('/api');
+
+// Encabezados de seguridad en toda respuesta de la API, también en 401, 404 y 500. Las páginas
+// los reciben de apps/web/public/_headers, que Cloudflare no aplica a lo que responde el Worker.
+// La API solo responde JSON: nada se carga ni se enmarca desde ella.
+app.use(
+  '*',
+  secureHeaders({
+    contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+    xFrameOptions: 'DENY',
+  }),
+);
 
 // Antes de cualquier ruta: escrituras solo desde la app y, salvo la lista pública, con sesión.
 // Una ruta /api/* desconocida también responde 401 sin sesión (regla 3: se niega por omisión).
