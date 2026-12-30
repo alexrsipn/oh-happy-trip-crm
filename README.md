@@ -70,7 +70,8 @@ No llega a staging ni a producción: esas compilaciones arrancan con `src/main.t
 | staging | Solo, con cada push a `main`, después de aplicar sus migraciones. También a mano con una rama: Actions → Deploy staging (branch) → Run workflow, sin migraciones | `oh-happy-trip-staging` |
 | production | A mano: Actions → Deploy production → Run workflow sobre `main`, escribiendo `production` | `oh-happy-trip-production` |
 
-- Cada pull request corre el flujo CI: formato, secretos, lint, tipos, pruebas, compilación y un armado del Worker sin publicar.
+- Cada pull request corre el flujo CI: formato, secretos, lint, tipos, pruebas, compilación, que la compilación cumpla su CSP (`npm run test:csp -w @oht/web`) y un armado del Worker sin publicar.
+- Los encabezados de seguridad de las páginas (CSP, `X-Frame-Options`, `Referrer-Policy`) están en `apps/web/public/_headers`; los de `/api/*`, en `apps/api/src/index.ts`, porque Cloudflare no aplica `_headers` a lo que responde el Worker.
 - Producción solo acepta un commit de `main` que ya se publicó con éxito en staging con Deploy staging; una rama publicada a mano no cuenta.
 - Deploy staging (branch) se detiene si la rama trae migraciones que staging no tiene: esas llegan por `main`. Staging corre la rama hasta el próximo push a `main`.
 - Los secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` viven en GitHub; no se guardan en el repositorio.
