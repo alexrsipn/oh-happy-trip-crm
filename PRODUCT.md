@@ -38,7 +38,7 @@ Una herramienta a la medida de una sola agencia, no un CRM genérico. Sus estado
 - **La hoja actual:** pestañas `Tally(ReadOnly)` y `Seguimiento`. Se importa a la app con un script repetible. El color azul de Andy en la hoja (Por cotizar) no viaja en el CSV; ella lo asigna después de importar.
 - **Volumen:** menos de 1,000 leads al mes.
 - **Zona del negocio:** `America/Mexico_City`. Interfaz en español de México.
-- **Infraestructura:** Cloudflare Workers y D1 en el plan gratuito. Hay un ambiente de staging y otro de producción, con la dirección temporal `workers.dev` hasta comprar ohhappytrip.com en la fase 2.
+- **Infraestructura:** Cloudflare Workers y D1 en el plan gratuito. Producción responde en `app.ohhappytrip.com` desde la fase 1; staging, con datos inventados, sigue en `workers.dev`. El dominio y los correos se quedan en IONOS; el DNS, en Cloudflare.
 
 ## Capabilities and Constraints
 

@@ -57,6 +57,10 @@
       ],
     },
     "production": {
+      // Solo en el dominio propio: con workers.dev abierto, alguien podría registrar su llave en la
+      // dirección equivocada. Cloudflare crea el registro DNS y el certificado al publicar.
+      "workers_dev": false,
+      "routes": [{ "pattern": "app.ohhappytrip.com", "custom_domain": true }],
       "secrets": { "required": ["TALLY_SIGNING_SECRET"] },
       "ratelimits": [
         { "name": "AUTH_LIMITER", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },

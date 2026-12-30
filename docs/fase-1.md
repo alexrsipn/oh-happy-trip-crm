@@ -69,7 +69,7 @@
 
 **Aceptación:** una prueba recorre todas las rutas `/api/*` sin sesión y todas responden 401, salvo las permitidas. Andy entra como `owner` y Alex como `admin`.
 
-> Las llaves quedan ligadas al dominio. Al pasar a ohhappytrip.com habrá que registrarlas de nuevo con otra invitación.
+> Las llaves quedan ligadas al dominio. Las de staging no sirven en producción (`app.ohhappytrip.com`): cada persona se registra ahí con otra invitación.
 
 ### 7. Importación de la hoja
 
@@ -112,9 +112,9 @@ Sigue `docs/diseno.md`: Base visual, Hoy, Clientes, Detalle, Navegación y Carga
 ### 10. Revisión de seguridad y salida
 
 - [x] Sesión nueva, sin el contexto de quien escribió el código. Revisar acceso, webhook, inyección, encabezados, dependencias, secretos y logs.
-- [ ] Corregir lo grave antes de cargar datos reales.
-- [ ] Aviso de privacidad agregado al formulario de Tally.
-- [ ] Restaurar la base de staging a un punto anterior, para comprobar que se puede.
+- [x] Corregir lo grave antes de cargar datos reales.
+- [x] Aviso de privacidad agregado al formulario de Tally.
+- [x] Restaurar la base de staging a un punto anterior, para comprobar que se puede.
 - [ ] Conectar el formulario real como webhook adicional. La integración con Google Sheets se queda activa.
 
 > Revisión hecha: sin hallazgos críticos ni altos; tres medios y dos bajos, corregidos o aceptados en `docs/decisiones.md`. Los bajos: faltaban los encabezados de seguridad (CSP y los demás) y el límite de intentos deja pasar si falla, con escrituras en D1 que nadie limita (riesgo aceptado). Los medios: Workers Logs guardaba búsquedas e IP; un teléfono perdido no se podía dar de baja (`npm run revoke`, procedimiento en `README.md`); y Deploy staging (branch) podía llegar a producción. Para marcar «Corregir lo grave» falta confirmar en staging: encabezados con `curl -I` en `/`, `/clientes/x` y `/api/health`; la app sin errores de CSP en el iPhone, también al entrar con la llave; y que una búsqueda con un nombre inventado no aparezca en Workers Logs. Además, Alex activa Dependabot alerts en GitHub.
@@ -130,6 +130,5 @@ Lo que quedó abierto en las tareas ya cerradas. Cada punto dice dónde está el
 - **Aceptación de la tarea 8 en staging:** medir lista y detalle con los 1,000 leads inventados y red 4G. Cargarlos en staging requiere aprobación (nota de la tarea 8).
 - **Aceptación de la tarea 9 en staging:** en la copia de Tally, borrar y rehacer la pregunta del teléfono; el lead llega con aviso y, al asignarla en Campos, aparece su teléfono (nota de la tarea 9).
 - **Pantallas grandes en equipos reales:** solo se revisaron con capturas emuladas (`npm run shots`). Falta un iPad real, girado y en pantalla dividida, y la MacBook Air. También el gesto de volver de iOS con la app instalada (`docs/diseno.md`, Pantallas grandes).
-- **Firma del webhook:** con envíos reales, decidir si sobra el respaldo que verifica el JSON re-serializado (`docs/decisiones.md`).
 - **Producción:** el Worker y su migración siguen sin publicarse; los datos reales de la hoja se cargan después de la tarea 10 y con aprobación (`docs/decisiones.md`).
 - **Preguntas abiertas de diseño:** teléfono en la cabecera del detalle y orden de las listas Nuevo y Cotización enviada (`docs/diseno.md`, Preguntas abiertas).
