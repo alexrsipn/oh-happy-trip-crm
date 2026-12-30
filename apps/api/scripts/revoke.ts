@@ -22,6 +22,7 @@ import {
   validateRevoke,
   type Statement,
 } from './revoke-sql.ts';
+import { WRANGLER } from './wrangler-cli.ts';
 
 const ENVIRONMENTS = ['local', 'staging', 'production'] as const;
 type Environment = (typeof ENVIRONMENTS)[number];
@@ -74,7 +75,7 @@ function run(statements: Statement[]): Result[] {
     const output = execFileSync(
       'npx',
       [
-        'wrangler',
+        ...WRANGLER,
         'd1',
         'execute',
         'DB',

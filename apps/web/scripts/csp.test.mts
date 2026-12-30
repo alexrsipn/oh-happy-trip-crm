@@ -58,6 +58,8 @@ test('_headers da a todas las páginas la CSP y los demás encabezados', () => {
   assert.equal(headers.get('x-frame-options'), 'DENY');
   // Sin Referer, la búsqueda de la dirección (?buscar=) no viaja en cada llamada a la API.
   assert.equal(headers.get('referrer-policy'), 'no-referrer');
+  // El mismo valor que pone secureHeaders de Hono en /api/* (hallazgo N2).
+  assert.equal(headers.get('strict-transport-security'), 'max-age=15552000; includeSubDomains');
 });
 
 test('index.html no trae scripts en línea, manejadores ni recursos de otro origen', () => {

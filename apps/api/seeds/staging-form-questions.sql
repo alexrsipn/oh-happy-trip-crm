@@ -2,7 +2,7 @@
 -- Desde la tarea 9 se asigna en la pantalla «Campos»; este archivo queda como semilla inicial y
 -- para las pruebas. Solo llaves y textos de preguntas, sin datos personales.
 -- Aplicar desde apps/api, con aprobación (CLAUDE.md):
---   npx wrangler d1 execute DB --env staging --remote --file seeds/staging-form-questions.sql
+--   npx wrangler d1 execute DB --env staging --config wrangler.jsonc --remote --file seeds/staging-form-questions.sql
 -- Es repetible: si la pregunta ya se vio, solo cambia su campo asignado.
 -- test/leads/process.test.ts usa estas mismas asignaciones con el fixture.
 

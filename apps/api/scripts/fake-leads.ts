@@ -3,8 +3,8 @@
 //   npm run fake-leads -w @oht/api -- --count 1000 --out /ruta/fake-leads.sql
 //
 // Solo escribe un archivo SQL; no toca ninguna base. Para aplicarlo:
-//   npx wrangler d1 execute DB --local --persist-to <carpeta> --file <archivo>   (base aparte)
-//   npx wrangler d1 execute DB --env staging --remote --file <archivo>          (con aprobación)
+//   npx wrangler d1 execute DB --config wrangler.jsonc --local --persist-to <carpeta> --file <archivo>
+//   npx wrangler d1 execute DB --config wrangler.jsonc --env staging --remote --file <archivo>
 // Nunca en producción ni en la base local con los datos reales de la hoja. Los ids empiezan
 // con `fake_`, así que se borran con `DELETE FROM leads WHERE id LIKE 'fake\_%' ESCAPE '\'`
 // (lead_events se borra en cascada). Los datos salen de packages/shared/src/fake-leads.ts,

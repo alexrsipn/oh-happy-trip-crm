@@ -34,4 +34,4 @@ jobs:
         run: npm run test:no-demo -w @oht/web
       - name: Armar el Worker sin publicar
         working-directory: apps/api
-        run: npx wrangler deploy --env staging --dry-run
+        run: npx wrangler deploy --env staging --config wrangler.jsonc --dry-run

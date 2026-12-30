@@ -9,6 +9,8 @@ const EXPECTED = {
   'referrer-policy': 'no-referrer',
   'x-frame-options': 'DENY',
   'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
+  // El mismo que las páginas en apps/web/public/_headers.
+  'strict-transport-security': 'max-age=15552000; includeSubDomains',
 };
 
 describe('encabezados de seguridad de /api/*', () => {
