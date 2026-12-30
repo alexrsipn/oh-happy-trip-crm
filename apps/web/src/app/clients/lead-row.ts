@@ -23,6 +23,8 @@ import {
   template: `
     <a
       class="renglon st-{{ lead().status }}"
+      [class.abierto]="current()"
+      [attr.aria-current]="current() ? 'true' : null"
       [routerLink]="lead().id"
       queryParamsHandling="preserve"
     >
@@ -62,6 +64,19 @@ import {
     }
     .renglon:active {
       transform: scale(0.985);
+    }
+    /*
+     * El cliente abierto junto a la lista (desde 900 px): un anillo completo por dentro, en el
+     * tono del avatar. No una franja de un solo lado.
+     */
+    .renglon.abierto {
+      box-shadow: inset 0 0 0 3px var(--st-avatar);
+    }
+    /* Con ratón: el renglón bajo el cursor se oscurece un poco, sin transición. */
+    @media (hover: hover) {
+      .renglon:hover {
+        filter: brightness(0.96);
+      }
     }
     /*
      * El grupo redondeado recorta lo que sale del renglón, así que el foco se dibuja por dentro:
@@ -139,6 +154,8 @@ export class LeadRow {
   readonly now = input.required<Date>();
   /** Falso cuando la lista está filtrada por estado: el filtro elegido ya lo dice. */
   readonly showStatus = input(true);
+  /** Es el cliente abierto en el detalle. */
+  readonly current = input(false);
 
   protected readonly name = computed(() => displayName(this.lead().name));
   protected readonly letters = computed(() => initials(this.lead().name));

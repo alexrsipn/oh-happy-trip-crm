@@ -14,7 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import {
   isLeadStatus,
   LEAD_STATUSES,
@@ -26,11 +26,12 @@ import {
   type LeadStatusId,
   type LeadSummary,
 } from '@oht/shared';
-import { map } from 'rxjs';
+import { filter as only, map } from 'rxjs';
 import { LeadsApi } from '../leads/leads.api';
 import { Icon } from '../ui/icon';
 import { LoadingService } from '../ui/loading.service';
 import { onReturnToApp } from '../ui/on-return';
+import { Viewport } from '../ui/viewport';
 import { ClientsMemory, placeKey } from './clients-memory';
 import { DetailState } from './detail-state';
 import { LeadRow } from './lead-row';
@@ -42,8 +43,12 @@ const SEARCH_DELAY_MS = 250;
   selector: 'oht-clients-page',
   imports: [RouterOutlet, LeadRow, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(keydown.escape)': 'closeDetail()',
+    '(keydown)': 'rowKey($event)',
+  },
   template: `
-    <div class="lista" [class.debajo]="detail.open()" [inert]="detail.open()">
+    <div class="lista" [class.debajo]="covered()" [inert]="covered()">
       <header class="arriba">
         <h1 class="solo-lector">Clientes</h1>
         <div class="busqueda">
@@ -115,6 +120,7 @@ const SEARCH_DELAY_MS = 250;
                   [lead]="lead"
                   [now]="now()"
                   [showStatus]="!status()"
+                  [current]="lead.id === openId()"
                   (click)="remember($event)"
                 />
               </li>
@@ -168,13 +174,19 @@ const SEARCH_DELAY_MS = 250;
         }
       </main>
     </div>
-    <div class="sombra" [class.visible]="detail.open()" aria-hidden="true"></div>
+    <div class="sombra" [class.visible]="covered()" aria-hidden="true"></div>
     <router-outlet />
+    @if (viewport.split() && !openId()) {
+      <div class="elige vacio">
+        <p>Elige un cliente para ver su viaje.</p>
+      </div>
+    }
   `,
   styleUrl: './clients.page.css',
 })
 export class ClientsPage {
   protected readonly detail = inject(DetailState);
+  protected readonly viewport = inject(Viewport);
   private readonly api = inject(LeadsApi);
   private readonly loading = inject(LoadingService);
   private readonly router = inject(Router);
@@ -357,6 +369,42 @@ export class ClientsPage {
   }
 
   /** Para devolver el foco al renglón al cerrar el detalle. */
+  /**
+   * El cliente abierto, de la dirección (/clientes/:id). Vive ahí para no perderlo al girar el
+   * iPad o cambiar el tamaño de la ventana.
+   */
+  protected readonly openId = toSignal(
+    this.router.events.pipe(
+      only((e) => e instanceof NavigationEnd),
+      map(() => this.route.snapshot.firstChild?.paramMap.get('id') ?? null),
+    ),
+    { initialValue: this.route.snapshot.firstChild?.paramMap.get('id') ?? null },
+  );
+
+  /** Con menos de 900 px el detalle va encima de la lista; desde 900 px, a su lado. */
+  protected readonly covered = computed(() => this.detail.open() && !this.viewport.split());
+
+  /** Junto a la lista, Escape cierra el detalle también con el foco en la lista. */
+  protected closeDetail(): void {
+    if (!this.viewport.split() || !this.openId()) return;
+    void this.router.navigate(['.'], { relativeTo: this.route, queryParamsHandling: 'preserve' });
+  }
+
+  /** Flechas arriba y abajo recorren los renglones; Enter abre, porque son enlaces. */
+  protected rowKey(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const list = event.target instanceof Element ? event.target.closest('.renglones') : null;
+    if (!list) return;
+    const rows = [...list.querySelectorAll<HTMLElement>('a.renglon')];
+    const at = rows.findIndex((row) => row === document.activeElement);
+    if (at === -1) return;
+    const next = rows[event.key === 'ArrowDown' ? at + 1 : at - 1];
+    if (!next) return;
+    event.preventDefault();
+    next.focus();
+    next.scrollIntoView({ block: 'nearest' });
+  }
+
   protected remember(event: Event): void {
     const target = event.target;
     this.detail.returnFocus = target instanceof Element ? target.closest('a') : null;

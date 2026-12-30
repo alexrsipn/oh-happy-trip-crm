@@ -289,6 +289,39 @@ describe('rutas', () => {
     expect(detail.textContent).toContain('Edades de los viajeros');
   });
 
+  it('el cliente abierto queda marcado en la lista y las flechas recorren los renglones', async () => {
+    const other = { ...LEAD, id: 'tally_otra', name: 'Paola Ríos' };
+    const harness = await signedIn('/clientes/tally_otra');
+    http.expectOne((r) => r.url === '/api/leads').flush({ items: [LEAD, other], nextCursor: null });
+    http.expectOne('/api/leads/summary').flush(SUMMARY);
+    http.expectOne('/api/leads/tally_otra').flush({
+      ...other,
+      phone: null,
+      email: null,
+      budget: null,
+      channel: null,
+      priority: null,
+      notes: '',
+      lostReason: null,
+      missingFields: [],
+      answers: [],
+      events: [],
+    });
+    await settle();
+    harness.detectChanges();
+
+    const rows = [...root(harness).querySelectorAll<HTMLElement>('oht-lead-row a')];
+    expect(rows.map((r) => r.getAttribute('aria-current'))).toEqual([null, 'true']);
+
+    const [first, second] = rows;
+    if (!first || !second) throw new Error('Faltan renglones');
+    first.focus();
+    first.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(document.activeElement).toBe(second);
+    second.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    expect(document.activeElement).toBe(first);
+  });
+
   it('la invitación toma el código del # y lo quita de la barra', async () => {
     history.replaceState(null, '', '/invitacion#ABCDE-FGHJK-MNPQR-STVWX');
     const harness = await RouterTestingHarness.create();

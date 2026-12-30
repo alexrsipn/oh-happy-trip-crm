@@ -242,3 +242,56 @@ h2 {
   margin: 0.5rem 0 1.25rem;
   color: var(--tinta-suave);
 }
+
+/*
+ * Desde 900 px, junto a la lista: sin flecha de volver, sin animación y sin nombre en la barra.
+ * Las pestañas no se estiran y los textos no pasan de 760 px.
+ */
+@media (min-width: 900px) {
+  :host,
+  :host(.dentro) {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+    min-height: 0;
+    transform: none;
+    transition: none;
+    box-shadow: none;
+  }
+
+  .barra {
+    display: none;
+  }
+
+  .cabeza {
+    padding: calc(1.625rem + env(safe-area-inset-top)) 2rem 1.5rem;
+  }
+
+  .pestanas {
+    grid-template-columns: repeat(3, 9.5rem);
+    padding-inline: 1.5rem;
+  }
+
+  .subrayado {
+    left: 1.5rem;
+    width: 9.5rem;
+  }
+
+  .panel {
+    max-width: 47.5rem;
+    padding: 0.75rem 2rem 2.5rem;
+  }
+
+  #panel-viaje dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 2rem;
+  }
+
+  .vacio,
+  .vista > .aviso,
+  .no-encontrado {
+    max-width: 47.5rem;
+    margin-inline: 2rem;
+  }
+}

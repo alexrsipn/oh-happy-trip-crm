@@ -129,6 +129,59 @@ async function checkNav(page: Page, label: string, width: number, height: number
   );
 }
 
+/**
+ * Lista y detalle: desde 900 px van juntos, sin flecha de volver y con el renglón marcado; con
+ * menos, el detalle va encima (desde 700 px, sin tapar la barra lateral).
+ */
+async function checkSplit(page: Page, label: string, width: number, height: number): Promise<void> {
+  const list = await box(page, 'oht-clients-page .lista');
+  const detail = await box(page, 'oht-lead-detail-page');
+  const marked = await page.locator('oht-lead-row a[aria-current="true"]').count();
+  const back = await page.locator('oht-lead-detail-page .barra button').isVisible();
+  if (!list || !detail) {
+    check(false, `${label}: falta la lista o el detalle`);
+    return;
+  }
+  if (width >= 900) {
+    const expected = Math.min(420, Math.max(320, (width - 84) * 0.36));
+    check(
+      near(list.width, expected, 3),
+      `${label}: la lista mide ${String(Math.round(list.width))} y no ${String(Math.round(expected))}`,
+    );
+    check(
+      near(detail.left, list.right, 1) && near(detail.right, width),
+      `${label}: el detalle no está junto a la lista`,
+    );
+    check(marked === 1, `${label}: el cliente abierto no está marcado en la lista`);
+    check(!back, `${label}: junto a la lista sobra la flecha de volver`);
+  } else {
+    check(back, `${label}: falta la flecha de volver`);
+    const left = width >= 700 ? 84 : 0;
+    check(
+      near(detail.left, left) && near(detail.right, width),
+      `${label}: el detalle no cubre el contenido`,
+    );
+    check(near(detail.height, height), `${label}: el detalle no ocupa el alto`);
+  }
+}
+
+/** El iPad girado: el cliente abierto vive en la dirección y no se pierde. */
+async function checkRotation(page: Page): Promise<void> {
+  const url = page.url();
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(OUT, '820-ipad-air-girado-detalle.png') });
+  check(page.url() === url, 'iPad girado: cambió la dirección');
+  check(
+    await page.locator('oht-lead-detail-page h1').isVisible(),
+    'iPad girado: se perdió el cliente abierto',
+  );
+  await checkSplit(page, 'iPad girado 820×1180', 820, 1180);
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.waitForTimeout(400);
+  await checkSplit(page, 'iPad de vuelta 1180×820', 1180, 820);
+}
+
 /** Encabezado por capas: sol a la izquierda, escena a la derecha, mar y alto según el ancho. */
 async function checkHero(page: Page, label: string, width: number, height: number): Promise<void> {
   const hero = await box(page, '.hero');
@@ -199,6 +252,12 @@ async function main(): Promise<void> {
       await page.goto(`${base}/clientes`);
       await page.waitForSelector('oht-lead-row');
       await shot('clientes');
+      if (size.width >= 900) {
+        check(
+          (await page.locator('.elige').count()) === 1,
+          `${label} Clientes: sin cliente, falta la invitación a elegir`,
+        );
+      }
       check(
         (await horizontalOverflow(page)).length === 0,
         `${label} Clientes: desplazamiento horizontal`,
@@ -211,6 +270,9 @@ async function main(): Promise<void> {
         (await horizontalOverflow(page)).length === 0,
         `${label} detalle: desplazamiento horizontal`,
       );
+      await checkSplit(page, `${label} detalle`, size.width, size.height);
+
+      if (size.name === 'ipad-air') await checkRotation(page);
 
       check(errors.length === 0, `${label}: errores en consola: ${errors.join(' | ')}`);
       await context.close();

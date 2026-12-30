@@ -33,6 +33,7 @@ import { LeadsApi } from '../leads/leads.api';
 import { Icon } from '../ui/icon';
 import { LoadingService } from '../ui/loading.service';
 import { onReturnToApp } from '../ui/on-return';
+import { Viewport } from '../ui/viewport';
 import { DETAIL_TRANSITION_MS, DetailState, prefersReducedMotion } from './detail-state';
 
 type Tab = 'viaje' | 'respuestas' | 'historial';
@@ -64,6 +65,7 @@ export class LeadDetailPage {
   private readonly api = inject(LeadsApi);
   private readonly loading = inject(LoadingService);
   private readonly state = inject(DetailState);
+  private readonly viewport = inject(Viewport);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -129,6 +131,10 @@ export class LeadDetailPage {
       untracked(() => {
         this.full.set(null);
         this.notFound.set(false);
+        // Junto a la lista, el mismo detalle pasa de un cliente a otro: empieza en Viaje y arriba.
+        this.tab.set('viaje');
+        const view = this.host.nativeElement.querySelector('.vista');
+        if (view) view.scrollTop = 0;
         void this.load(id);
       });
     });
@@ -145,7 +151,8 @@ export class LeadDetailPage {
       const frame = requestAnimationFrame(() => {
         this.entered.set(true);
         this.state.open.set(true);
-        this.backButton().nativeElement.focus({ preventScroll: true });
+        // Junto a la lista el foco se queda en ella, para seguir recorriéndola con las flechas.
+        if (!this.viewport.split()) this.backButton().nativeElement.focus({ preventScroll: true });
       });
       destroyRef.onDestroy(() => {
         cancelAnimationFrame(frame);
@@ -215,7 +222,8 @@ export class LeadDetailPage {
         queryParamsHandling: 'preserve',
       });
     };
-    if (prefersReducedMotion()) {
+    // Junto a la lista no hay animación de salida.
+    if (prefersReducedMotion() || this.viewport.split()) {
       go();
       return;
     }

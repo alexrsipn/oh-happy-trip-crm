@@ -108,6 +108,13 @@ h1 {
   transform: scale(0.975);
 }
 
+/* Con ratón: el mosaico bajo el cursor se oscurece un poco, sin transición. */
+@media (hover: hover) {
+  .ficha:hover {
+    filter: brightness(0.96);
+  }
+}
+
 .ficha oht-icon ::ng-deep svg {
   width: 1.8rem;
   height: 1.8rem;

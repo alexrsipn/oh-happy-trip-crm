@@ -218,3 +218,38 @@
 .arriba > .aviso {
   margin: 0 0 0.75rem;
 }
+
+/*
+ * Desde 900 px (docs/diseno.md, Pantallas grandes): la lista (36 %, entre 320 y 420 px) y el
+ * detalle van juntos y se desplazan por separado. Sin recorrido ni sombra.
+ */
+@media (min-width: 900px) {
+  :host {
+    display: grid;
+    grid-template-columns: clamp(320px, 36%, 420px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  /* El ancla del detalle es un elemento vacío: no debe ocupar la celda del detalle. */
+  router-outlet {
+    display: none;
+  }
+
+  .lista {
+    position: relative;
+    inset: auto;
+    min-height: 0;
+    border-right: 1px solid var(--linea);
+  }
+
+  .sombra {
+    display: none;
+  }
+
+  .elige {
+    align-self: center;
+    justify-self: center;
+    max-width: 22rem;
+    text-align: center;
+  }
+}
