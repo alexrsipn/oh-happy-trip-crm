@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { leadStatusName, type LeadListItem } from '@oht/shared';
+import { leadStatusName, type LeadListItem, type LeadStatusId } from '@oht/shared';
 import {
   ageLabel,
   businessDate,
@@ -25,8 +25,9 @@ import {
       class="renglon st-{{ lead().status }}"
       [class.abierto]="current()"
       [attr.aria-current]="current() ? 'true' : null"
-      [routerLink]="lead().id"
-      queryParamsHandling="preserve"
+      [routerLink]="from() ? ['/clientes', lead().id] : lead().id"
+      [queryParams]="from() ? { estado: from() } : null"
+      [queryParamsHandling]="from() ? 'replace' : 'preserve'"
     >
       <!-- Las iniciales repiten el nombre: VoiceOver no las lee antes de cada renglón. -->
       <span class="avatar" aria-hidden="true">{{ letters() }}</span>
@@ -156,6 +157,11 @@ export class LeadRow {
   readonly showStatus = input(true);
   /** Es el cliente abierto en el detalle. */
   readonly current = input(false);
+  /**
+   * Fuera de Clientes (las listas de Hoy): abre el cliente dentro de Clientes filtrada por este
+   * estado, para que volver deje la lista de donde vino.
+   */
+  readonly from = input<LeadStatusId | null>(null);
 
   protected readonly name = computed(() => displayName(this.lead().name));
   protected readonly letters = computed(() => initials(this.lead().name));

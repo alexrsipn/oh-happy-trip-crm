@@ -182,6 +182,29 @@ async function checkRotation(page: Page): Promise<void> {
   await checkSplit(page, 'iPad de vuelta 1180×820', 1180, 820);
 }
 
+/** Listas recientes de Hoy: Nuevo y Por cotizar, 3 renglones; en dos columnas desde 700 px. */
+async function checkRecent(page: Page, label: string, width: number): Promise<void> {
+  await page.waitForSelector('oht-today-page .recientes oht-lead-row');
+  const titles = await page.locator('.recientes section h2').allInnerTexts();
+  check(
+    titles.join('|') === 'Nuevo|Por cotizar',
+    `${label}: listas recientes ${titles.join(', ')}`,
+  );
+  const counts = await page
+    .locator('.recientes section')
+    .evaluateAll((sections) => sections.map((s) => s.querySelectorAll('oht-lead-row').length));
+  check(counts.join('|') === '3|3', `${label}: renglones recientes ${counts.join(', ')}`);
+  const first = await box(page, '.recientes section:nth-of-type(1)');
+  const second = await box(page, '.recientes section:nth-of-type(2)');
+  if (first && second) {
+    const side = near(first.top, second.top) && second.left > first.right;
+    check(
+      width >= 700 ? side : second.top > first.bottom,
+      `${label}: columnas de las listas recientes`,
+    );
+  }
+}
+
 /** Encabezado por capas: sol a la izquierda, escena a la derecha, mar y alto según el ancho. */
 async function checkHero(page: Page, label: string, width: number, height: number): Promise<void> {
   const hero = await box(page, '.hero');
@@ -238,6 +261,7 @@ async function main(): Promise<void> {
       await shot('hoy');
       await checkHero(page, `${label} Hoy`, size.width, size.height);
       await checkNav(page, `${label} Hoy`, size.width, size.height);
+      await checkRecent(page, `${label} Hoy`, size.width);
       check(
         (await horizontalOverflow(page)).length === 0,
         `${label} Hoy: desplazamiento horizontal`,
@@ -271,6 +295,11 @@ async function main(): Promise<void> {
         `${label} detalle: desplazamiento horizontal`,
       );
       await checkSplit(page, `${label} detalle`, size.width, size.height);
+      // Recargar con el cliente en la dirección: Clientes y el detalle se crean juntos.
+      await page.reload();
+      await page.waitForSelector('oht-lead-detail-page h1');
+      await page.waitForTimeout(500);
+      await checkSplit(page, `${label} detalle al recargar`, size.width, size.height);
 
       if (size.name === 'ipad-air') await checkRotation(page);
 

@@ -10,7 +10,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { leadStatusName, type LeadStatusId, type LeadSummary } from '@oht/shared';
+import {
+  leadStatusName,
+  type LeadListItem,
+  type LeadStatusId,
+  type LeadSummary,
+} from '@oht/shared';
+import { LeadRow } from '../clients/lead-row';
 import { AuthService } from '../auth/auth.service';
 import { LeadsApi } from '../leads/leads.api';
 import { Icon, type IconName } from '../ui/icon';
@@ -29,6 +35,13 @@ const CATEGORIES: readonly { status: LeadStatusId; label: string; icon: IconName
   { status: 'cotizacion_enviada', label: leadStatusName('cotizacion_enviada'), icon: 'chat' },
   { status: 'en_espera', label: leadStatusName('en_espera'), icon: 'hourglass' },
 ];
+
+/**
+ * docs/diseno.md, Pantallas grandes: debajo de las categorías, los más recientes por contactar
+ * y por cotizar, con datos de la fase 1. Cada lista lleva el nombre del estado, como su mosaico.
+ */
+const RECENT: readonly LeadStatusId[] = ['nuevo', 'por_cotizar'];
+const RECENT_ROWS = 3;
 
 /**
  * docs/diseno.md: el encabezado ocupa 40 % del alto en el teléfono; desde 700 px, 28 % de la
@@ -54,7 +67,7 @@ const COLLAPSED_MAX_SHARE = 0.2;
 
 @Component({
   selector: 'oht-today-page',
-  imports: [RouterLink, Icon, HeroArt],
+  imports: [RouterLink, Icon, HeroArt, LeadRow],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header #hero class="hero">
@@ -81,6 +94,33 @@ const COLLAPSED_MAX_SHARE = 0.2;
           </li>
         }
       </ul>
+      <div class="recientes">
+        @for (s of recentStatuses; track s) {
+          <section [attr.aria-labelledby]="'recientes-' + s">
+            <h2 [id]="'recientes-' + s">{{ statusName(s) }}</h2>
+            @if (recent()[s]; as rows) {
+              @if (rows.length) {
+                <ul class="renglones">
+                  @for (lead of rows; track lead.id) {
+                    <li>
+                      <oht-lead-row [lead]="lead" [now]="now" [showStatus]="false" [from]="s" />
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="tenue">No hay clientes en {{ statusName(s) }}.</p>
+              }
+            } @else if (recentFailed()) {
+              <div class="aviso en-linea" role="alert">
+                <p>No se pudieron cargar los más recientes.</p>
+                <button type="button" class="boton secundario" (click)="loadRecent()">
+                  Reintentar
+                </button>
+              </div>
+            }
+          </section>
+        }
+      </div>
       @if (failed()) {
         <div class="aviso" role="alert">
           <p>No se pudieron cargar los conteos. Revisa tu conexión.</p>
@@ -106,6 +146,12 @@ export class TodayPage {
   private readonly greeting = viewChild.required<ElementRef<HTMLElement>>('greeting');
 
   protected readonly categories = CATEGORIES;
+  protected readonly recentStatuses = RECENT;
+  protected readonly statusName = leadStatusName;
+  protected readonly now = new Date();
+  /** Los más recientes de cada estado; falta la clave mientras no llegan. */
+  protected readonly recent = signal<Partial<Record<LeadStatusId, LeadListItem[]>>>({});
+  protected readonly recentFailed = signal(false);
   protected readonly summary = signal<LeadSummary | null>(null);
   protected readonly failed = signal(false);
   /** Hay conteos, pero la última actualización falló: pueden no estar al día. */
@@ -116,7 +162,11 @@ export class TodayPage {
 
   constructor() {
     void this.load(true);
-    onReturnToApp(() => void this.load());
+    void this.loadRecent();
+    onReturnToApp(() => {
+      void this.load();
+      void this.loadRecent();
+    });
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
       destroyRef.onDestroy(this.followScroll());
@@ -141,6 +191,20 @@ export class TodayPage {
       // Si ya había conteos, se quedan y se avisa que pueden no estar al día.
       if (this.summary()) this.stale.set(true);
       else this.failed.set(true);
+    }
+  }
+
+  /** Sin pantalla de carga: los conteos ya llenan la pantalla mientras llegan. */
+  async loadRecent(): Promise<void> {
+    try {
+      const pages = await Promise.all(
+        RECENT.map((status) => this.api.list({ status, limit: RECENT_ROWS })),
+      );
+      this.recent.set(Object.fromEntries(RECENT.map((s, i) => [s, pages[i]?.items ?? []])));
+      this.recentFailed.set(false);
+    } catch {
+      // Si ya había renglones, se quedan; si no, la sección lo dice.
+      this.recentFailed.set(true);
     }
   }
 

@@ -61,6 +61,14 @@ describe('rutas', () => {
     http.verify();
   });
 
+  /** Hoy pide los 3 más recientes de Nuevo y de Por cotizar. */
+  function flushRecent(items: Record<string, unknown[]> = {}) {
+    const requests = http.match((r) => r.url === '/api/leads' && r.params.get('limit') === '3');
+    for (const r of requests) {
+      r.flush({ items: items[r.request.params.get('status') ?? ''] ?? [], nextCursor: null });
+    }
+  }
+
   it('sin sesión, el inicio manda a /entrar', async () => {
     const harness = await RouterTestingHarness.create();
     const navigation = harness.navigateByUrl('/');
@@ -87,6 +95,7 @@ describe('rutas', () => {
   it('con sesión, Hoy saluda y muestra las categorías con su conteo', async () => {
     const harness = await signedIn('/');
     http.expectOne('/api/leads/summary').flush(SUMMARY);
+    flushRecent();
     await settle();
     harness.detectChanges();
 
@@ -106,9 +115,30 @@ describe('rutas', () => {
     expect(tile.getAttribute('href')).toBe('/clientes?estado=nuevo');
   });
 
+  it('Hoy muestra los más recientes de Nuevo y Por cotizar, y abre cada uno en Clientes', async () => {
+    const harness = await signedIn('/');
+    http.expectOne('/api/leads/summary').flush(SUMMARY);
+    flushRecent({ nuevo: [LEAD] });
+    await settle();
+    harness.detectChanges();
+
+    const sections = [...root(harness).querySelectorAll('.recientes section')];
+    expect(sections.map((s) => s.querySelector('h2')?.textContent.trim())).toEqual([
+      'Nuevo',
+      'Por cotizar',
+    ]);
+    const row = one(sections[0] ?? root(harness), 'oht-lead-row a');
+    expect(row.textContent).toContain('Mariana Torres');
+    // El título ya nombra el estado: el renglón no lo repite.
+    expect(row.textContent).not.toContain('Nuevo.');
+    expect(row.getAttribute('href')).toBe('/clientes/tally_prueba?estado=nuevo');
+    expect(sections[1]?.textContent).toContain('No hay clientes en Por cotizar.');
+  });
+
   it('la barra lleva solo Hoy y Clientes', async () => {
     const harness = await signedIn('/');
     http.expectOne('/api/leads/summary').flush(SUMMARY);
+    flushRecent();
     const links = [...root(harness).querySelectorAll('nav[aria-label=Secciones] a')].map((a) =>
       a.getAttribute('aria-label'),
     );
@@ -171,6 +201,7 @@ describe('rutas', () => {
   it('si falla actualizar Hoy, los conteos se quedan y se avisa', async () => {
     const harness = await signedIn('/');
     http.expectOne('/api/leads/summary').flush(SUMMARY);
+    flushRecent();
     await settle();
     harness.detectChanges();
 
@@ -182,6 +213,7 @@ describe('rutas', () => {
     document.dispatchEvent(new Event('visibilitychange'));
     visibility.mockRestore();
     http.expectOne('/api/leads/summary').flush(null, { status: 503, statusText: 'Unavailable' });
+    flushRecent();
     await settle();
     harness.detectChanges();
 
@@ -206,6 +238,7 @@ describe('rutas', () => {
 
     await harness.navigateByUrl('/');
     http.expectOne('/api/leads/summary').flush(SUMMARY);
+    flushRecent();
     harness.detectChanges();
     const link = one(root(harness), 'nav a[aria-label=Clientes]');
     expect(link.getAttribute('href')).toBe('/clientes?estado=nuevo&buscar=Mariana');
@@ -344,6 +377,7 @@ describe('rutas', () => {
     async function signedInHome() {
       const harness = await signedIn('/');
       http.expectOne('/api/leads/summary').flush(SUMMARY);
+      flushRecent();
       const el = root(harness);
       one(el, 'button.cuenta').click();
       harness.detectChanges();

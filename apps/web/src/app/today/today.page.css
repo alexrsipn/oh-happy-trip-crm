@@ -133,6 +133,28 @@ h1 {
   line-height: 1.2;
 }
 
+/* Los más recientes por estado, como los renglones de Clientes: en un grupo redondeado. */
+.recientes {
+  display: grid;
+  gap: 1.125rem 1.75rem;
+  margin-top: 1.625rem;
+}
+
+.recientes h2 {
+  margin: 0 0 0.5rem;
+}
+
+.renglones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  border-radius: 1.25rem;
+  overflow: hidden;
+}
+
 /* Desde 700 px: cuatro categorías en fila y el contenido a 1120 px como máximo. */
 @media (min-width: 700px) {
   .saludo {
@@ -152,6 +174,11 @@ h1 {
   .mosaico {
     grid-template-columns: repeat(4, 1fr);
     gap: 0.875rem;
+  }
+  /* Las dos listas, en dos columnas. */
+  .recientes {
+    grid-template-columns: 1fr 1fr;
+    margin-top: 1.875rem;
   }
 }
 
