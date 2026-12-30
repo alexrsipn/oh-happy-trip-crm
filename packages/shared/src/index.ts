@@ -32,3 +32,16 @@ export {
   leadStatusName,
   normalizeSearch,
 } from './leads';
+export type {
+  AdminErrorCode,
+  AlertsResponse,
+  AlertView,
+  AssignFieldRequest,
+  AssignFieldResponse,
+  FormQuestionsResponse,
+  FormQuestionView,
+  LeadField,
+  ReprocessRequest,
+  ReprocessResponse,
+} from './fields';
+export { isLeadField, LEAD_FIELD_NAMES, LEAD_FIELDS, REPROCESS_BATCH_SIZE } from './fields';

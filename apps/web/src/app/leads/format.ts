@@ -137,6 +137,8 @@ export function eventText(event: LeadEventView): string {
       return 'Llegó del formulario';
     case 'imported':
       return 'Se importó de la hoja';
+    case 'fields_filled':
+      return 'Se completaron datos del formulario';
     case 'status_changed':
       return event.fromStatus && event.toStatus
         ? `Pasó de ${leadStatusName(event.fromStatus)} a ${leadStatusName(event.toStatus)}`

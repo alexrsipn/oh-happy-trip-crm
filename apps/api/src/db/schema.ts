@@ -7,6 +7,7 @@
 //
 // Instantes (ISO 8601 UTC) y fechas de viaje (YYYY-MM-DD) se guardan como texto, sin Date.
 
+import { LEAD_FIELDS } from '@oht/shared';
 import { sql } from 'drizzle-orm';
 import {
   customType,
@@ -31,17 +32,8 @@ export const userRoles = ['owner', 'admin'] as const;
 export const challengePurposes = ['register', 'login'] as const;
 export const accessCodeKinds = ['invite', 'recovery'] as const;
 export const destinationCategories = ['parques', 'playas', 'crucero'] as const;
-export const leadFields = [
-  'name',
-  'phone',
-  'email',
-  'destination',
-  'start_date',
-  'end_date',
-  'party_size',
-  'budget',
-  'channel',
-] as const;
+/** Definidos en @oht/shared: la pantalla «Campos» los muestra con su nombre. */
+export const leadFields = LEAD_FIELDS;
 export const leadOrigins = ['form', 'manual', 'import'] as const;
 export const leadPriorities = ['alta', 'media', 'baja'] as const;
 export const submissionSources = ['tally', 'sheet'] as const;

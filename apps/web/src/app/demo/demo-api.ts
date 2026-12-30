@@ -10,7 +10,11 @@ import {
   type HttpRequest,
 } from '@angular/common/http';
 import {
+  type AlertView,
   type CurrentUser,
+  type FormQuestionView,
+  isLeadField,
+  REPROCESS_BATCH_SIZE,
   isLeadStatus,
   LEAD_STATUSES,
   type LeadDetail,
@@ -28,7 +32,8 @@ import { delay, type Observable, of, throwError } from 'rxjs';
 /** Parecido a una red buena; con menos, la app no se ve como en el teléfono. */
 export const DEMO_LATENCY_MS = 150;
 export const DEMO_LEAD_COUNT = 1000;
-export const DEMO_USER: CurrentUser = { name: 'Andy Demo', role: 'owner' };
+/** Admin, para que «Campos» también se pueda probar en local (docs/decisiones.md). */
+export const DEMO_USER: CurrentUser = { name: 'Andy Demo', role: 'admin' };
 
 const PRIORITIES = ['alta', 'media', 'baja', null] as const;
 
@@ -123,9 +128,72 @@ function fail(url: string, status: number, error: string): Observable<never> {
   );
 }
 
+// ---------- «Campos» (solo admin): preguntas y avisos inventados ----------
+
+const DEMO_FORM = 'demo_form';
+/** Cuántos envíos del demo «llegaron sin» cada campo al asignar una pregunta. */
+const DEMO_PENDING = 37;
+
+function demoQuestions(now: Date): FormQuestionView[] {
+  const ago = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
+  const q = (
+    key: string,
+    label: string,
+    type: string,
+    field: FormQuestionView['field'],
+    days: number,
+  ): FormQuestionView => ({
+    formId: DEMO_FORM,
+    key: `question_${key}`,
+    label,
+    type,
+    field,
+    firstSeenAt: ago(days + 90),
+    lastSeenAt: ago(days),
+  });
+  return [
+    q('telNuevo', 'Número de WhatsApp', 'INPUT_PHONE_NUMBER', null, 0),
+    q('nombre', '¿Cómo te llamas?', 'INPUT_TEXT', 'name', 0),
+    q('destino', '¿A dónde quieres viajar?', 'MULTIPLE_CHOICE', 'destination', 0),
+    q('inicio', '¿Qué día empieza el viaje?', 'INPUT_DATE', 'start_date', 0),
+    q('fin', '¿Qué día regresan?', 'INPUT_DATE', 'end_date', 0),
+    q('personas', '¿Cuántas personas viajan?', 'INPUT_NUMBER', 'party_size', 0),
+    q('correo', 'Correo electrónico', 'INPUT_EMAIL', 'email', 0),
+    q('presupuesto', 'Presupuesto aproximado', 'DROPDOWN', 'budget', 0),
+    q('canal', '¿Cómo te enteraste de nosotros?', 'MULTIPLE_CHOICE', 'channel', 0),
+    q('parques', '¿Qué parques quieres visitar?', 'CHECKBOXES', null, 1),
+    q('comentarios', '¿Algo más que debamos saber?', 'TEXTAREA', null, 2),
+    q('telViejo', 'Teléfono de contacto', 'INPUT_PHONE_NUMBER', 'phone', 41),
+  ];
+}
+
+function demoAlerts(now: Date): AlertView[] {
+  return [
+    {
+      id: 'demo_alerta_telefono',
+      message: `El formulario ${DEMO_FORM} no tiene una pregunta asignada a «teléfono». Asígnala en Campos.`,
+      createdAt: now.toISOString(),
+    },
+    {
+      id: 'demo_alerta_destino',
+      message:
+        'Destino sin catálogo: «Destino Inventado». Agrégalo a destinos o corrige la opción en Tally.',
+      createdAt: new Date(now.getTime() - 3 * 86_400_000).toISOString(),
+    },
+  ];
+}
+
+function bodyOf(req: HttpRequest<unknown>): Record<string, unknown> {
+  return typeof req.body === 'object' && req.body !== null
+    ? (req.body as Record<string, unknown>)
+    : {};
+}
+
 /** Crea el interceptor con sus propios datos; cada pestaña tiene los suyos. */
 export function demoApi(leads: FakeLead[] = demoLeads()): HttpInterceptorFn {
   const byId = new Map(leads.map((lead, index) => [lead.id, { lead, index }]));
+  let questions = demoQuestions(new Date());
+  let alerts = demoAlerts(new Date());
   return (req, next) => {
     const url = new URL(req.url, 'http://demo.local');
     if (!url.pathname.startsWith('/api/')) return next(req);
@@ -148,6 +216,48 @@ export function demoApi(leads: FakeLead[] = demoLeads()): HttpInterceptorFn {
     if (req.method === 'GET' && one) {
       const found = byId.get(decodeURIComponent(one[1] ?? ''));
       return found ? reply(detail(found.lead, found.index)) : fail(req.url, 404, 'not_found');
+    }
+    if (req.method === 'GET' && path === '/admin/questions') return reply({ questions });
+    if (req.method === 'GET' && path === '/admin/alerts') return reply({ alerts });
+    const question = /^\/admin\/questions\/([^/]+)\/([^/]+)$/.exec(path);
+    if (req.method === 'PUT' && question) {
+      const [formId, key] = [question[1], question[2]].map((v) => decodeURIComponent(v ?? ''));
+      const { field, previous } = bodyOf(req);
+      const found = questions.find((q) => q.formId === formId && q.key === key);
+      if (!found) return fail(req.url, 404, 'not_found');
+      if (
+        (field !== null && !isLeadField(field)) ||
+        (previous !== null && !isLeadField(previous))
+      ) {
+        return fail(req.url, 400, 'invalid_request');
+      }
+      if (found.field !== previous) return fail(req.url, 409, 'conflict');
+      const saved = { ...found, field };
+      questions = questions.map((q) => (q === found ? saved : q));
+      // Como la API: asignar el teléfono cierra el aviso de «campo sin pregunta».
+      if (field === 'phone') alerts = alerts.filter((a) => a.id !== 'demo_alerta_telefono');
+      return reply({ question: saved, pending: field ? DEMO_PENDING : 0 });
+    }
+    if (req.method === 'POST' && path === '/admin/reprocess') {
+      const { cursor } = bodyOf(req);
+      const start = typeof cursor === 'string' ? Number(cursor) : 0;
+      const processed = Math.min(REPROCESS_BATCH_SIZE, DEMO_PENDING - start);
+      const end = start + processed;
+      return reply({
+        processed,
+        // Dos envíos del demo no traen la pregunta.
+        filled: end === DEMO_PENDING ? processed - 2 : processed,
+        created: 0,
+        failed: 0,
+        nextCursor: end < DEMO_PENDING ? String(end) : null,
+      });
+    }
+    const resolve = /^\/admin\/alerts\/([^/]+)\/resolve$/.exec(path);
+    if (req.method === 'POST' && resolve) {
+      const id = decodeURIComponent(resolve[1] ?? '');
+      if (!alerts.some((a) => a.id === id)) return fail(req.url, 404, 'not_found');
+      alerts = alerts.filter((a) => a.id !== id);
+      return reply(null, 204);
     }
     // Nada del demo sale a la red: el resto de /api no existe aquí.
     return fail(req.url, 404, 'not_found');

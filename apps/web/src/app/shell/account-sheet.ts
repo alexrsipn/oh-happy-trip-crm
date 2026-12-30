@@ -8,18 +8,19 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { initials } from '../leads/format';
 import { LeadsApi } from '../leads/leads.api';
 
 /**
  * Botón de cuenta (docs/diseno.md): las iniciales de quien entró, en la navegación. Abre una
- * hoja con Cerrar sesión; en la tarea 9 tendrá también Campos, solo para admin.
+ * hoja con Cerrar sesión y, solo para admin, Campos.
  */
 @Component({
   selector: 'oht-account-sheet',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink],
   template: `
     <button
       type="button"
@@ -34,6 +35,9 @@ import { LeadsApi } from '../leads/leads.api';
       <div class="hoja">
         <h2 id="cuenta-titulo">{{ auth.user()?.name }}</h2>
         <p class="rol">Entraste como {{ roleLabel() }}.</p>
+        @if (isAdmin()) {
+          <a class="boton secundario enlace" routerLink="/campos" (click)="close()">Campos</a>
+        }
         <button type="button" class="boton" [disabled]="busy()" (click)="logout()">
           {{ busy() ? 'Cerrando sesión…' : 'Cerrar sesión' }}
         </button>
@@ -94,6 +98,11 @@ import { LeadsApi } from '../leads/leads.api';
     .aviso {
       margin: 0;
     }
+    .enlace {
+      display: grid;
+      place-items: center;
+      text-decoration: none;
+    }
     @keyframes subir {
       from {
         transform: translateY(4rem);
@@ -121,6 +130,7 @@ export class AccountSheet {
   protected readonly roleLabel = computed(() =>
     this.auth.user()?.role === 'owner' ? 'dueña' : 'administrador',
   );
+  protected readonly isAdmin = computed(() => this.auth.user()?.role === 'admin');
   protected readonly busy = signal(false);
   protected readonly error = signal(false);
 

@@ -3,6 +3,7 @@ import type { HealthResponse } from '@oht/shared';
 import { deleteExpiredAuthRows } from './auth/cleanup';
 import type { AppEnv } from './auth/context';
 import { requireSameOrigin } from './auth/origin';
+import { adminRoutes } from './admin/routes';
 import { authRoutes } from './auth/routes';
 import { requireSession } from './auth/session';
 import { createDb } from './db/client';
@@ -27,6 +28,9 @@ app.route('/webhooks/tally', tallyWebhook);
 app.route('/auth', authRoutes);
 
 app.route('/leads', leadRoutes);
+
+// Solo admin: pantalla «Campos».
+app.route('/admin', adminRoutes);
 
 // Una ruta /api/* desconocida responde JSON, nunca la página de Angular.
 app.notFound((c) => c.json({ error: 'not_found' }, 404));
