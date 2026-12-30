@@ -112,6 +112,28 @@ npm run invite -w @oht/api -- --env staging --name "Nombre" --email persona@domi
 - Las llaves quedan ligadas al dominio donde se registraron.
 - En local, usar Chrome o Edge: la cookie `Secure` en `http://localhost` no está garantizada en Safari.
 
+### Teléfono perdido o robado
+
+Una sesión dura 30 días y se renueva con el uso, así que un teléfono perdido sigue entrando hasta que se cierre.
+
+1. Si la persona entra con un código de recuperación en otro teléfono, todas sus demás sesiones se cierran solas. La llave del teléfono perdido sigue valiendo, así que hay que borrarla igual (paso 3).
+2. Ver sus llaves y elegir cuál borrar por la fecha de creación y de último uso:
+
+   ```sh
+   npm run revoke -w @oht/api -- --env production --email persona@dominio --list
+   ```
+
+3. Borrar esa llave. Esto también cierra todas sus sesiones; con la llave que le quede vuelve a entrar con Face ID:
+
+   ```sh
+   npm run revoke -w @oht/api -- --env production --email persona@dominio --passkey <id>
+   ```
+
+- `--all-passkeys --codes` borra todas sus llaves, invitaciones y códigos sin usar. Después solo entra con una invitación nueva (`npm run invite`), que le entrega códigos nuevos.
+- `--disable` la deja fuera por completo. Para reactivarla hay que poner `users.disabled_at` en `NULL` a mano, con aprobación.
+- En producción pide escribir `production`. La salida solo lleva ids y conteos. Todas las opciones se pueden repetir sin cambiar el resultado.
+- Las llaves de iCloud se sincronizan: si se borra una llave, deja de servir en todos los equipos Apple de esa persona.
+
 ## Importar la hoja
 
 Une las pestañas `Tally(ReadOnly)` y `Seguimiento` exportadas a CSV en `private/` y crea un lead por fila. Es repetible: en la segunda corrida solo cambian estado, notas y prioridad.

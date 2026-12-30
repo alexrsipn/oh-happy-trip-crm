@@ -26,7 +26,7 @@ export interface Invite {
   sql: string;
 }
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Devuelve los errores en español; lista vacía si todo está bien. */
 export function validateInvite(input: Partial<Record<keyof InviteInput, unknown>>): string[] {
@@ -39,7 +39,8 @@ export function validateInvite(input: Partial<Record<keyof InviteInput, unknown>
   return errors;
 }
 
-const quote = (value: string) => `'${value.replaceAll("'", "''")}'`;
+/** Literal de SQLite: duplica las comillas simples. */
+export const quote = (value: string) => `'${value.replaceAll("'", "''")}'`;
 
 export async function buildInvite(input: InviteInput, now: Date = new Date()): Promise<Invite> {
   const raw = generateAccessCode();

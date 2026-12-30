@@ -184,6 +184,47 @@ describe('códigos de recuperación', () => {
     const [code = ''] = await setup();
     expect((await registerWith(code)).optionsRes.status).toBe(400);
   });
+
+  it('cierran las sesiones de los otros teléfonos; otra invitación no cierra nada', async () => {
+    const me = async (cookie: string | null) =>
+      (await api('/api/auth/me', { method: 'GET', cookie })).status;
+    const first = await registerWith(await invite());
+    const { recoveryCodes: [code = ''] = [] } = (await first.verifyRes?.json<VerifyBody>()) ?? {};
+    const lostPhone = first.verifyRes ? sessionCookie(first.verifyRes) : null;
+    const laptop = (await registerWith(await invite())).verifyRes;
+    const laptopCookie = laptop ? sessionCookie(laptop) : null;
+    const other = (await registerWith(await invite(ADMIN))).verifyRes;
+    const otherPerson = other ? sessionCookie(other) : null;
+    // La invitación del segundo equipo no cerró la sesión del primero.
+    expect(await me(lostPhone)).toBe(200);
+    expect(await me(laptopCookie)).toBe(200);
+
+    const recovered = (await registerWith(code, new SoftwareAuthenticator(), 'recovery')).verifyRes;
+    expect(recovered?.status).toBe(200);
+    expect(await me(recovered ? sessionCookie(recovered) : null)).toBe(200);
+    expect(await me(lostPhone)).toBe(401);
+    expect(await me(laptopCookie)).toBe(401);
+    // Las sesiones de otra persona no se tocan.
+    expect(await me(otherPerson)).toBe(200);
+    expect(logs.some((l) => l.includes('"sessionsClosed":2'))).toBe(true);
+  });
+
+  it('si el código ya se gastó, no cierran ninguna sesión', async () => {
+    const first = await registerWith(await invite());
+    const { recoveryCodes: [code = ''] = [] } = (await first.verifyRes?.json<VerifyBody>()) ?? {};
+    const cookie = first.verifyRes ? sessionCookie(first.verifyRes) : null;
+    const optionsRes = await api('/api/auth/recovery/options', { body: { code } });
+    const { challengeId, options } = await optionsRes.json<{
+      challengeId: string;
+      options: Parameters<SoftwareAuthenticator['register']>[0];
+    }>();
+    const response = await new SoftwareAuthenticator().register(options);
+    // Otro proceso gasta el código entre las opciones y la verificación.
+    await env.DB.prepare("UPDATE access_codes SET used_at = '2026-12-29T00:00:00.000Z'").run();
+    const res = await api('/api/auth/recovery/verify', { body: { code, challengeId, response } });
+    expect(res.status).toBe(400);
+    expect((await api('/api/auth/me', { method: 'GET', cookie })).status).toBe(200);
+  });
 });
 
 describe('retos', () => {
