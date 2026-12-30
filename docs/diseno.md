@@ -118,6 +118,16 @@ Cada tarea automática tiene dos fechas: el día en que abre la compra o vence l
 - El "+" gira y despliega Cliente, Reservación y Tarea, que salen desde el botón con 45 ms entre cada una.
 - Agregar cliente pide nombre y teléfono; lo demás está en "Agregar más detalles".
 
+## Campos (solo admin)
+
+- Se abre desde la cuenta. Quien no es admin vuelve a Hoy.
+- Arriba, los avisos abiertos, si hay: el mensaje, su antigüedad y "Resuelto". El de una pregunta que falta se cierra solo al asignarla.
+- Debajo, las preguntas de cada formulario, de la vista más reciente a la más antigua: su texto, el tipo, cuándo llegó por última vez y un selector con "Sin campo" y los campos del lead. La que no llega desde hace más de 30 días se ve en segundo plano y dice "ya no llega".
+- Al elegir un campo se guarda y se completan los clientes que llegaron sin ese dato. Debajo del selector se lee el avance ("Completando clientes: 20 de 37") y al final cuántos se completaron. Mientras tanto no se cambia otra pregunta.
+- Solo se llenan datos vacíos: nunca cambia estado, notas ni un dato que ya tiene valor.
+- Si otra sesión cambió la pregunta, se dice y se muestra como quedó. Si se corta la red, "Reintentar" sigue desde donde se quedó.
+- Desde 700 px, el selector va a la derecha del texto y el contenido no pasa de 760 px.
+
 ## Carga
 
 - Una estela de estrellas escribe "Oh Happy Trip" en cursiva en 1.9 s, con "Preparando tus viajes" debajo.
@@ -168,6 +178,8 @@ Los cortes dependen del ancho de la ventana, no del dispositivo: un iPad en pant
 ## Qué se construye en cada fase
 
 **Fase 1, tarea 8:** base visual, inicio ilustrado con las categorías que ya tengan datos, botón de cuenta, navegación, lista con buscador, detalle con transición, pestañas y carga. No mostrar botones que todavía no funcionan: en esta fase no van la barra de acciones ni el "+", y la barra lleva solo Hoy y Clientes. En Hoy aparecen Nuevo, Por cotizar, En espera de apertura y Cotización enviada.
+
+**Fase 1, tarea 9:** Campos, solo para admin, desde la cuenta.
 
 **Fase 2:** barra de acciones, WhatsApp con edición, cambio de color, "+" con Cliente y marca de no leído.
 

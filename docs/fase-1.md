@@ -100,12 +100,14 @@ Sigue `docs/diseno.md`: Base visual, Hoy, Clientes, Detalle, Navegación y Carga
 
 ### 9. Pantalla "Campos" (solo admin)
 
-- [ ] Lista de preguntas vistas, con su texto, última vez recibida y campo asignado.
-- [ ] Asignar un campo y volver a procesar los envíos guardados, por lotes.
-- [ ] Reprocesar no debe pisar estado, notas ni datos corregidos a mano.
-- [ ] Avisos abiertos visibles para Alex.
+- [x] Lista de preguntas vistas, con su texto, última vez recibida y campo asignado.
+- [x] Asignar un campo y volver a procesar los envíos guardados, por lotes.
+- [x] Reprocesar no debe pisar estado, notas ni datos corregidos a mano.
+- [x] Avisos abiertos visibles para Alex.
 
 **Aceptación:** se borra y rehace la pregunta del teléfono en la copia; el lead entra con aviso y, al asignar la pregunta nueva, aparece su teléfono.
+
+> Probado con el fixture en `apps/api/test/admin/routes.test.ts`. Falta repetirlo en staging con la copia de Tally.
 
 ### 10. Revisión de seguridad y salida
 
