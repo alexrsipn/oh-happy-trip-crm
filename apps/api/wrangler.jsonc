@@ -7,7 +7,13 @@
   // Dirección temporal <worker>.<subdominio>.workers.dev; sin URLs por versión.
   "workers_dev": true,
   "preview_urls": false,
-  "observability": { "enabled": true },
+  // Regla 5: solo los logEvent de la app, que llevan ids. Los registros de invocación guardarían
+  // la URL (con ?q=, lo que Andy busca) y los encabezados (Referer con ?buscar=, la IP).
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": { "enabled": true, "invocation_logs": false },
+  },
   // Reprocesa envíos sin lead (src/leads/process.ts). Usa 1 de los 5 Cron Triggers de la cuenta.
   "triggers": { "crons": ["*/10 * * * *"] },
   // La web compilada se sirve como archivos estáticos desde el mismo origen.
