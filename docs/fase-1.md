@@ -118,3 +118,14 @@ Sigue `docs/diseno.md`: Base visual, Hoy, Clientes, Detalle, Navegación y Carga
 - [ ] Conectar el formulario real como webhook adicional. La integración con Google Sheets se queda activa.
 
 **Aceptación:** un envío real llega a la hoja y a la app.
+
+## Pendientes fuera de las casillas
+
+Lo que quedó abierto en las tareas ya cerradas. Cada punto dice dónde está el detalle.
+
+- **Aceptación de la tarea 8 en staging:** medir lista y detalle con los 1,000 leads inventados y red 4G. Cargarlos en staging requiere aprobación (nota de la tarea 8).
+- **Aceptación de la tarea 9 en staging:** en la copia de Tally, borrar y rehacer la pregunta del teléfono; el lead llega con aviso y, al asignarla en Campos, aparece su teléfono (nota de la tarea 9).
+- **Pantallas grandes en equipos reales:** solo se revisaron con capturas emuladas (`npm run shots`). Falta un iPad real, girado y en pantalla dividida, y la MacBook Air. También el gesto de volver de iOS con la app instalada (`docs/diseno.md`, Pantallas grandes).
+- **Firma del webhook:** con envíos reales, decidir si sobra el respaldo que verifica el JSON re-serializado (`docs/decisiones.md`).
+- **Producción:** el Worker y su migración siguen sin publicarse; los datos reales de la hoja se cargan después de la tarea 10 y con aprobación (`docs/decisiones.md`).
+- **Preguntas abiertas de diseño:** teléfono en la cabecera del detalle y orden de las listas Nuevo y Cotización enviada (`docs/diseno.md`, Preguntas abiertas).
