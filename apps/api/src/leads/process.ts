@@ -15,7 +15,7 @@ import {
 } from '../db/schema';
 import type { LeadField } from '../db/schema';
 import { d1Message, logEvent } from '../log';
-import { interpretSubmission } from './interpret';
+import { interpretSubmission, type InterpretContext } from './interpret';
 
 /** D1 admite 100 parámetros por sentencia; cada pregunta usa 6. */
 const QUESTIONS_PER_STATEMENT = 16;
@@ -40,6 +40,26 @@ function chunk<T>(items: readonly T[], size: number): T[][] {
   return chunks;
 }
 
+/** Asignaciones vigentes del formulario y catálogo de destinos. */
+export async function loadContext(db: Db, formId: string | null): Promise<InterpretContext> {
+  const assigned = formId
+    ? await db
+        .select({ key: formQuestions.questionKey, field: formQuestions.field })
+        .from(formQuestions)
+        .where(and(eq(formQuestions.formId, formId), isNotNull(formQuestions.field)))
+    : [];
+  const catalog = await db
+    .select({ id: destinations.id, formText: destinations.formText })
+    .from(destinations);
+  return {
+    formId,
+    questionFields: new Map(
+      assigned.flatMap((q): [string, LeadField][] => (q.field ? [[q.key, q.field]] : [])),
+    ),
+    destinations: catalog,
+  };
+}
+
 export async function processSubmission(
   db: Db,
   submissionId: string,
@@ -61,24 +81,10 @@ export async function processSubmission(
     if (!submission) return { status: 'not_found' };
     if (submission.leadId) return { status: 'already_processed' };
 
-    const assigned = submission.formId
-      ? await db
-          .select({ key: formQuestions.questionKey, field: formQuestions.field })
-          .from(formQuestions)
-          .where(and(eq(formQuestions.formId, submission.formId), isNotNull(formQuestions.field)))
-      : [];
-    const catalog = await db
-      .select({ id: destinations.id, formText: destinations.formText })
-      .from(destinations);
+    const context = await loadContext(db, submission.formId);
 
     stage = 'interpret';
-    const result = interpretSubmission(submission.payload, {
-      formId: submission.formId,
-      questionFields: new Map(
-        assigned.flatMap((q): [string, LeadField][] => (q.field ? [[q.key, q.field]] : [])),
-      ),
-      destinations: catalog,
-    });
+    const result = interpretSubmission(submission.payload, context);
 
     stage = 'store';
     const leadId = leadIdFor(submission.id);
