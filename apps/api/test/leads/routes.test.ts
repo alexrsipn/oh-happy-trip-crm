@@ -266,6 +266,38 @@ describe('GET /api/leads/summary', () => {
     expect(summary.counts.en_espera).toBe(1);
     expect(summary.counts.reservado).toBe(0);
   });
+
+  it('con búsqueda, cuenta solo los que coinciden', async () => {
+    await env.DB.batch([
+      insertLead({
+        id: 'tally_1',
+        name: 'Mariana Torres',
+        status: 'nuevo',
+        createdAt: '2026-12-01T00:00:00.000Z',
+      }),
+      insertLead({
+        id: 'tally_2',
+        name: 'Marina López',
+        status: 'en_espera',
+        createdAt: '2026-12-02T00:00:00.000Z',
+      }),
+      insertLead({
+        id: 'tally_3',
+        name: 'Paola Ríos',
+        status: 'nuevo',
+        createdAt: '2026-12-03T00:00:00.000Z',
+      }),
+    ]);
+    const summary = await (await get('/api/leads/summary?q=mariana')).json<LeadSummary>();
+    expect(summary.total).toBe(1);
+    expect(summary.counts.nuevo).toBe(1);
+    expect(summary.counts.en_espera).toBe(0);
+  });
+
+  it('rechaza una búsqueda demasiado larga', async () => {
+    const res = await get(`/api/leads/summary?q=${'a'.repeat(101)}`);
+    expect(res.status).toBe(400);
+  });
 });
 
 describe('GET /api/leads/:id', () => {

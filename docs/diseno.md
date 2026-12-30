@@ -1,6 +1,8 @@
 # Diseño de la app
 
-`docs/prototipo.html` es la referencia visual y de movimiento. Ábrelo en un navegador antes de construir una pantalla. Es una maqueta: copia su comportamiento, no su código. Si algo no coincide, manda este documento.
+Este documento manda en el comportamiento, el movimiento y las fases. Los valores visuales (colores, tipografía, espaciado, radios, sombras y componentes) están en `DESIGN.md`, en la raíz. Si este documento y `DESIGN.md` se contradicen, se pregunta a Alex antes de seguir.
+
+`docs/prototipo.html` muestra el comportamiento y el movimiento. Ábrelo en un navegador antes de construir una pantalla. Es una maqueta: copia su comportamiento, no su código. Si algo no coincide con este documento o con `DESIGN.md`, mandan ellos.
 
 ## Referencias
 
@@ -34,19 +36,23 @@ Andy revisó la primera versión el 29 de diciembre de 2026 y aprobó la direcci
 | En espera de apertura | `#aee7df` | `#0f7268` |
 | Perdido | `#dde1e4` | `#56636b` |
 
-El color pinta el renglón completo y siempre va acompañado del nombre del estado.
+El color pinta el renglón completo y siempre va acompañado del nombre del estado. En una lista filtrada por un estado, el filtro elegido lo nombra y los renglones no lo repiten.
 
 ## Hoy
 
 - Ilustración propia (sol, avión, isla, castillo de arena, palmera y maleta) con 40 % del alto de la pantalla. Al desplazar se encoge hasta 76 px y el saludo queda visible. La altura depende solo del desplazamiento y no mueve el contenido.
 - El avión entra una vez al abrir; no se repite.
 - Arriba a la derecha, un botón redondo con las iniciales de quien entró abre su cuenta: Cerrar sesión y, solo para admin, Campos. Lleva `aria-label`.
-- Seis categorías: Tareas de hoy, Por contactar, Por cotizar, Volver a escribir, Comisiones y En espera. Cada una abre su lista. Comisiones se pone roja si una vence en 7 días o menos.
+- Seis categorías: Tareas de hoy, Nuevo, Por cotizar, Volver a escribir, Comisiones y En espera de apertura. Cada una abre su lista; la que agrupa un estado lleva su nombre, igual que su filtro en Clientes. Comisiones se pone roja si una vence en 7 días o menos.
 - Debajo: pendientes de hoy y próximos 10 días.
 
 ## Clientes
 
 - Buscador arriba, filtros por estado y renglones con iniciales, nombre, destino, resumen y fecha.
+- El filtro y la búsqueda van en la dirección. Al salir a Hoy y volver por la barra, la lista regresa con los dos y en el mismo lugar.
+- Con una búsqueda, cada filtro cuenta los que coinciden en su estado.
+- Sin resultados, el vacío dice qué no coincidió y ofrece "Borrar búsqueda" o "Ver todos".
+- "Este cliente no existe" dice la causa posible y lleva un botón para volver a Clientes.
 - Un lead nuevo sin abrir va en negritas y con punto azul. Es un dato por usuario: hace falta guardar cuándo lo abrió cada quien.
 
 ## Detalle
@@ -120,6 +126,39 @@ Cada tarea automática tiene dos fechas: el día en que abre la compra o vence l
 - Mostrarla solo si la espera pasa de 300 ms. Nunca retrasar contenido listo para lucir la animación.
 - El detalle usa lo que ya trae la lista y completa el resto sin pantalla de carga.
 
+## Pantallas grandes
+
+La app se diseña primero para el iPhone, pero Andy también la usa en iPad y MacBook Air. `docs/pantallas-grandes.html` es la referencia: ábrela y cambia el ancho de la ventana.
+
+| Ancho disponible | Navegación | Clientes | Inicio |
+| --- | --- | --- | --- |
+| Menos de 700 px | Barra inferior | Lista; el detalle entra por la derecha | Categorías en 2 columnas |
+| 700 a 899 px | Barra lateral de 84 px | Igual que en el teléfono | 4 categorías en fila; listas en 2 columnas |
+| 900 px o más | Barra lateral de 84 px | Lista (36 %, entre 320 y 420 px) y detalle juntos | Igual, con contenido de 1120 px como máximo |
+
+Los cortes dependen del ancho de la ventana, no del dispositivo: un iPad en pantalla dividida usa la versión que le quepa.
+
+**Encabezado del inicio**
+
+- La ilustración se separa en capas; nunca es una sola imagen que se amplía para llenar el ancho.
+- El cielo y el mar son fondos de CSS y ocupan todo el ancho. El mar mide 84 px en teléfono y 92 px desde 700 px.
+- Sol y nubes se anclan a la izquierda; isla, castillo, palmera y avión, a la derecha. Ambos se apoyan en el horizonte y conservan su proporción.
+- Alto: 40 % de la pantalla en teléfono; desde 700 px, 28 % con mínimo de 230 y máximo de 320 px. Se encoge igual al desplazar.
+- Las iniciales de la cuenta salen del encabezado: van en la navegación.
+
+**Inicio:** debajo de las categorías, los más recientes por contactar y por cotizar, para no dejar la pantalla vacía. Usa datos que ya existen en la fase 1.
+
+**Lista y detalle juntos**
+
+- Sin flecha de volver ni animación de entrada. El cliente abierto queda marcado en la lista.
+- El cliente abierto vive en la dirección (`/clientes/:id`), para no perderlo al girar el iPad o cambiar el tamaño de la ventana. Si no hay ninguno, se muestra una invitación a elegir.
+- La lista y el detalle se desplazan por separado. Los textos y campos no pasan de 760 px de ancho.
+- Desde la fase 2, la barra de acciones se queda dentro del detalle, alineada a la izquierda y sin estirar los botones. El "+" va en la barra lateral y abre su menú al lado. Las hojas inferiores se vuelven ventanas centradas de 480 px.
+
+**Teclado y ratón:** estado al pasar el cursor, foco visible, flechas para recorrer la lista, Enter para abrir y Escape para cerrar. Los controles siguen midiendo 44 px por el iPad.
+
+**Revisar en:** 390, 744, 1024, 1180 y 1440 px, y con el iPad girado.
+
 ## Calidad
 
 - Con `prefers-reduced-motion`, sin desplazamientos, estrellas ni avión.
@@ -128,7 +167,7 @@ Cada tarea automática tiene dos fechas: el día en que abre la compra o vence l
 
 ## Qué se construye en cada fase
 
-**Fase 1, tarea 8:** base visual, inicio ilustrado con las categorías que ya tengan datos, botón de cuenta, navegación, lista con buscador, detalle con transición, pestañas y carga. No mostrar botones que todavía no funcionan: en esta fase no van la barra de acciones ni el "+", y la barra lleva solo Hoy y Clientes. En Hoy aparecen Por contactar, Por cotizar, En espera y Cotización enviada.
+**Fase 1, tarea 8:** base visual, inicio ilustrado con las categorías que ya tengan datos, botón de cuenta, navegación, lista con buscador, detalle con transición, pestañas y carga. No mostrar botones que todavía no funcionan: en esta fase no van la barra de acciones ni el "+", y la barra lleva solo Hoy y Clientes. En Hoy aparecen Nuevo, Por cotizar, En espera de apertura y Cotización enviada.
 
 **Fase 2:** barra de acciones, WhatsApp con edición, cambio de color, "+" con Cliente y marca de no leído.
 
@@ -137,3 +176,10 @@ Cada tarea automática tiene dos fechas: el día en que abre la compra o vence l
 **Fase 4:** Viajes en la barra, Tareas de hoy, tareas por cliente, día de colchón, calendario, "+" con Tarea y tareas dentro del círculo de avance.
 
 **Fase 5:** "Tu año" con sus tres secciones y demás reportes.
+
+## Preguntas abiertas
+
+Salieron de la crítica de diseño del 2026-12-29. Nada se construye hasta que se decidan.
+
+- **Teléfono en el detalle.** Hoy es un dato más, el quinto de la pestaña Viaje, y no se puede tocar. ¿Sube a la cabecera con un botón "Copiar" desde la fase 1, o espera a la barra de acciones de la fase 2? Ninguna de las dos opciones lleva enlace de WhatsApp ni de llamada antes de la fase 2.
+- **Orden de la lista.** Todas las vistas van del más nuevo al más viejo, así que en Nuevo quien más ha esperado queda al final. ¿Nuevo y Cotización enviada van del más antiguo al más nuevo, y Todos sigue igual?

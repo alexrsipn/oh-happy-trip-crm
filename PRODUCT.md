@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Qué es Oh Happy Trip, para quién y por qué. El diseño (base visual, pantallas, movimiento y fases) vive en `docs/diseno.md`; las reglas técnicas, en `CLAUDE.md`. Si este archivo y `docs/diseno.md` se contradicen en algo visual, manda `docs/diseno.md`.
+Qué es Oh Happy Trip, para quién y por qué. El comportamiento de las pantallas, el movimiento y las fases viven en `docs/diseno.md`; los valores visuales (colores, tipografía, espaciado, radios, sombras y componentes), en `DESIGN.md`; las reglas técnicas, en `CLAUDE.md`. Si este archivo contradice a `docs/diseno.md` o a `DESIGN.md` en algo de diseño, mandan ellos.
 
 ## Platform
 

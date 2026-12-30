@@ -137,7 +137,13 @@ export function demoApi(leads: FakeLead[] = demoLeads()): HttpInterceptorFn {
       const body = page(leads, req);
       return body ? reply(body) : fail(req.url, 400, 'invalid_request');
     }
-    if (req.method === 'GET' && path === '/leads/summary') return reply(summary(leads));
+    if (req.method === 'GET' && path === '/leads/summary') {
+      const words = normalizeSearch(req.params.get('q') ?? '')
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 5);
+      return reply(summary(leads.filter((lead) => matches(lead, words))));
+    }
     const one = /^\/leads\/([^/]+)$/.exec(path);
     if (req.method === 'GET' && one) {
       const found = byId.get(decodeURIComponent(one[1] ?? ''));

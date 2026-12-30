@@ -22,6 +22,7 @@ import { AuthService } from '../auth/auth.service';
         }
       </section>
       <p><a routerLink="/recuperar">¿Cambiaste de teléfono? Usa un código de recuperación</a></p>
+      <p class="tenue">¿Es tu primera vez? Abre el enlace de invitación que te enviaron.</p>
     </main>
   `,
 })

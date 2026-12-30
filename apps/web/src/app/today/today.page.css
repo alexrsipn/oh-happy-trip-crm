@@ -12,7 +12,26 @@
   z-index: 1;
   overflow: hidden;
   background: var(--azul);
-  color: #fff;
+  color: var(--blanco);
+}
+
+/*
+ * Velo del azul del mar detrás del saludo. Mide 0 salvo cuando el texto agrandado sube por
+ * encima del mar de la ilustración (lo calcula today.page.ts).
+ */
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  height: var(--velo, 0px);
+  background: linear-gradient(to top, var(--azul) calc(100% - 24px), rgb(27 101 148 / 0%));
+  pointer-events: none;
+}
+
+.saludo,
+.cuenta {
+  z-index: 2;
 }
 
 .arte {
@@ -28,19 +47,19 @@
   right: 4.5rem;
   bottom: 1rem;
   transform-origin: left bottom;
-  /* Al encogerse baja lo que ocupaba la frase y el título se reduce: solo transform. */
-  transform: translateY(calc(var(--k) * 1.6rem)) scale(calc(1 - var(--k) * 0.3));
+  /* Al encogerse baja lo que ocupaba la frase (--baja, medida) y el título se reduce: solo transform. */
+  transform: translateY(calc(var(--k) * var(--baja, 1.6rem))) scale(calc(1 - var(--k) * 0.3));
 }
 
 h1 {
   margin: 0;
-  font-size: 2.125rem;
+  font-size: var(--tipo-saludo);
   text-shadow: 0 1px 6px rgb(17 74 110 / 45%);
 }
 
 .saludo p {
   margin: 0.3rem 0 0;
-  font-size: 1rem;
+  font-size: var(--tipo-cuerpo);
   font-weight: 600;
   opacity: calc(1 - var(--k) * 2);
 }
@@ -65,7 +84,8 @@ h1 {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* Dos columnas en el teléfono, también a 320 px; con zoom de página al 200 %, una. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
   gap: 0.625rem;
 }
 
@@ -93,18 +113,18 @@ h1 {
 }
 
 .ficha strong {
-  font: 700 1.875rem/1 var(--titulos);
-  min-height: 1.875rem;
+  font: 700 var(--tipo-cifra) / 1 var(--titulos);
+  min-height: var(--tipo-cifra);
   text-align: right;
 }
 
 .ficha span {
   grid-column: 1 / -1;
-  font-size: 1rem;
+  font-size: var(--tipo-cuerpo);
   font-weight: 700;
   line-height: 1.2;
 }
 
-.aviso p {
+.aviso:not(.en-linea) p {
   margin: 0 0 0.75rem;
 }

@@ -24,10 +24,13 @@ Antes de instalar o configurar algo, consulta la documentación vigente de Cloud
 
 ## Diseño
 
-- `docs/diseno.md` es la referencia de diseño: base visual, pantallas, movimiento y qué entra en cada fase. Lee la sección de la pantalla antes de construirla.
-- `docs/prototipo.html` muestra el comportamiento. Copia lo que hace, no su código. Si no coincide con `diseno.md`, manda `diseno.md`.
+- `docs/diseno.md` manda en **comportamiento y fases**: qué hace cada pantalla, cómo se mueve y qué entra en cada fase. Lee la sección de la pantalla antes de construirla.
+- `DESIGN.md` (raíz, formato de impeccable) manda en **valores visuales**: colores, tipografía, espaciado, radios, sombras, duraciones y aspecto de los componentes. Que un componente esté ahí no autoriza construirlo: su fase la decide `docs/diseno.md`.
+- Si `docs/diseno.md` y `DESIGN.md` se contradicen, pregunta antes de seguir. No elijas uno.
+- `docs/prototipo.html` muestra el comportamiento. Copia lo que hace, no su código. Si no coincide con `docs/diseno.md` o `DESIGN.md`, mandan ellos.
 - No construyas ni muestres lo que `diseno.md` asigna a otra fase. Si una tarea pide algo distinto, pregunta.
-- Con impeccable, `PRODUCT.md` guarda el producto (usuarios, propósito, restricciones) y `docs/diseno.md` es el brief de diseño. Lo visual se anota en `docs/diseno.md`, no en `PRODUCT.md`. No crees `DESIGN.md`.
+- Con impeccable, `PRODUCT.md` guarda el producto (usuarios, propósito, restricciones). Lo visual va en `DESIGN.md` (valores) o en `docs/diseno.md` (comportamiento y fases), nunca en `PRODUCT.md`.
+- Impeccable puede proponer cambios a `docs/diseno.md` y a `DESIGN.md`, pero no los aplica sin aprobación. `DESIGN.md` no se regenera a partir del código: si el código no coincide, se corrige el código.
 
 ## Convenciones
 

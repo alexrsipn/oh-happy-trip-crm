@@ -151,10 +151,19 @@ leadRoutes.get('/', async (c) => {
   });
 });
 
+// Con ?q=, cuenta solo los que coinciden con la búsqueda: así los filtros dicen cuántos hay en
+// cada estado para lo que Andy escribió. El recorrido lo hace D1, como en la lista.
 leadRoutes.get('/summary', async (c) => {
+  const query = c.req.query('q') ?? '';
+  if (query.length > LEADS_MAX_QUERY) return fail(c, 'invalid_request', 400);
+  const search = searchClause(query);
   const { results } = await c.env.DB.prepare(
-    'SELECT status, COUNT(*) AS n FROM leads GROUP BY status',
-  ).all<{ status: string; n: number }>();
+    `SELECT l.status AS status, COUNT(*) AS n FROM leads l
+      ${search ? `WHERE ${search.sql}` : ''}
+      GROUP BY l.status`,
+  )
+    .bind(...(search?.params ?? []))
+    .all<{ status: string; n: number }>();
   const counts = Object.fromEntries(LEAD_STATUSES.map((s) => [s.id, 0])) as Record<
     LeadStatusId,
     number

@@ -1,4 +1,5 @@
-<div class="barra st-{{ lead()?.status ?? 'perdido' }}">
+<!-- Sin cliente (cargando o no encontrado) la barra va en blanco: el color siempre es un estado. -->
+<div class="barra st-{{ lead()?.status ?? 'ninguno' }}">
   <button #backButton type="button" class="redondo" aria-label="Volver a Clientes" (click)="back()">
     <oht-icon name="back" />
   </button>
@@ -7,19 +8,33 @@
 
 <div class="vista" (scroll)="onScroll($event)">
   @if (notFound()) {
-    <p class="vacio" role="alert">Este cliente ya no existe.</p>
+    <div class="no-encontrado" role="alert">
+      <h1>No encontramos a este cliente</h1>
+      <p>Pudo haberse borrado o el enlace está incompleto.</p>
+      <button type="button" class="boton" (click)="back()">Ir a Clientes</button>
+    </div>
   } @else if (lead(); as l) {
-    <header class="cabeza st-{{ l.status }}">
-      <span class="avatar grande">{{ letters() }}</span>
+    <!-- Un div y no un header: dentro de la región del detalle, header sería otro «banner». -->
+    <div class="cabeza st-{{ l.status }}">
+      <span class="avatar grande" aria-hidden="true">{{ letters() }}</span>
       <div>
         <h1 #title>{{ name() }}</h1>
         <p>
-          <strong>{{ statusName() }}</strong>, {{ l.destination ?? 'destino por definir' }}
+          <strong>{{ statusName() }}</strong>, {{ l.destination ?? 'destino por definir' }} ·
+          {{ waited() }}
         </p>
       </div>
-    </header>
+    </div>
 
-    <div class="pestanas" role="tablist" aria-label="Información del cliente">
+    <div
+      #tabsRow
+      class="pestanas"
+      [class.hay-antes]="tabsBefore()"
+      [class.hay-mas]="tabsAfter()"
+      role="tablist"
+      aria-label="Información del cliente"
+      (scroll)="tabsScrolled()"
+    >
       @for (t of tabs; track t.id) {
         <button
           type="button"
@@ -46,11 +61,11 @@
     >
       @switch (tab()) {
         @case ('viaje') {
+          <!--
+            Primero lo que decide la cotización, después las notas de Andy y al final cómo
+            contactar y de dónde llegó. El destino ya va en el encabezado.
+          -->
           <dl>
-            <div>
-              <dt>Destino</dt>
-              <dd>{{ l.destination ?? 'Por definir' }}</dd>
-            </div>
             <div>
               <dt>Fechas</dt>
               <dd>{{ dates() }}</dd>
@@ -64,20 +79,6 @@
                 <dt>Presupuesto</dt>
                 <dd>{{ d.budget ?? 'Por definir' }}</dd>
               </div>
-              <div>
-                <dt>Teléfono</dt>
-                <dd>{{ d.phone ?? 'No llegó' }}</dd>
-              </div>
-              <div>
-                <dt>Correo</dt>
-                <dd>{{ d.email ?? 'No llegó' }}</dd>
-              </div>
-              @if (d.channel) {
-                <div>
-                  <dt>Cómo se enteró</dt>
-                  <dd>{{ d.channel }}</dd>
-                </div>
-              }
               @if (priority(); as p) {
                 <div>
                   <dt>Prioridad</dt>
@@ -91,14 +92,7 @@
                 </div>
               }
             }
-            <div>
-              <dt>Llegó</dt>
-              <dd>{{ arrived() }}</dd>
-            </div>
           </dl>
-          @if (missing(); as m) {
-            <p class="falta">{{ m }}</p>
-          }
           @if (full(); as d) {
             <h2>Notas</h2>
             @if (d.notes.trim()) {
@@ -112,6 +106,27 @@
               <button type="button" class="boton secundario" (click)="retry()">Reintentar</button>
             </div>
           }
+          <h2>Contacto y origen</h2>
+          <dl>
+            @if (full(); as d) {
+              <div>
+                <dt>Teléfono</dt>
+                <dd>{{ d.phone ?? 'No llegó' }}</dd>
+              </div>
+              <div>
+                <dt>Correo</dt>
+                <dd>{{ d.email ?? 'No llegó' }}</dd>
+              </div>
+              <div>
+                <dt>Cómo se enteró</dt>
+                <dd>{{ d.channel ?? 'No llegó' }}</dd>
+              </div>
+            }
+            <div>
+              <dt>Llegó</dt>
+              <dd>{{ arrived() }}</dd>
+            </div>
+          </dl>
         }
         @case ('respuestas') {
           @if (full(); as d) {

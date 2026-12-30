@@ -98,7 +98,7 @@ interface Star {
       position: relative;
       margin-top: 9rem;
       font-weight: 600;
-      font-size: 1.0625rem;
+      font-size: var(--tipo-destacado);
     }
   `,
 })

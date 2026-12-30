@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ClientsMemory } from '../clients/clients-memory';
 import { DetailState } from '../clients/detail-state';
 import { Icon } from '../ui/icon';
 
@@ -24,6 +25,7 @@ import { Icon } from '../ui/icon';
       /></a>
       <a
         routerLink="/clientes"
+        [queryParams]="memory.params()"
         routerLinkActive="activa"
         ariaCurrentWhenActive="page"
         aria-label="Clientes"
@@ -37,7 +39,7 @@ import { Icon } from '../ui/icon';
       inset: 0;
       display: flex;
       flex-direction: column;
-      background: #fff;
+      background: var(--blanco);
     }
     .contenido {
       position: relative;
@@ -47,7 +49,7 @@ import { Icon } from '../ui/icon';
     nav {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      background: #fff;
+      background: var(--blanco);
       border-top: 1px solid var(--linea);
       padding: 0.375rem 0.375rem calc(20px + env(safe-area-inset-bottom));
     }
@@ -57,7 +59,7 @@ import { Icon } from '../ui/icon';
       justify-items: center;
       align-content: center;
       gap: 0.25rem;
-      color: #5d7684;
+      color: var(--nav-inactiva);
       border-radius: 0.75rem;
     }
     a ::ng-deep svg {
@@ -68,7 +70,7 @@ import { Icon } from '../ui/icon';
       color: var(--azul-profundo);
     }
     a.activa ::ng-deep svg {
-      fill: #b5dafa;
+      fill: var(--relleno-activo);
     }
     a.activa::after {
       content: '';
@@ -82,4 +84,6 @@ import { Icon } from '../ui/icon';
 export class Shell {
   /** Con el detalle encima, la barra queda tapada: el foco no debe llegar a ella. */
   protected readonly detail = inject(DetailState);
+  /** Clientes regresa con el filtro y la búsqueda de la última visita. */
+  protected readonly memory = inject(ClientsMemory);
 }
