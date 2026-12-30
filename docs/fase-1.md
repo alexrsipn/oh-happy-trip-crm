@@ -111,10 +111,12 @@ Sigue `docs/diseno.md`: Base visual, Hoy, Clientes, Detalle, Navegación y Carga
 
 ### 10. Revisión de seguridad y salida
 
-- [ ] Sesión nueva, sin el contexto de quien escribió el código. Revisar acceso, webhook, inyección, encabezados, dependencias, secretos y logs.
+- [x] Sesión nueva, sin el contexto de quien escribió el código. Revisar acceso, webhook, inyección, encabezados, dependencias, secretos y logs.
 - [ ] Corregir lo grave antes de cargar datos reales.
 - [ ] Aviso de privacidad agregado al formulario de Tally.
 - [ ] Restaurar la base de staging a un punto anterior, para comprobar que se puede.
 - [ ] Conectar el formulario real como webhook adicional. La integración con Google Sheets se queda activa.
+
+> Revisión hecha: sin hallazgos críticos ni altos; tres medios y dos bajos, corregidos o aceptados en `docs/decisiones.md`. Los medios: Workers Logs guardaba búsquedas e IP; un teléfono perdido no se podía dar de baja (`npm run revoke`, procedimiento en `README.md`); y Deploy staging (branch) podía llegar a producción. Para marcar «Corregir lo grave» falta confirmar en staging: encabezados con `curl -I` en `/`, `/clientes/x` y `/api/health`; la app sin errores de CSP en el iPhone, también al entrar con la llave; y que una búsqueda con un nombre inventado no aparezca en Workers Logs. Además, Alex activa Dependabot alerts en GitHub.
 
 **Aceptación:** un envío real llega a la hoja y a la app.
