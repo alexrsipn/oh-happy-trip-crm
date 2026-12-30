@@ -43,10 +43,18 @@ const LEAD = {
   createdAt: '2026-12-28T15:00:00.000Z',
 };
 
+/**
+ * Las pantallas leen la hora con `new Date()`. Mediodía en la Ciudad de México del día siguiente
+ * a LEAD.createdAt («llegó ayer») y en 2026, así que el viaje de 2027 lleva su año. Solo se fija
+ * `Date`: los temporizadores siguen siendo reales.
+ */
+const NOW = new Date('2026-12-29T18:00:00.000Z');
+
 describe('rutas', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
+    vi.setSystemTime(NOW);
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes, withComponentInputBinding()),
@@ -58,6 +66,8 @@ describe('rutas', () => {
   });
 
   afterEach(() => {
+    // Antes de verify: si verify falla, la fecha real vuelve igual.
+    vi.useRealTimers();
     http.verify();
   });
 
