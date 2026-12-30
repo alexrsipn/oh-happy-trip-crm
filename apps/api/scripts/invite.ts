@@ -10,6 +10,7 @@
 import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { buildInvite, INVITE_HOURS, validateInvite, type Role } from './invite-sql.ts';
+import { WRANGLER } from './wrangler-cli.ts';
 
 const ENVIRONMENTS = ['local', 'staging', 'production'] as const;
 type Environment = (typeof ENVIRONMENTS)[number];
@@ -43,7 +44,7 @@ let output: string;
 try {
   output = execFileSync(
     'npx',
-    ['wrangler', 'd1', 'execute', 'DB', ...target, '--json', '--command', invite.sql],
+    [...WRANGLER, 'd1', 'execute', 'DB', ...target, '--json', '--command', invite.sql],
     { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] },
   );
 } catch {

@@ -24,6 +24,7 @@ import {
   summarize,
   type ExistingLead,
 } from '../src/import/sheet.ts';
+import { WRANGLER } from './wrangler-cli.ts';
 
 const ENVIRONMENTS = ['local', 'staging', 'production'] as const;
 type Environment = (typeof ENVIRONMENTS)[number];
@@ -61,7 +62,7 @@ const env = values.env as Environment;
 const target = env === 'local' ? ['--local'] : ['--env', env, '--remote'];
 
 function wrangler(args: string[]): string {
-  return execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', ...target, ...args], {
+  return execFileSync('npx', [...WRANGLER, 'd1', 'execute', 'DB', ...target, ...args], {
     cwd: API_DIR,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'inherit'],

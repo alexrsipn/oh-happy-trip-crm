@@ -77,12 +77,13 @@ No llega a staging ni a producción: esas compilaciones arrancan con `src/main.t
 - Deploy staging (branch) se corre desde `main` (Use workflow from: main) y se detiene, antes de instalar nada, si la rama difiere de `main` en `apps/api/wrangler.jsonc`, algún `package.json`, el lockfile, `.nvmrc`, `.npmrc` o `.github/`: esos cambios llegan por `main`, porque el token de Cloudflare también sirve para producción.
 - Los secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` viven en GitHub; no se guardan en el repositorio.
 - No publiques desde tu máquina. Si alguna vez hace falta, usa siempre `--env staging` o `--env production`.
+- Todo comando de Wrangler lleva `--config wrangler.jsonc` (los scripts lo toman de `apps/api/scripts/wrangler-cli.ts`). Sin él, un `wrangler.json` en esa carpeta o en una de arriba, o la redirección `.wrangler/deploy/config.json`, decidiría a qué Worker y a qué base va el comando.
 
 ## Webhook de Tally
 
 `POST /api/webhooks/tally` guarda cada envío en `submissions`, sin sesión: lo protege la firma `Tally-Signature`.
 
-- El secreto de cada ambiente se carga a mano, sin que pase por el repositorio: `npx wrangler secret put TALLY_SIGNING_SECRET --env staging` (o `--env production`), desde `apps/api`. Debe ser el mismo valor que el "Signing secret" del webhook en Tally.
+- El secreto de cada ambiente se carga a mano, sin que pase por el repositorio: `npx wrangler secret put TALLY_SIGNING_SECRET --env staging --config wrangler.jsonc` (o `--env production`), desde `apps/api`. Debe ser el mismo valor que el "Signing secret" del webhook en Tally.
 - Prueba local con `npm run dev` corriendo, desde `apps/api`:
 
   ```bash
@@ -96,8 +97,8 @@ No llega a staging ni a producción: esas compilaciones arrancan con `src/main.t
 
 Cada envío guardado se convierte en lead al momento; un cron cada 10 minutos reintenta los que quedaron sin lead. Qué pregunta alimenta cada campo lo dice `form_questions.field`, nunca el texto de la pregunta.
 
-- Asignación inicial de la copia en staging: `apps/api/seeds/staging-form-questions.sql` (se aplica con `npx wrangler d1 execute DB --env staging --remote --file seeds/staging-form-questions.sql`, con aprobación).
-- Probar el cron en local: `npx wrangler dev --test-scheduled` y luego `curl "localhost:8787/cdn-cgi/local/scheduled?cron=*/10+*+*+*+*"`.
+- Asignación inicial de la copia en staging: `apps/api/seeds/staging-form-questions.sql` (se aplica con `npx wrangler d1 execute DB --env staging --config wrangler.jsonc --remote --file seeds/staging-form-questions.sql`, con aprobación).
+- Probar el cron en local: `npx wrangler dev --config wrangler.jsonc --test-scheduled` y luego `curl "localhost:8787/cdn-cgi/local/scheduled?cron=*/10+*+*+*+*"`.
 
 ## Acceso
 
