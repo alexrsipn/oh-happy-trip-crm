@@ -74,6 +74,7 @@ No llega a staging ni a producción: esas compilaciones arrancan con `src/main.t
 - Los encabezados de seguridad de las páginas (CSP, `X-Frame-Options`, `Referrer-Policy`) están en `apps/web/public/_headers`; los de `/api/*`, en `apps/api/src/index.ts`, porque Cloudflare no aplica `_headers` a lo que responde el Worker.
 - Producción solo acepta un commit de `main` que ya se publicó con éxito en staging con Deploy staging; una rama publicada a mano no cuenta.
 - Deploy staging (branch) se detiene si la rama trae migraciones que staging no tiene: esas llegan por `main`. Staging corre la rama hasta el próximo push a `main`.
+- Deploy staging (branch) se corre desde `main` (Use workflow from: main) y se detiene, antes de instalar nada, si la rama difiere de `main` en `apps/api/wrangler.jsonc`, algún `package.json`, el lockfile, `.nvmrc`, `.npmrc` o `.github/`: esos cambios llegan por `main`, porque el token de Cloudflare también sirve para producción.
 - Los secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` viven en GitHub; no se guardan en el repositorio.
 - No publiques desde tu máquina. Si alguna vez hace falta, usa siempre `--env staging` o `--env production`.
 

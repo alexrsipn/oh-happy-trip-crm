@@ -6,6 +6,11 @@ name: Deploy staging (branch)
 # push a main, que vuelve a publicar main.
 # Producción no cambia: deploy-production.yml solo acepta commits publicados por
 # deploy-staging.yml, no por este flujo.
+#
+# El token de Cloudflare sirve para toda la cuenta, producción incluida. Por eso la rama no puede
+# cambiar nada de lo que decide adónde se publica ni qué se instala (wrangler.jsonc, package.json,
+# lockfile, .github/): eso llega solo por main. Correr el flujo desde main ("Use workflow from:
+# main"); la rama va en el campo branch.
 on:
   workflow_dispatch:
     inputs:
@@ -37,11 +42,29 @@ jobs:
         run: |
           git check-ref-format --branch "$BRANCH" >/dev/null || { echo "::error::Nombre de rama no válido"; exit 1; }
           test "$BRANCH" != main || { echo "::error::main se publica sola con Deploy staging, con sus migraciones"; exit 1; }
+          test "$GITHUB_REF" = refs/heads/main || { echo "::error::Corre este flujo desde main (Use workflow from: main)"; exit 1; }
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/heads/${{ inputs.branch }}
           persist-credentials: false
+          # Todas las ramas, para comparar con origin/main.
+          fetch-depth: 0
+
+      # Antes de instalar nada y de usar el token. Compara con main tal como está hoy: si main
+      # cambió alguno de estos archivos después, la rama tiene que traer esos cambios.
+      - name: Comprobar que la rama no cambia la publicación ni las dependencias
+        run: |
+          changed=$(git diff --name-only origin/main HEAD -- \
+            apps/api/wrangler.jsonc \
+            package.json package-lock.json .npmrc .nvmrc \
+            apps/api/package.json apps/web/package.json packages/shared/package.json \
+            .github/)
+          if [ -n "$changed" ]; then
+            echo "::error::La rama cambia archivos que solo llegan por main: $(echo "$changed" | tr '\n' ' ')"
+            exit 1
+          fi
+
       - uses: ./.github/actions/setup
       - name: Formato, secretos, lint, tipos y pruebas
         run: npm run check
