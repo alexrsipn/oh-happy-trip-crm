@@ -1,16 +1,21 @@
 name: Deploy staging (branch)
 
 # Solo a mano: Actions → Deploy staging (branch) → Run workflow, con el nombre de la rama.
-# Publica esa rama en staging para revisarla sin pasar por main. No aplica migraciones: si la
-# rama trae alguna que staging no tiene, se detiene. Staging corre esta rama hasta el próximo
-# push a main, que vuelve a publicar main.
+# Publica esa rama en staging para revisarla sin pasar por main. No aplica migraciones: la rama
+# debe traer las mismas que main y staging no debe tener pendientes. Staging corre esta rama
+# hasta el próximo push a main, que vuelve a publicar main.
 # Producción no cambia: deploy-production.yml solo acepta commits publicados por
 # deploy-staging.yml, no por este flujo.
 #
-# El token de Cloudflare sirve para toda la cuenta, producción incluida. Por eso la rama no puede
-# cambiar nada de lo que decide adónde se publica ni qué se instala (wrangler.jsonc, package.json,
-# lockfile, .github/): eso llega solo por main. Correr el flujo desde main ("Use workflow from:
-# main"); la rama va en el campo branch.
+# El token de Cloudflare sirve para toda la cuenta, producción incluida. Por eso:
+# - La rama no puede cambiar nada de lo que decide adónde se publica ni qué se instala
+#   (wrangler.jsonc, otra configuración de Wrangler, package.json, lockfile, migraciones,
+#   .github/): eso llega solo por main. Correr el flujo desde main ("Use workflow from: main");
+#   la rama va en el campo branch.
+# - El código de la rama corre solo en `build`, que no recibe el token. `deploy` es otra máquina:
+#   hace checkout de main, instala con el lockfile de main y publica con la configuración de main
+#   lo que `build` dejó compilado (hallazgo N1 de la tarea 10).
+# apps/api/scripts/wrangler-config.test.mts revisa esta separación y prueba la revisión de la rama.
 on:
   workflow_dispatch:
     inputs:
@@ -32,9 +37,12 @@ env:
   WRANGLER_HIDE_BANNER: 'true'
 
 jobs:
-  deploy:
+  # Sin secretos: aquí corre el código de la rama.
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
     steps:
       - name: Comprobar la rama
         env:
@@ -48,15 +56,19 @@ jobs:
         with:
           ref: refs/heads/${{ inputs.branch }}
           persist-credentials: false
-          # Todas las ramas, para comparar con origin/main.
+          # Todo el historial, para comparar con el commit de main que publica `deploy`.
           fetch-depth: 0
 
-      # Antes de instalar nada y de usar el token. Compara con main tal como está hoy: si main
-      # cambió alguno de estos archivos después, la rama tiene que traer esos cambios.
+      # Antes de instalar nada. Va escrita aquí y no en un archivo del repositorio porque los
+      # archivos del checkout son los de la rama; este flujo es el de main. Compara con main tal
+      # como está al correr el flujo: si main cambió alguno de estos archivos, la rama tiene que
+      # traer esos cambios.
       - name: Comprobar que la rama no cambia la publicación ni las dependencias
+        env:
+          BASE: ${{ github.sha }}
         run: |
-          changed=$(git diff --name-only origin/main HEAD -- \
-            apps/api/wrangler.jsonc \
+          changed=$(git diff --name-only "$BASE" HEAD -- \
+            apps/api/wrangler.jsonc migrations/ \
             package.json package-lock.json .npmrc .nvmrc \
             apps/api/package.json apps/web/package.json packages/shared/package.json \
             .github/)
@@ -64,8 +76,22 @@ jobs:
             echo "::error::La rama cambia archivos que solo llegan por main: $(echo "$changed" | tr '\n' ' ')"
             exit 1
           fi
+          # Wrangler prefiere wrangler.json a wrangler.jsonc, los busca también en las carpetas de
+          # arriba y obedece la redirección .wrangler/deploy/config.json.
+          others=$(git ls-files -- ':(glob)**/wrangler.json' ':(glob)**/wrangler.jsonc' \
+            ':(glob)**/wrangler.toml' ':(glob)**/.wrangler/**' | grep -vxF apps/api/wrangler.jsonc || true)
+          if [ -n "$others" ]; then
+            echo "::error::La rama trae otra configuración de Wrangler: $(echo "$others" | tr '\n' ' ')"
+            exit 1
+          fi
 
+      - id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # Sin caché: el código de la rama no deja nada que después usen los flujos de main.
       - uses: ./.github/actions/setup
+        with:
+          cache: 'false'
       - name: Formato, secretos, lint, tipos y pruebas
         run: npm run check
       - name: Compilar la web
@@ -74,6 +100,46 @@ jobs:
         run: npm run test:csp -w @oht/web
       - name: Comprobar que el modo demo no entra en la compilación
         run: npm run test:no-demo -w @oht/web
+
+      # Solo arma el Worker; --dry-run no se conecta a Cloudflare.
+      - name: Armar el Worker
+        working-directory: apps/api
+        run: npx wrangler deploy --env staging --config wrangler.jsonc --dry-run --outdir dist/worker
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: worker
+          path: apps/api/dist/worker/
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web
+          path: apps/web/dist/web/browser/
+          if-no-files-found: error
+          retention-days: 1
+
+  # Con el token. Nada de la rama se ejecuta aquí: solo se sube lo que `build` compiló.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Sin ref: el commit de main con el que se corrió el flujo.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: worker
+          path: apps/api/dist/worker
+      # Donde la busca assets.directory de wrangler.jsonc.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web
+          path: apps/web/dist/web/browser
 
       # Solo lee. Si el texto de Wrangler cambia, también se detiene: mejor no publicar.
       - name: Comprobar que staging no tiene migraciones pendientes
@@ -84,10 +150,11 @@ jobs:
         run: |
           npx wrangler d1 migrations list DB --env staging --config wrangler.jsonc --remote | tee migrations.log
           grep -q 'No migrations to apply' migrations.log || {
-            echo "::error::Esta rama trae migraciones que staging no tiene; llévala a main"
+            echo "::error::Staging no tiene todas las migraciones de main; publica main primero"
             exit 1
           }
 
+      # --no-bundle: sube el Worker que armó `build`, sin compilar nada aquí.
       - name: Publicar en staging
         id: deploy
         working-directory: apps/api
@@ -95,7 +162,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          npx wrangler deploy --env staging --config wrangler.jsonc | tee deploy.log
+          npx wrangler deploy dist/worker/index.js --no-bundle --env staging --config wrangler.jsonc | tee deploy.log
           url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -n 1)
           test -n "$url" || { echo "::error::Wrangler no informó la dirección workers.dev"; exit 1; }
           echo "url=$url" >> "$GITHUB_OUTPUT"
@@ -111,12 +178,13 @@ jobs:
       - name: Resumen
         env:
           BRANCH: ${{ inputs.branch }}
+          SHA: ${{ needs.build.outputs.sha }}
           URL: ${{ steps.deploy.outputs.url }}
         run: |
           {
             echo "### Staging corre la rama \`$BRANCH\`"
             echo
-            echo "- Commit: \`$(git rev-parse --short HEAD)\`"
+            echo "- Commit: \`${SHA:0:7}\`"
             echo "- Dirección: $URL"
             echo "- Sin migraciones aplicadas. El próximo push a main vuelve a publicar main."
           } >> "$GITHUB_STEP_SUMMARY"
