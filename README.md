@@ -65,14 +65,16 @@ No llega a staging ni a producción: esas compilaciones arrancan con `src/main.t
 
 ## Publicación
 
-| Ambiente | Cuándo se publica | Base D1 |
-| --- | --- | --- |
-| staging | Solo, con cada push a `main`, después de aplicar sus migraciones. También a mano con una rama: Actions → Deploy staging (branch) → Run workflow, sin migraciones | `oh-happy-trip-staging` |
-| production | A mano: Actions → Deploy production → Run workflow sobre `main`, escribiendo `production` | `oh-happy-trip-production` |
+| Ambiente | Cuándo se publica | Dirección | Base D1 |
+| --- | --- | --- | --- |
+| staging | Solo, con cada push a `main`, después de aplicar sus migraciones. También a mano con una rama: Actions → Deploy staging (branch) → Run workflow, sin migraciones | `oh-happy-trip-staging.<subdominio>.workers.dev` | `oh-happy-trip-staging` |
+| production | A mano: Actions → Deploy production → Run workflow sobre `main`, escribiendo `production` | `https://app.ohhappytrip.com` (sin `workers.dev`) | `oh-happy-trip-production` |
 
-- Cada pull request corre el flujo CI: formato, secretos, lint, tipos, pruebas, compilación, que la compilación cumpla su CSP (`npm run test:csp -w @oht/web`) y un armado del Worker sin publicar.
-- Los encabezados de seguridad de las páginas (CSP, `X-Frame-Options`, `Referrer-Policy`) están en `apps/web/public/_headers`; los de `/api/*`, en `apps/api/src/index.ts`, porque Cloudflare no aplica `_headers` a lo que responde el Worker.
+- Cada pull request corre el flujo CI: formato, secretos, lint, tipos, pruebas, compilación, que la compilación cumpla su CSP (`npm run test:csp -w @oht/web`) y un armado del Worker sin publicar. Los flujos de publicación repiten las pruebas de la compilación que suben.
+- Los encabezados de seguridad de las páginas (CSP, `X-Frame-Options`, `Referrer-Policy`, HSTS) están en `apps/web/public/_headers`; los de `/api/*`, en `apps/api/src/index.ts`, porque Cloudflare no aplica `_headers` a lo que responde el Worker.
 - Producción solo acepta un commit de `main` que ya se publicó con éxito en staging con Deploy staging; una rama publicada a mano no cuenta.
+- Producción usa el dominio propio `app.ohhappytrip.com` (`routes` con `custom_domain` y `workers_dev: false`, solo en `env.production`). Al publicar, Cloudflare crea el registro DNS y el certificado; no crees un registro `app` a mano. Antes del primer Deploy production: la zona `ohhappytrip.com` activa en Cloudflare, el permiso **Zone → Workers Routes → Edit** para esa zona en el token de GitHub y el secreto `TALLY_SIGNING_SECRET` de producción cargado (ver Webhook de Tally).
+- Deploy production revisa, antes de migrar, que los servidores de nombres de `ohhappytrip.com` sean de Cloudflare y que el Worker de producción tenga `TALLY_SIGNING_SECRET`; si falta algo, se detiene sin tocar la base. Después de publicar prueba `https://app.ohhappytrip.com/api/health`, con reintentos mientras se emite el certificado.
 - Deploy staging (branch) no aplica migraciones: la rama debe traer las mismas de `main` y staging no debe tener pendientes. Una rama atrasada primero trae `main`. Staging corre la rama hasta el próximo push a `main`.
 - Deploy staging (branch) se corre desde `main` (Use workflow from: main) y se detiene, antes de instalar nada, si la rama difiere de `main` en `apps/api/wrangler.jsonc`, `migrations/`, algún `package.json`, el lockfile, `.nvmrc`, `.npmrc` o `.github/`, o si trae otra configuración de Wrangler (`wrangler.json`, `wrangler.toml`, `.wrangler/`): esos cambios llegan por `main`, porque el token de Cloudflare también sirve para producción.
 - Deploy staging (branch) tiene dos trabajos. `build` corre el código de la rama (pruebas, compilación y armado del Worker) sin el token. `deploy`, en otra máquina, hace checkout de `main`, instala con su lockfile y sube con `--no-bundle` lo que `build` dejó compilado. `apps/api/scripts/wrangler-config.test.mts` vigila esa separación.
@@ -84,7 +86,7 @@ No llega a staging ni a producción: esas compilaciones arrancan con `src/main.t
 
 `POST /api/webhooks/tally` guarda cada envío en `submissions`, sin sesión: lo protege la firma `Tally-Signature`.
 
-- El secreto de cada ambiente se carga a mano, sin que pase por el repositorio: `npx wrangler secret put TALLY_SIGNING_SECRET --env staging --config wrangler.jsonc` (o `--env production`), desde `apps/api`. Debe ser el mismo valor que el "Signing secret" del webhook en Tally.
+- El secreto de cada ambiente se carga a mano, sin que pase por el repositorio: `npx wrangler secret put TALLY_SIGNING_SECRET --env staging --config wrangler.jsonc` (o `--env production`), desde `apps/api`. Debe ser el mismo valor que el "Signing secret" del webhook en Tally. El de producción va antes del primer Deploy production: si el Worker aún no existe, Wrangler ofrece crearlo.
 - Prueba local con `npm run dev` corriendo, desde `apps/api`:
 
   ```bash
