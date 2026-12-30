@@ -1,7 +1,8 @@
 name: Deploy production
 
 # Solo a mano: Actions → Deploy production → Run workflow, sobre main.
-# Publica el commit actual de main, que debe haberse publicado antes en staging.
+# Publica el commit actual de main, que debe haberse publicado antes en staging. Producción solo
+# responde en su dominio propio (env.production en apps/api/wrangler.jsonc), sin workers.dev.
 on:
   workflow_dispatch:
     inputs:
@@ -21,6 +22,9 @@ concurrency:
 env:
   WRANGLER_SEND_METRICS: 'false'
   WRANGLER_HIDE_BANNER: 'true'
+  # El mismo de routes en env.production (apps/api/scripts/wrangler-config.test.mts lo compara).
+  APP_HOST: app.ohhappytrip.com
+  ZONE: ohhappytrip.com
 
 jobs:
   deploy:
@@ -49,6 +53,33 @@ jobs:
         run: npm run check
       - name: Compilar la web
         run: npm run build
+      - name: Comprobar que la compilación cumple su CSP
+        run: npm run test:csp -w @oht/web
+      - name: Comprobar que el modo demo no entra en la compilación
+        run: npm run test:no-demo -w @oht/web
+
+      # Solo lee. Si falta algo, se detiene antes de tocar la base: sin esto, la migración corría
+      # y el flujo fallaba después, al publicar.
+      - name: Comprobar el dominio y el secreto antes de migrar
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # Cloudflare solo conecta el dominio si la zona está activa ahí.
+          ns=$(dig +short NS "$ZONE")
+          if [ -z "$ns" ] || echo "$ns" | grep -qv '\.ns\.cloudflare\.com\.$'; then
+            echo "::error::$ZONE todavía no usa los servidores de nombres de Cloudflare: $(echo "$ns" | tr '\n' ' ')"
+            exit 1
+          fi
+          npx wrangler secret list --env production --config wrangler.jsonc --format json > secrets.json || {
+            echo "::error::No se pudo leer el Worker de producción; carga primero TALLY_SIGNING_SECRET (README)"
+            exit 1
+          }
+          node -e 'const s = JSON.parse(require("node:fs").readFileSync("secrets.json", "utf8")); process.exit(s.some((x) => x.name === "TALLY_SIGNING_SECRET") ? 0 : 1)' || {
+            echo "::error::Falta TALLY_SIGNING_SECRET en producción (README)"
+            exit 1
+          }
 
       - name: Aplicar migraciones en producción
         working-directory: apps/api
@@ -57,22 +88,23 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler d1 migrations apply DB --env production --config wrangler.jsonc --remote
 
+      # Sin terminal, Wrangler conecta el dominio aunque ya exista un registro DNS para él o lo use
+      # otro Worker: lo reemplaza (override_existing_dns_record y override_existing_origin).
       - name: Publicar en producción
-        id: deploy
         working-directory: apps/api
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           npx wrangler deploy --env production --config wrangler.jsonc | tee deploy.log
-          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -n 1)
-          test -n "$url" || { echo "::error::Wrangler no informó la dirección workers.dev"; exit 1; }
-          echo "url=$url" >> "$GITHUB_OUTPUT"
+          grep -qF "$APP_HOST (custom domain)" deploy.log || {
+            echo "::error::Wrangler no informó el dominio $APP_HOST"
+            exit 1
+          }
 
+      # La primera vez, Cloudflare crea el registro DNS y emite el certificado: puede tardar minutos.
       - name: Probar /api/health
-        env:
-          URL: ${{ steps.deploy.outputs.url }}
         run: |
-          body=$(curl --fail --silent --show-error --retry 5 --retry-delay 3 --retry-all-errors "$URL/api/health")
+          body=$(curl --fail --silent --show-error --max-time 10 --retry 30 --retry-delay 10 --retry-all-errors "https://$APP_HOST/api/health")
           test "$body" = '{"status":"ok"}' || { echo "::error::Respuesta inesperada de /api/health"; exit 1; }
-          echo "Producción responde en $URL"
+          echo "Producción responde en https://$APP_HOST"

@@ -7,6 +7,7 @@
 // Un archivo así, agregado por una rama, decidía a qué base publicaba Deploy staging (branch).
 // Esta prueba revisa el repositorio y los flujos, y corre la revisión de ese flujo contra ramas
 // de prueba en repositorios git desechables. No usa red ni Cloudflare.
+// También fija que producción solo responda en app.ohhappytrip.com, sin workers.dev.
 
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -14,6 +15,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, describe, test } from 'node:test';
+import { unstable_readConfig } from 'wrangler';
 
 const ROOT = execFileSync('git', ['rev-parse', '--show-toplevel'], {
   cwd: import.meta.dirname,
@@ -164,6 +166,49 @@ describe(`todo comando de Wrangler lleva ${FLAG}`, () => {
       for (const command of read(file).match(/npx wrangler [^`\n]*/g) ?? []) {
         assert.ok(command.includes(FLAG), `${file}: ${command}`);
       }
+    }
+  });
+});
+
+describe('producción solo responde en su dominio propio', () => {
+  const read = (env?: string) =>
+    unstable_readConfig(
+      { config: join(ROOT, CONFIG), ...(env ? { env } : {}) },
+      { hideWarnings: true },
+    );
+  const production = read('production');
+  const workflow = readFileSync(join(WORKFLOWS, 'deploy-production.yml'), 'utf8');
+
+  test('env.production: dominio propio, sin workers.dev ni URLs de vista previa', () => {
+    // Con workers.dev abierto, alguien podría registrar su llave en la dirección equivocada.
+    assert.equal(production.workers_dev, false);
+    assert.equal(production.preview_urls, false);
+    assert.deepEqual(production.routes, [{ pattern: 'app.ohhappytrip.com', custom_domain: true }]);
+    assert.equal(production.route, undefined);
+  });
+
+  test('staging y local siguen en workers.dev, sin rutas', () => {
+    for (const env of ['staging', undefined]) {
+      const config = read(env);
+      assert.equal(config.workers_dev, true, env ?? 'local');
+      assert.equal(config.routes, undefined, env ?? 'local');
+    }
+  });
+
+  test('Deploy production prueba ese dominio y revisa la zona y el secreto antes de migrar', () => {
+    const [route] = (production.routes ?? []) as { pattern: string }[];
+    assert.ok(workflow.split('\n').includes(`  APP_HOST: ${route?.pattern ?? ''}`), 'APP_HOST');
+    assert.ok(
+      workflow.includes('"https://$APP_HOST/api/health"'),
+      'prueba /api/health del dominio',
+    );
+    assert.ok(!workflow.includes('workers\\.dev'), 'sigue buscando una dirección workers.dev');
+    const check = workflow.indexOf('- name: Comprobar el dominio y el secreto antes de migrar');
+    const migrate = workflow.indexOf('- name: Aplicar migraciones en producción');
+    assert.ok(check > 0 && check < migrate, 'la revisión va antes de las migraciones');
+    for (const step of ['test:csp', 'test:no-demo']) {
+      const at = workflow.indexOf(`npm run ${step} -w @oht/web`);
+      assert.ok(at > 0 && at < migrate, `${step} corre antes de las migraciones`);
     }
   });
 });
