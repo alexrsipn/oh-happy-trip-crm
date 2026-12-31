@@ -166,6 +166,13 @@ Cada tarea automática tiene dos fechas: el día en que abre la compra o vence l
 - Campos funciona igual en los dos modos.
 - Si el modo cambia con la app abierta, se nota al volver a ella. Si la API rechaza un cambio por el modo, la app dice "Ahora se trabaja en la hoja; este cambio no se guardó", oculta las acciones y deja visible lo escrito para que se pueda copiar.
 
+## App instalada (fase 2, tarea 2)
+
+- **Instalar:** en la hoja de la cuenta, el renglón "Instalar en el iPhone" aparece solo si la app está abierta en el navegador y no instalada. Abre una hoja con tres pasos: tocar Compartir, "Agregar a pantalla de inicio" y entrar con la misma llave. Avisa que la app instalada pide entrar una vez más. Aparece en los dos modos de trabajo.
+- **Versión nueva:** el aviso "Hay una versión nueva" con "Actualizar" se queda hasta que se toca. La app nunca recarga sola. Solo aparece en pantallas con sesión, no en Entrar, Invitación ni Recuperar, donde salen los códigos de un solo uso. Se busca una versión al abrir y cada vez que se vuelve a la app.
+- **Sin conexión:** una franja abajo dice "Sin conexión" mientras no hay red. Al volver la red se pone verde con "Conectado otra vez" unos 3 s y se va; la pantalla actualiza sus datos como al volver a la app. Si una pantalla no tiene nada que mostrar (abrir la app sin red, o un cliente que no ha cargado), sale una pantalla "Sin conexión" con "Reintentar", en lugar de la lista vacía o de Entrar. Con datos ya en pantalla, se quedan.
+- La app nunca guarda en el dispositivo las respuestas de `/api/`: sin red no hay clientes que mostrar.
+
 ## Carga
 
 - Una estela de estrellas escribe "Oh Happy Trip" en cursiva en 1.9 s, con "Preparando tus viajes" debajo.
@@ -219,7 +226,7 @@ Los cortes dependen del ancho de la ventana, no del dispositivo: un iPad en pant
 
 **Fase 1, tarea 9:** Campos, solo para admin, desde la cuenta.
 
-**Fase 2:** modo de trabajo y marca de no leído (tarea 1); teléfono con "Copiar", barra de acciones y cambio de color (tarea 4); WhatsApp con edición (tarea 5); próximo contacto y Volver a escribir (tarea 6); "+" solo con Cliente (tarea 7); filtros, orden de Nuevo y Cotización enviada, Más de un año y En espera por grupos (tarea 8); Campos propios (tarea 9).
+**Fase 2:** modo de trabajo y marca de no leído (tarea 1); instalación, versión nueva y sin conexión (tarea 2); teléfono con "Copiar", barra de acciones y cambio de color (tarea 4); WhatsApp con edición (tarea 5); próximo contacto y Volver a escribir (tarea 6); "+" solo con Cliente (tarea 7); filtros, orden de Nuevo y Cotización enviada, Más de un año y En espera por grupos (tarea 8); Campos propios (tarea 9).
 
 **Fase 3:** Ganancias en la barra, Comisiones, siguiente pago, ocultar montos, datos de la reservación, "+" con Reservación y círculo de avance con comisión, liquidación y degradado pastel al cobrar.
 
