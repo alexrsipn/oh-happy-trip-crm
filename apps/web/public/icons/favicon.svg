@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Ícono provisional (DESIGN.md): castillo de arena de la ilustración de Hoy sobre azul.
+       El dibujo queda dentro del 80 % central para que la máscara de Android y iPadOS no lo corte.
+       Para cambiarlo, edita este archivo y corre `npm run icons -w @oht/web`. -->
+  <rect width="100" height="100" fill="#1b6594"/>
+  <circle cx="27" cy="27" r="9" fill="#ffd43b"/>
+  <path fill="#ffe3a3" d="M10 90c8-9 26-12 40-12s32 3 40 12z"/>
+  <g transform="translate(22.1 31.5) scale(.62)">
+    <path fill="#dca544" d="M31 50 33 14h-3V4h6v5h6V4h6v5h6V4h6v10h-3l2 36z"/>
+    <path stroke="#8a5a2b" stroke-width="2" d="M45 5v-23M13 27V11"/>
+    <path fill="#ff7a4d" d="m45-18 17 6-17 6zM13 11l13 5-13 5z"/>
+    <path fill="#f0c05c" d="M18 78V46h7v6h8v-6h8v6h8v-6h8v6h8v-6h7v32z"/>
+    <path fill="#f8d98d" d="M0 78 4 36H1V26h6v5h5v-5h6v5h5v-5h5v10h-3l4 42z"/>
+    <path fill="#f8d98d" d="M61 78l4-42h-3V26h6v5h5v-5h6v5h5v-5h5v10h-3l4 42z"/>
+    <path fill="#8a5a2b" d="M37 78V66a8 8 0 0 1 16 0v12zM42 30v-6a3.5 3.5 0 0 1 7 0v6zM11 56v-6a3.5 3.5 0 0 1 7 0v6zM72 56v-6a3.5 3.5 0 0 1 7 0v6z"/>
+  </g>
+</svg>

@@ -12,7 +12,8 @@
     "test": "ng test --watch=false",
     "test:no-demo": "node --test scripts/no-demo.test.mts",
     "test:csp": "node --test scripts/csp.test.mts",
-    "shots": "node scripts/shots.mts"
+    "shots": "node scripts/shots.mts",
+    "icons": "node scripts/icons.mts"
   },
   "dependencies": {
     "@angular/common": "^22.3.0",
