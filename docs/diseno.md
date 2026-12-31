@@ -46,6 +46,13 @@ El color pinta el renglón completo y siempre va acompañado del nombre del esta
 - Seis categorías: Tareas de hoy, Nuevo, Por cotizar, Volver a escribir, Comisiones y En espera de apertura. Cada una abre su lista; la que agrupa un estado lleva su nombre, igual que su filtro en Clientes. Comisiones se pone roja si una vence en 7 días o menos.
 - Debajo: pendientes de hoy y próximos 10 días.
 
+### Volver a escribir (fase 2, tarea 6)
+
+- Reúne a los clientes con próximo contacto hoy o en una fecha pasada, contando con la fecha de hoy en México. Perdido no entra.
+- El mosaico lleva su conteo. Abre Clientes con el filtro Volver a escribir, que se combina con la búsqueda igual que los de estado. Primero van los atrasados, del más antiguo al más reciente, y después los de hoy. Cada renglón dice "hoy" o "hace 3 días".
+- En el detalle, "Próximo contacto" ofrece Mañana, En 3 días, En una semana y Otra fecha, todas contadas en hora de México: a las 23:30, "mañana" es el día siguiente del calendario. El cliente sale de la categoría cuando su próximo contacto pasa a una fecha futura o se quita.
+- En modo hoja no aparece, porque el próximo contacto solo se edita en modo app.
+
 ## Clientes
 
 - Buscador arriba, filtros por estado y renglones con iniciales, nombre, destino, resumen y fecha.
@@ -54,12 +61,16 @@ El color pinta el renglón completo y siempre va acompañado del nombre del esta
 - Sin resultados, el vacío dice qué no coincidió y ofrece "Borrar búsqueda" o "Ver todos".
 - "Este cliente no existe" dice la causa posible y lleva un botón para volver a Clientes.
 - Un lead nuevo sin abrir va en negritas y con punto azul. Es un dato por usuario: hace falta guardar cuándo lo abrió cada quien.
+- Abrir el detalle marca al cliente como abierto solo para quien lo abrió. Los clientes que ya existían al empezar la fase 2, los importados y los inventados cuentan como abiertos.
+- Orden: en Nuevo y Cotización enviada va primero quien lleva más tiempo en ese estado. Todos y las demás listas van del más nuevo al más viejo.
+- La marca "Más de un año" se explica en En espera.
 
 ## Detalle
 
 - Entra desde la derecha en 340 ms (`cubic-bezier(.22,.8,.3,1)`); la lista se recorre 28 % y se oscurece. Volver invierte el movimiento y conserva la posición de la lista.
 - La navegación inferior desaparece. En su lugar van la acción siguiente, WhatsApp y "Más".
 - Al desplazar, el nombre queda en la barra superior. Pestañas fijas: Viaje, Respuestas e Historial.
+- Desde la fase 2, el teléfono va en el encabezado con un botón "Copiar", que confirma con "Copiado". Un teléfono inválido se muestra como llegó y también se puede copiar. No es enlace: WhatsApp va en la barra de acciones.
 - "Tareas" tiene un botón "Agregar" con el cliente ya elegido. Tocar una tarea permite editarla o eliminarla.
 - Al cambiar de estado, el color nuevo se extiende sobre el anterior. Al reservar aparecen estrellas una sola vez.
 
@@ -90,6 +101,16 @@ Al reservar se piden solo fecha, producto, monto y fechas de viaje. Hotel, núme
 ### WhatsApp
 
 Se elige una plantilla y "Editar" convierte la vista previa en un campo de texto. El cambio vale solo para ese envío. El historial guarda el nombre de la plantilla y si se editó, no el texto completo.
+
+## En espera (fase 2, tarea 8)
+
+- **Más de un año:** la fecha de inicio es posterior al mismo día del año siguiente, contando con la fecha de hoy en México. Con hoy en el 30 dic 2026, un viaje del 31 dic 2027 lleva la marca y uno del 30 dic 2027 no. Si hoy es 29 de febrero, el límite es el 28 de febrero del año siguiente. Un cliente sin fecha de inicio no lleva la marca.
+- La marca, con su texto, aparece en el renglón y en el encabezado del detalle para Nuevo, Contactado, Por cotizar y Cotización enviada.
+- En el detalle de un cliente con la marca aparece la sugerencia "Viaja en más de un año. ¿Pasar a En espera?" con un botón. Es una línea dentro de la pantalla, no una ventana. La app nunca cambia el estado sola: un cliente nuevo sigue en Nuevo hasta que Andy le escriba. Solo aparece en modo app.
+- **Lista En espera:** se agrupa por destino (el del catálogo o, si no está, el texto que llegó) y por año de inicio, por ejemplo "Disney World, FL 2028", con su conteo. Los grupos van por año y después por destino; dentro de cada uno, por fecha de inicio. Quien no tiene fecha va al final, en "Sin fecha".
+- Un grupo con algún viaje que empieza en un año o menos lleva la señal "Revisar: falta menos de un año".
+- **Ya abrió** desde la lista: Andy elige uno o varios grupos, la app dice "Pasar 23 clientes a Por cotizar" y pide confirmar. Cada cliente cambia una sola vez y deja su evento. Si se corta la red, "Reintentar" completa los que faltan sin repetir ninguno. En el detalle, "Ya abrió" cambia solo a ese cliente.
+- Después Andy escribe a cada uno desde su detalle, porque un enlace de WhatsApp no permite el envío masivo.
 
 ## Día de colchón
 
@@ -127,6 +148,23 @@ Cada tarea automática tiene dos fechas: el día en que abre la compra o vence l
 - Solo se llenan datos vacíos: nunca cambia estado, notas ni un dato que ya tiene valor.
 - Si otra sesión cambió la pregunta, se dice y se muestra como quedó. Si se corta la red, "Reintentar" sigue desde donde se quedó.
 - Desde 700 px, el selector va a la derecha del texto y el contenido no pasa de 760 px.
+
+### Campos propios (fase 2, tarea 9)
+
+- El selector ofrece "Sin campo", los nueve campos de la app y "Nombre propio…", que abre un texto y sugiere, mientras se escribe, los nombres ya usados. Una pregunta lleva un campo o un nombre, no los dos.
+- Varias preguntas pueden compartir un nombre, porque cada destino tiene las suyas. No se acepta un nombre igual al de un campo de la app, como "Teléfono": en ese caso se sugiere elegir el campo.
+- Arriba, junto a los avisos, se lee "N preguntas sin campo ni nombre".
+- Guardar o cambiar un nombre es inmediato: no reprocesa clientes ni cambia respuestas guardadas, porque el detalle lee el nombre al mostrarse. Renombrar una pregunta cambia lo que se ve en todos los clientes de ese formulario.
+- **Detalle, pestaña Respuestas:** cada respuesta lleva el nombre de su pregunta, si tiene uno, y si no, el texto original. Las respuestas con el mismo nombre van juntas bajo ese nombre, donde estaba la primera. Una pregunta nueva aparece con su texto hasta que se nombra; nunca bloquea ni pierde al cliente. Los clientes importados muestran los encabezados de la hoja.
+- Los nueve campos siguen fijos: de ellos dependen WhatsApp, los filtros, las fechas y los duplicados.
+
+## Modo de trabajo (fase 2, tarea 1)
+
+- Cada ambiente tiene un modo: `hoja`, si la hoja es la oficial, o `app`. Lo cambia Alex desde la terminal; la app no tiene control para cambiarlo.
+- En modo hoja, la app se ve como en la fase 1 más lo que no escribe en clientes: la marca de no leído, la instalación y los avisos. No muestra la barra de acciones, el "+", WhatsApp, la edición, el próximo contacto ni la sugerencia de En espera.
+- La hoja de la cuenta muestra "Trabajando en la hoja: los cambios se hacen ahí". En modo app no aparece.
+- Campos funciona igual en los dos modos.
+- Si el modo cambia con la app abierta, se nota al volver a ella. Si la API rechaza un cambio por el modo, la app dice "Ahora se trabaja en la hoja; este cambio no se guardó", oculta las acciones y deja visible lo escrito para que se pueda copiar.
 
 ## Carga
 
@@ -181,7 +219,7 @@ Los cortes dependen del ancho de la ventana, no del dispositivo: un iPad en pant
 
 **Fase 1, tarea 9:** Campos, solo para admin, desde la cuenta.
 
-**Fase 2:** barra de acciones, WhatsApp con edición, cambio de color, "+" con Cliente y marca de no leído.
+**Fase 2:** modo de trabajo y marca de no leído (tarea 1); teléfono con "Copiar", barra de acciones y cambio de color (tarea 4); WhatsApp con edición (tarea 5); próximo contacto y Volver a escribir (tarea 6); "+" solo con Cliente (tarea 7); filtros, orden de Nuevo y Cotización enviada, Más de un año y En espera por grupos (tarea 8); Campos propios (tarea 9).
 
 **Fase 3:** Ganancias en la barra, Comisiones, siguiente pago, ocultar montos, datos de la reservación, "+" con Reservación y círculo de avance con comisión, liquidación y degradado pastel al cobrar.
 
@@ -191,7 +229,4 @@ Los cortes dependen del ancho de la ventana, no del dispositivo: un iPad en pant
 
 ## Preguntas abiertas
 
-Salieron de la crítica de diseño del 2026-12-29. Nada se construye hasta que se decidan.
-
-- **Teléfono en el detalle.** Hoy es un dato más, el quinto de la pestaña Viaje, y no se puede tocar. ¿Sube a la cabecera con un botón "Copiar" desde la fase 1, o espera a la barra de acciones de la fase 2? Ninguna de las dos opciones lleva enlace de WhatsApp ni de llamada antes de la fase 2.
-- **Orden de la lista.** Todas las vistas van del más nuevo al más viejo, así que en Nuevo quien más ha esperado queda al final. ¿Nuevo y Cotización enviada van del más antiguo al más nuevo, y Todos sigue igual?
+Ninguna por ahora. Las del 2026-12-29 se resolvieron el 2026-12-30 (`docs/decisiones.md`).

@@ -96,7 +96,7 @@ Sigue `docs/diseno.md`: Base visual, Hoy, Clientes, Detalle, Navegación y Carga
 
 **Aceptación:** en staging, con 1,000 leads inventados, la lista y el detalle responden en menos de 1 segundo con red 4G, y la auditoría no deja hallazgos graves abiertos.
 
-> Medido en local con 4G lento (150 ms, 1.6 Mbps): lista, búsqueda y página siguiente en unos 165 ms; detalle completo en unos 230 ms. Falta repetirlo en staging con los 1,000 leads inventados, que requiere aprobación.
+> Medido en local con 4G lento (150 ms, 1.6 Mbps): lista, búsqueda y página siguiente en unos 165 ms; detalle completo en unos 230 ms. En staging, con los 1,000 leads inventados: confirmado por Alex el 30 dic 2026.
 
 ### 9. Pantalla "Campos" (solo admin)
 
@@ -107,7 +107,7 @@ Sigue `docs/diseno.md`: Base visual, Hoy, Clientes, Detalle, Navegación y Carga
 
 **Aceptación:** se borra y rehace la pregunta del teléfono en la copia; el lead entra con aviso y, al asignar la pregunta nueva, aparece su teléfono.
 
-> Probado con el fixture en `apps/api/test/admin/routes.test.ts`. Falta repetirlo en staging con la copia de Tally.
+> Probado con el fixture en `apps/api/test/admin/routes.test.ts`. En staging, con la copia de Tally: confirmado por Alex el 30 dic 2026.
 
 ### 10. Revisión de seguridad y salida
 
@@ -117,9 +117,9 @@ Sigue `docs/diseno.md`: Base visual, Hoy, Clientes, Detalle, Navegación y Carga
 - [x] Restaurar la base de staging a un punto anterior, para comprobar que se puede.
 - [x] Conectar el formulario real como webhook adicional. La integración con Google Sheets se queda activa.
 
-> Revisión hecha: sin hallazgos críticos ni altos; tres medios y dos bajos, corregidos o aceptados en `docs/decisiones.md`. Los bajos: faltaban los encabezados de seguridad (CSP y los demás) y el límite de intentos deja pasar si falla, con escrituras en D1 que nadie limita (riesgo aceptado). Los medios: Workers Logs guardaba búsquedas e IP; un teléfono perdido no se podía dar de baja (`npm run revoke`, procedimiento en `README.md`); y Deploy staging (branch) podía llegar a producción. Para marcar «Corregir lo grave» falta confirmar en staging: encabezados con `curl -I` en `/`, `/clientes/x` y `/api/health`; la app sin errores de CSP en el iPhone, también al entrar con la llave; y que una búsqueda con un nombre inventado no aparezca en Workers Logs. Además, Alex activa Dependabot alerts en GitHub.
+> Revisión hecha: sin hallazgos críticos ni altos; tres medios y dos bajos, corregidos o aceptados en `docs/decisiones.md`. Los bajos: faltaban los encabezados de seguridad (CSP y los demás) y el límite de intentos deja pasar si falla, con escrituras en D1 que nadie limita (riesgo aceptado). Los medios: Workers Logs guardaba búsquedas e IP; un teléfono perdido no se podía dar de baja (`npm run revoke`, procedimiento en `README.md`); y Deploy staging (branch) podía llegar a producción. Sus comprobaciones en staging están en Pendientes.
 >
-> Validación de la revisión: dos hallazgos más, corregidos. N1 (medio): una rama podía agregar `apps/api/wrangler.json`, que Wrangler lee antes que `wrangler.jsonc`, y publicar en otra base desde Deploy staging (branch); ahora todo comando lleva `--config wrangler.jsonc`, el flujo se detiene si la rama trae otra configuración de Wrangler y el código de la rama corre en un trabajo sin el token (`apps/api/scripts/wrangler-config.test.mts`). N2 (bajo): las páginas no enviaban HSTS. En staging falta confirmar: una rama de prueba con un `apps/api/wrangler.json` idéntico se detiene antes de `npm ci`; una que solo cambia un texto de la web se publica y `/api/health` responde; y `curl -I` muestra `strict-transport-security` en `/`, `/clientes/x` y `/api/health`.
+> Validación de la revisión: dos hallazgos más, corregidos. N1 (medio): una rama podía agregar `apps/api/wrangler.json`, que Wrangler lee antes que `wrangler.jsonc`, y publicar en otra base desde Deploy staging (branch); ahora todo comando lleva `--config wrangler.jsonc`, el flujo se detiene si la rama trae otra configuración de Wrangler y el código de la rama corre en un trabajo sin el token (`apps/api/scripts/wrangler-config.test.mts`). N2 (bajo): las páginas no enviaban HSTS. Sus comprobaciones en staging están en Pendientes.
 
 **Aceptación:** un envío real llega a la hoja y a la app.
 
@@ -127,8 +127,10 @@ Sigue `docs/diseno.md`: Base visual, Hoy, Clientes, Detalle, Navegación y Carga
 
 Lo que quedó abierto en las tareas ya cerradas. Cada punto dice dónde está el detalle.
 
-- **Aceptación de la tarea 8 en staging:** medir lista y detalle con los 1,000 leads inventados y red 4G. Cargarlos en staging requiere aprobación (nota de la tarea 8).
-- **Aceptación de la tarea 9 en staging:** en la copia de Tally, borrar y rehacer la pregunta del teléfono; el lead llega con aviso y, al asignarla en Campos, aparece su teléfono (nota de la tarea 9).
-- **Pantallas grandes en equipos reales:** solo se revisaron con capturas emuladas (`npm run shots`). Falta un iPad real, girado y en pantalla dividida, y la MacBook Air. También el gesto de volver de iOS con la app instalada (`docs/diseno.md`, Pantallas grandes).
-- **Producción:** el Worker y su migración siguen sin publicarse; los datos reales de la hoja se cargan después de la tarea 10 y con aprobación (`docs/decisiones.md`).
-- **Preguntas abiertas de diseño:** teléfono en la cabecera del detalle y orden de las listas Nuevo y Cotización enviada (`docs/diseno.md`, Preguntas abiertas).
+- **Encabezados en staging:** `curl -I` en `/`, `/clientes/x` y `/api/health` muestra la CSP, `strict-transport-security` y los demás encabezados (tarea 10).
+- **CSP en el iPhone:** la app no da errores de CSP, tampoco al entrar con la llave (tarea 10).
+- **Workers Logs:** una búsqueda con un nombre inventado no aparece en los registros (tarea 10).
+- **Dependabot alerts** activadas en GitHub (tarea 10).
+- **N1 en staging:** una rama de prueba con un `apps/api/wrangler.json` idéntico se detiene antes de `npm ci`, y otra que solo cambia un texto de la web se publica con `/api/health` respondiendo (validación de la tarea 10).
+
+Las pantallas grandes en un iPad y una MacBook Air reales: confirmado por Alex el 30 dic 2026. El gesto de volver de iOS con la app instalada pasa a la tarea 2 de `docs/fase-2.md`.
