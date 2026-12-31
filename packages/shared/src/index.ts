@@ -45,3 +45,5 @@ export type {
   ReprocessResponse,
 } from './fields';
 export { isLeadField, LEAD_FIELD_NAMES, LEAD_FIELDS, REPROCESS_BATCH_SIZE } from './fields';
+export type { WorkMode, WorkModeResponse } from './work-mode';
+export { isWorkMode, SHEET_MODE_ERROR, WORK_MODES } from './work-mode';
