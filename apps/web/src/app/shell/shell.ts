@@ -1,10 +1,21 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ClientsMemory } from '../clients/clients-memory';
 import { DetailState } from '../clients/detail-state';
 import { Icon } from '../ui/icon';
 import { Viewport } from '../ui/viewport';
 import { WorkModeService } from '../mode/work-mode.service';
+import { NoticeLayout } from '../pwa/notice-layout';
 import { onReturnToApp } from '../ui/on-return';
 import { AccountSheet } from './account-sheet';
 
@@ -19,7 +30,7 @@ import { AccountSheet } from './account-sheet';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="contenido"><router-outlet /></div>
-    <nav aria-label="Secciones" [inert]="detail.open() && !viewport.rail()">
+    <nav #nav aria-label="Secciones" [inert]="detail.open() && !viewport.rail()">
       <a
         routerLink="/"
         routerLinkActive="activa"
@@ -122,10 +133,38 @@ export class Shell {
   /** Clientes regresa con el filtro y la búsqueda de la última visita. */
   protected readonly memory = inject(ClientsMemory);
 
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly nav = viewChild.required<ElementRef<HTMLElement>>('nav');
+
   constructor() {
     // El modo de trabajo se lee al entrar y al volver a la app (docs/diseno.md, Modo de trabajo).
     const workMode = inject(WorkModeService);
     void workMode.refresh();
     onReturnToApp(() => void workMode.refresh());
+
+    // Los avisos de abajo (pwa/bottom-notices.ts) flotan encima de la barra inferior cuando se ve.
+    const layout = inject(NoticeLayout);
+    const navHeight = signal(0);
+    layout.inShell.set(true);
+    afterNextRender(() => {
+      const nav = this.nav().nativeElement;
+      navHeight.set(nav.offsetHeight);
+      if (typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(() => {
+        navHeight.set(nav.offsetHeight);
+      });
+      observer.observe(nav);
+      this.destroyRef.onDestroy(() => {
+        observer.disconnect();
+      });
+    });
+    effect(() => {
+      const covers = !this.viewport.rail() && !this.detail.open();
+      layout.navInset.set(covers ? navHeight() : 0);
+    });
+    this.destroyRef.onDestroy(() => {
+      layout.inShell.set(false);
+      layout.navInset.set(0);
+    });
   }
 }

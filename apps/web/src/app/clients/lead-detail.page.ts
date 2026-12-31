@@ -32,6 +32,8 @@ import {
 import { LeadsApi } from '../leads/leads.api';
 import { Icon } from '../ui/icon';
 import { LoadingService } from '../ui/loading.service';
+import { ConnectionService } from '../pwa/connection.service';
+import { OfflineState } from '../pwa/offline-state';
 import { onReturnToApp } from '../ui/on-return';
 import { Viewport } from '../ui/viewport';
 import { DETAIL_TRANSITION_MS, DetailState, prefersReducedMotion } from './detail-state';
@@ -50,7 +52,7 @@ const TABS: readonly { id: Tab; label: string }[] = [
  */
 @Component({
   selector: 'oht-lead-detail-page',
-  imports: [Icon],
+  imports: [Icon, OfflineState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     role: 'region',
@@ -63,6 +65,7 @@ const TABS: readonly { id: Tab; label: string }[] = [
 })
 export class LeadDetailPage {
   private readonly api = inject(LeadsApi);
+  protected readonly connection = inject(ConnectionService);
   private readonly loading = inject(LoadingService);
   private readonly state = inject(DetailState);
   private readonly viewport = inject(Viewport);
