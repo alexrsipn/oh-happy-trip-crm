@@ -54,6 +54,7 @@ function listItem(lead: FakeLead): LeadListItem {
     partySize: lead.partySize,
     status: lead.status,
     createdAt: lead.createdAt,
+    unread: false,
   };
 }
 

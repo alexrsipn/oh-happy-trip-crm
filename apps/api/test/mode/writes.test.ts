@@ -61,6 +61,7 @@ describe('la lista de escrituras permitidas en modo hoja', () => {
         'PUT /api/admin/questions/:formId/:key',
         'POST /api/admin/reprocess',
         'POST /api/admin/alerts/:id/resolve',
+        'POST /api/leads/:id/read',
       ].sort(),
     );
     for (const route of SHEET_MODE_WRITES) expect(writeRoutes(), route).toContain(route);
@@ -100,10 +101,11 @@ describe('modo hoja: cada ruta que escribe', () => {
       body,
     });
     expect(res.status).toBe(200);
-    const lead = await env.DB.prepare('SELECT id FROM leads WHERE id = ?')
+    const lead = await env.DB.prepare('SELECT track_unread FROM leads WHERE id = ?')
       .bind(leadIdFor(fixture.data.submissionId))
       .first();
-    expect(lead).not.toBeNull();
+    // Llega sin abrir: la marca funciona en los dos modos.
+    expect(lead).toEqual({ track_unread: 1 });
   });
 
   it('el cron interpreta un envío pendiente', async () => {
@@ -119,10 +121,25 @@ describe('modo hoja: cada ruta que escribe', () => {
       )
       .run();
     await processPendingSubmissions(createDb(env.DB));
-    const lead = await env.DB.prepare('SELECT id FROM leads WHERE id = ?')
+    const lead = await env.DB.prepare('SELECT track_unread FROM leads WHERE id = ?')
       .bind(leadIdFor(fixture.data.submissionId))
       .first();
-    expect(lead).not.toBeNull();
+    expect(lead).toEqual({ track_unread: 1 });
+  });
+
+  it('marcar como abierto solo agrega la fila de quien lo abrió', async () => {
+    await insertLead('lead-abierto', { track_unread: 1, notes: 'nota de Andy' });
+    const cookie = await sessionFor('u-owner', 'owner');
+    const lead = () => env.DB.prepare("SELECT * FROM leads WHERE id = 'lead-abierto'").first();
+    const before = JSON.stringify(await lead());
+
+    const res = await api('/api/leads/lead-abierto/read', { cookie });
+
+    expect(res.status).toBe(204);
+    expect(JSON.stringify(await lead())).toBe(before);
+    const reads = await env.DB.prepare('SELECT user_id, lead_id FROM lead_reads').all();
+    expect(reads.results).toEqual([{ user_id: 'u-owner', lead_id: 'lead-abierto' }]);
+    expect(await env.DB.prepare('SELECT count(*) AS n FROM lead_events').first()).toEqual({ n: 0 });
   });
   // Campos en modo hoja (asignar, reprocesar sin pisar datos, avisos): test/admin/routes.test.ts
   // corre en el modo con que arranca la base, que es hoja.

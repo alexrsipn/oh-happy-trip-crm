@@ -19,6 +19,7 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
  * - El webhook nunca depende del modo (regla 1); el cron no pasa por aquí.
  * - Entrar, salir, invitación y recuperación no tocan clientes.
  * - Campos solo llena datos vacíos y cierra avisos (decisión del 2026-12-29).
+ * - Marcar como abierto escribe en `lead_reads`, no en el lead.
  */
 export const SHEET_MODE_WRITES: readonly string[] = [
   'POST /api/webhooks/tally',
@@ -32,6 +33,7 @@ export const SHEET_MODE_WRITES: readonly string[] = [
   'PUT /api/admin/questions/:formId/:key',
   'POST /api/admin/reprocess',
   'POST /api/admin/alerts/:id/resolve',
+  'POST /api/leads/:id/read',
 ];
 
 /**

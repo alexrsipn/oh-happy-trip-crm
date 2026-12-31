@@ -34,6 +34,8 @@ export interface LeadListItem {
   status: LeadStatusId;
   /** Instante ISO 8601 UTC en que la persona envió el formulario. */
   createdAt: string;
+  /** Llegó de Tally y quien pregunta todavía no lo abre (fase 2). Es un dato por persona. */
+  unread: boolean;
 }
 
 /** `GET /api/leads`. */

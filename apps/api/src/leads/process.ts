@@ -99,6 +99,8 @@ export async function processSubmission(
         missingFields: result.missingFields,
         createdAt: submission.submittedAt,
         updatedAt: nowIso,
+        // Llega de Tally: queda sin abrir para cada persona hasta que lo abra (fase 2, tarea 1).
+        trackUnread: true,
       }),
       db.insert(leadEvents).values({
         id: crypto.randomUUID(),
