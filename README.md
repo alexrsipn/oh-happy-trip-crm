@@ -148,7 +148,21 @@ npm run import:sheet -w @oht/api -- --env local            # modo de prueba: mue
 npm run import:sheet -w @oht/api -- --env local --apply    # escribe y comprueba los totales por estado
 ```
 
-- `--tally` y `--seguimiento` cambian las rutas de los CSV.
+- `--tally` y `--seguimiento` cambian las rutas de los CSV. Con `--env local`, `--persist-to <carpeta>` usa otra base local en lugar de la de `npm run dev`.
 - Con `--env production` pide escribir `production` antes de seguir. Se usa después de la tarea 10, con aprobación.
+- Solo corre en modo hoja. En modo app se niega, también en modo de prueba, y cada sentencia lleva además la condición del modo.
 - La salida solo lleva totales: nunca nombres, teléfonos ni correos.
 - `npm run db:reset:local -w @oht/api` borra de tu Mac la base local con los datos importados.
+
+## Modo de trabajo
+
+Cada ambiente dice quién manda (`docs/fase-2.md`). En modo `hoja`, la hoja es la oficial y la API rechaza con 409 `sheet_mode` todo lo que edita clientes. En modo `app`, Andy trabaja en la app y la importación queda bloqueada. Los dos reciben clientes de Tally, y Campos funciona igual. La migración 0002 deja todo ambiente en `hoja`.
+
+```sh
+npm run mode -w @oht/api -- --env staging              # muestra el modo y desde cuándo; no escribe
+npm run mode -w @oht/api -- --env staging --set app    # lo cambia; se puede repetir
+```
+
+- Con `--env production` pide escribir `production`. Cambiarlo no requiere publicar.
+- Antes de volver a `hoja` en producción, pasa a la hoja los cambios hechos en la app: importar después los pisaría.
+- Con `--env local`, `--persist-to <carpeta>` usa otra base local.
