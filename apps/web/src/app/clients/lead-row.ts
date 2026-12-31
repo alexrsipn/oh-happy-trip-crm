@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { leadStatusName, type LeadListItem, type LeadStatusId } from '@oht/shared';
 import {
@@ -9,12 +9,14 @@ import {
   partyLabel,
   tripDates,
 } from '../leads/format';
+import { LeadsApi } from '../leads/leads.api';
 
 /**
  * Un renglón de Clientes: iniciales, nombre, antigüedad, destino y resumen. El color del
  * estado pinta el renglón completo y el nombre del estado siempre va escrito.
- * Todo en peso normal, como en el prototipo: el nombre destaca por tamaño. Las negritas
- * quedan para el lead nuevo sin abrir (fase 2).
+ * Todo en peso normal, como en el prototipo: el nombre destaca por tamaño. Las negritas y el
+ * punto azul son para el lead que llegó de Tally y quien entró no ha abierto (DESIGN.md, Lead
+ * Row). No dependen del estado.
  */
 @Component({
   selector: 'oht-lead-row',
@@ -24,6 +26,7 @@ import {
     <a
       class="renglon st-{{ lead().status }}"
       [class.abierto]="current()"
+      [class.sin-abrir]="unread()"
       [attr.aria-current]="current() ? 'true' : null"
       [routerLink]="from() ? ['/clientes', lead().id] : lead().id"
       [queryParams]="from() ? { estado: from() } : null"
@@ -33,8 +36,18 @@ import {
       <span class="avatar" aria-hidden="true">{{ letters() }}</span>
       <span class="texto">
         <span class="linea">
-          <span class="nombre">{{ name() }}</span>
-          <span class="edad"><span class="solo-lector">Llegó </span>{{ age() }}</span>
+          <span class="nombre"
+            >{{ name() }}
+            @if (unread()) {
+              <span class="solo-lector">, sin abrir</span>
+            }
+          </span>
+          <span class="edad"
+            ><span class="solo-lector">Llegó </span>{{ age() }}
+            @if (unread()) {
+              <span class="punto" aria-hidden="true"></span>
+            }
+          </span>
         </span>
         <span class="destino">{{ lead().destination ?? 'Destino por definir' }}</span>
         <!-- Con un filtro de estado, el filtro elegido ya nombra el color de todos los renglones. -->
@@ -110,7 +123,22 @@ import {
     }
     .edad {
       flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
       font-size: var(--tipo-fecha);
+    }
+    /* Sin abrir: nombre, fecha y destino en 700 y un punto azul de 9 px junto a la fecha. */
+    .sin-abrir :is(.nombre, .edad, .destino) {
+      font-weight: 700;
+    }
+    .punto {
+      display: inline-block;
+      flex: none;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--azul);
     }
     .destino,
     .resumen {
@@ -163,6 +191,9 @@ export class LeadRow {
    */
   readonly from = input<LeadStatusId | null>(null);
 
+  private readonly leads = inject(LeadsApi);
+
+  protected readonly unread = computed(() => this.leads.isUnread(this.lead()));
   protected readonly name = computed(() => displayName(this.lead().name));
   protected readonly letters = computed(() => initials(this.lead().name));
   protected readonly statusName = computed(() => leadStatusName(this.lead().status));

@@ -12,6 +12,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { initials } from '../leads/format';
 import { LeadsApi } from '../leads/leads.api';
+import { WorkModeService } from '../mode/work-mode.service';
 
 /**
  * Botón de cuenta (docs/diseno.md): las iniciales de quien entró, en la navegación. Abre una
@@ -35,6 +36,9 @@ import { LeadsApi } from '../leads/leads.api';
       <div class="hoja">
         <h2 id="cuenta-titulo">{{ auth.user()?.name }}</h2>
         <p class="rol">Entraste como {{ roleLabel() }}.</p>
+        @if (!workMode.canEdit()) {
+          <p class="modo-hoja"><strong>Trabajando en la hoja:</strong> los cambios se hacen ahí.</p>
+        }
         @if (isAdmin()) {
           <a class="boton secundario enlace" routerLink="/campos" (click)="close()">Campos</a>
         }
@@ -98,6 +102,19 @@ import { LeadsApi } from '../leads/leads.api';
     .aviso {
       margin: 0;
     }
+    /* DESIGN.md, Sheets: caja informativa (info-box), sin ícono ni borde. */
+    .modo-hoja {
+      margin: 0 0 0.25rem;
+      padding: 0.875rem 1rem;
+      border-radius: 0.875rem;
+      background: var(--cielo);
+      color: var(--tinta);
+      font-size: var(--tipo-cuerpo);
+      line-height: 1.45;
+    }
+    .modo-hoja strong {
+      font-weight: 600;
+    }
     .enlace {
       display: grid;
       place-items: center;
@@ -114,6 +131,7 @@ import { LeadsApi } from '../leads/leads.api';
 export class AccountSheet {
   protected readonly auth = inject(AuthService);
   private readonly leads = inject(LeadsApi);
+  protected readonly workMode = inject(WorkModeService);
   private readonly router = inject(Router);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly stay = viewChild.required<ElementRef<HTMLButtonElement>>('stay');
@@ -167,6 +185,7 @@ export class AccountSheet {
       this.busy.set(false);
     }
     this.leads.clear();
+    this.workMode.clear();
     this.close();
     await this.router.navigateByUrl('/entrar');
   }

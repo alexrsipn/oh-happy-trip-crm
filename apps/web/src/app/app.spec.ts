@@ -41,6 +41,7 @@ const LEAD = {
   partySize: 5,
   status: 'nuevo',
   createdAt: '2026-12-28T15:00:00.000Z',
+  unread: false,
 };
 
 /**
@@ -92,12 +93,19 @@ describe('rutas', () => {
     expect(harness.routeNativeElement?.textContent).toContain('Entrar con llave de acceso');
   });
 
-  async function signedIn(url: string, role: 'owner' | 'admin' = 'owner') {
+  async function signedIn(
+    url: string,
+    role: 'owner' | 'admin' = 'owner',
+    mode: 'hoja' | 'app' = 'hoja',
+  ) {
     const harness = await RouterTestingHarness.create();
     const navigation = harness.navigateByUrl(url);
     await settle();
     http.expectOne('/api/auth/me').flush({ name: 'Persona de Prueba', role });
     await navigation;
+    // La navegación lo lee al entrar (docs/diseno.md, Modo de trabajo).
+    http.expectOne('/api/work-mode').flush({ mode });
+    await settle();
     harness.detectChanges();
     return harness;
   }
@@ -252,6 +260,8 @@ describe('rutas', () => {
     visibility.mockRestore();
     http.expectOne('/api/leads/summary').flush(null, { status: 503, statusText: 'Unavailable' });
     flushRecent();
+    // El modo también se vuelve a leer; si falla, se queda como estaba.
+    http.expectOne('/api/work-mode').flush(null, { status: 503, statusText: 'Unavailable' });
     await settle();
     harness.detectChanges();
 
@@ -391,6 +401,102 @@ describe('rutas', () => {
     expect(document.activeElement).toBe(second);
     second.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
     expect(document.activeElement).toBe(first);
+  });
+
+  describe('modo de trabajo (fase 2, tarea 1)', () => {
+    async function home(mode: 'hoja' | 'app') {
+      const harness = await signedIn('/', 'owner', mode);
+      http.expectOne('/api/leads/summary').flush(SUMMARY);
+      flushRecent();
+      await settle();
+      harness.detectChanges();
+      return harness;
+    }
+    const line = (harness: RouterTestingHarness) =>
+      root(harness).querySelector('dialog .modo-hoja');
+
+    it('en modo hoja, la cuenta dice que los cambios se hacen en la hoja', async () => {
+      const harness = await home('hoja');
+      expect(line(harness)?.textContent.replace(/\s+/g, ' ').trim()).toBe(
+        'Trabajando en la hoja: los cambios se hacen ahí.',
+      );
+    });
+
+    it('en modo app no aparece, y al volver a la app se nota si cambió', async () => {
+      const harness = await home('app');
+      expect(line(harness)).toBeNull();
+
+      let state: DocumentVisibilityState = 'hidden';
+      const visibility = vi
+        .spyOn(document, 'visibilityState', 'get')
+        .mockImplementation(() => state);
+      document.dispatchEvent(new Event('visibilitychange'));
+      state = 'visible';
+      document.dispatchEvent(new Event('visibilitychange'));
+      visibility.mockRestore();
+      http.expectOne('/api/leads/summary').flush(SUMMARY);
+      flushRecent();
+      http.expectOne('/api/work-mode').flush({ mode: 'hoja' });
+      await settle();
+      harness.detectChanges();
+
+      expect(line(harness)).not.toBeNull();
+    });
+  });
+
+  describe('sin abrir (fase 2, tarea 1)', () => {
+    const UNREAD = { ...LEAD, unread: true };
+    const DETAIL = {
+      phone: null,
+      email: null,
+      budget: null,
+      channel: null,
+      priority: null,
+      notes: '',
+      lostReason: null,
+      missingFields: [],
+      answers: [],
+      events: [],
+    };
+
+    it('va en negritas con punto azul y lo dice al lector de pantalla', async () => {
+      const harness = await signedIn('/clientes');
+      http.expectOne((r) => r.url === '/api/leads').flush({ items: [UNREAD], nextCursor: null });
+      http.expectOne('/api/leads/summary').flush(SUMMARY);
+      await settle();
+      harness.detectChanges();
+
+      const row = one(root(harness), 'oht-lead-row a');
+      expect(row.classList).toContain('sin-abrir');
+      expect(row.querySelector('.punto')).not.toBeNull();
+      expect(row.textContent).toContain('sin abrir');
+    });
+
+    it('abrir el detalle lo marca como abierto y el renglón deja de marcarse', async () => {
+      const harness = await signedIn('/clientes/tally_prueba');
+      http.expectOne((r) => r.url === '/api/leads').flush({ items: [UNREAD], nextCursor: null });
+      http.expectOne('/api/leads/summary').flush(SUMMARY);
+      http.expectOne('/api/leads/tally_prueba').flush({ ...UNREAD, ...DETAIL });
+      await settle();
+      const read = http.expectOne('/api/leads/tally_prueba/read');
+      expect(read.request.method).toBe('POST');
+      read.flush(null, { status: 204, statusText: 'No Content' });
+      await settle();
+      harness.detectChanges();
+
+      const row = one(root(harness), 'oht-lead-row a');
+      expect(row.classList).not.toContain('sin-abrir');
+      expect(row.querySelector('.punto')).toBeNull();
+    });
+
+    it('un cliente ya abierto no vuelve a avisar a la API', async () => {
+      await signedIn('/clientes/tally_prueba');
+      http.expectOne((r) => r.url === '/api/leads').flush({ items: [LEAD], nextCursor: null });
+      http.expectOne('/api/leads/summary').flush(SUMMARY);
+      http.expectOne('/api/leads/tally_prueba').flush({ ...LEAD, ...DETAIL });
+      await settle();
+      http.expectNone('/api/leads/tally_prueba/read');
+    });
   });
 
   it('la invitación toma el código del # y lo quita de la barra', async () => {
