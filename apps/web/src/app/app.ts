@@ -7,15 +7,17 @@ import {
   Router,
   RouterOutlet,
 } from '@angular/router';
+import { BottomNotices } from './pwa/bottom-notices';
 import { LoadingService } from './ui/loading.service';
 import { LoadingStars } from './ui/loading-stars';
 
 @Component({
-  imports: [RouterOutlet, LoadingStars],
+  imports: [RouterOutlet, LoadingStars, BottomNotices],
   selector: 'oht-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <router-outlet />
+    <oht-bottom-notices />
     @if (loading.visible()) {
       <oht-loading-stars />
     }

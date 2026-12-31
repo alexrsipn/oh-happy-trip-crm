@@ -11,8 +11,9 @@
     "typecheck": "ngc -p tsconfig.app.json --noEmit && tsc --noEmit -p tsconfig.spec.json",
     "test": "ng test --watch=false",
     "test:no-demo": "node --test scripts/no-demo.test.mts",
-    "test:csp": "node --test scripts/csp.test.mts",
-    "shots": "node scripts/shots.mts"
+    "test:csp": "node --test scripts/csp.test.mts scripts/pwa.test.mts",
+    "shots": "node scripts/shots.mts",
+    "icons": "node scripts/icons.mts"
   },
   "dependencies": {
     "@angular/common": "^22.3.0",
@@ -21,6 +22,7 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
+    "@angular/service-worker": "^22.3.4",
     "@fontsource/figtree": "6.0.0",
     "@fontsource/poppins": "6.0.0",
     "@oht/shared": "*",

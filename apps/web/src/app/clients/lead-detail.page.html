@@ -177,6 +177,8 @@
         }
       }
     </section>
+  } @else if (failed() && !connection.online()) {
+    <oht-offline-state (retry)="retry()" />
   } @else if (failed()) {
     <div class="aviso" role="alert">
       <p>No se pudo cargar este cliente. Revisa tu conexión.</p>

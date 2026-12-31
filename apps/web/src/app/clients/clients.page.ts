@@ -30,6 +30,8 @@ import { filter as only, map } from 'rxjs';
 import { LeadsApi } from '../leads/leads.api';
 import { Icon } from '../ui/icon';
 import { LoadingService } from '../ui/loading.service';
+import { ConnectionService } from '../pwa/connection.service';
+import { OfflineState } from '../pwa/offline-state';
 import { onReturnToApp } from '../ui/on-return';
 import { Viewport } from '../ui/viewport';
 import { ClientsMemory, placeKey } from './clients-memory';
@@ -41,7 +43,7 @@ const SEARCH_DELAY_MS = 250;
 
 @Component({
   selector: 'oht-clients-page',
-  imports: [RouterOutlet, LeadRow, Icon],
+  imports: [RouterOutlet, LeadRow, Icon, OfflineState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(keydown.escape)': 'closeDetail()',
@@ -137,6 +139,8 @@ const SEARCH_DELAY_MS = 250;
             </button>
           }
           <div #end class="fin" aria-hidden="true"></div>
+        } @else if (failed() && !connection.online()) {
+          <oht-offline-state (retry)="reload()" />
         } @else if (failed()) {
           <div class="aviso" role="alert">
             <p>No se pudo cargar la lista. Revisa tu conexión.</p>
@@ -188,6 +192,7 @@ export class ClientsPage {
   protected readonly detail = inject(DetailState);
   protected readonly viewport = inject(Viewport);
   private readonly api = inject(LeadsApi);
+  protected readonly connection = inject(ConnectionService);
   private readonly loading = inject(LoadingService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);

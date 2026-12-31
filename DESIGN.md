@@ -259,6 +259,22 @@ components:
     rounded: "{rounded.button}"
     padding: "6px 8px 6px 16px"
     height: "52px"
+  toast-update:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.button}"
+    padding: "6px 8px 6px 16px"
+    height: "52px"
+  connection-strip:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.button}"
+    height: "36px"
+  connection-strip-back:
+    backgroundColor: "{colors.status-reservado-avatar}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.button}"
+    height: "36px"
   info-box:
     backgroundColor: "{colors.sky}"
     textColor: "{colors.ink}"
@@ -472,6 +488,9 @@ Si el detalle mide menos de 304 px (zoom de página), las tres columnas no caben
 - **Modo hoja (cuenta):** caja informativa (`info-box`) a todo el ancho de la hoja, debajo del rol y antes de los botones. Texto Body en `ink`: "Trabajando en la hoja" en 600 y el resto en 400. Sin ícono, borde ni botón: es un estado que Andy no cambia. En modo app no aparece ni deja espacio.
 - **Menú "Más":** renglones de 56 px con ícono, 14 px de separación y línea inferior. Las opciones destructivas, en `urgent`.
 - **Aviso (toast):** `ink` con texto blanco, esquinas de 13 px, 52 px de alto, flotando a 14 px de los lados y por encima de la barra inferior. La acción ("Deshacer") va en `sun` y 700. Dura 7 s.
+- **Versión nueva (`toast-update`):** el mismo aviso con "Actualizar" en `sun` y 700. No caduca: se queda hasta que se toca.
+- **Franja de conexión (`connection-strip`):** 36 px de alto, Label 600 en blanco, esquinas de 13 px, a 14 px de los lados y por encima de la barra inferior; con el detalle abierto, o desde 700 px, a 14 px del borde inferior más el área segura. Fondo `ink` sin red; al reconectar, `status-reservado-avatar` (`connection-strip-back`, blanco encima con contraste AA). Entra y sale con `opacity` y `transform` en 220 ms; con `prefers-reduced-motion`, solo `opacity`.
+- **Ícono de la app:** castillo de arena propio sobre `blue`, con el dibujo dentro del 80 % central para que la máscara de Android y iPadOS no lo corte. Es provisional: se reemplaza su SVG fuente.
 
 ### Segmented Control
 Riel `neutral-fill` con esquinas de 12 px y 4 px de relleno; opciones de 44 px. La elegida es blanca, con texto `blue-deep`, esquinas de 9 px y la sombra de elegido.

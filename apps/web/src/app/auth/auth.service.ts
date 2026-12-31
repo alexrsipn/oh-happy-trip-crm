@@ -13,6 +13,7 @@ import {
   type PublicKeyCredentialCreationOptionsJSON,
   type PublicKeyCredentialRequestOptionsJSON,
 } from '@simplewebauthn/browser';
+import { isNetworkError } from '../pwa/connection.service';
 import { firstValueFrom } from 'rxjs';
 import { AuthError } from './auth-errors';
 
@@ -52,13 +53,17 @@ export class AuthService {
   /** undefined: todavía no se sabe; null: sin sesión. */
   readonly user = signal<CurrentUser | null | undefined>(undefined);
 
-  /** Pregunta a la API quién tiene la sesión. */
+  /**
+   * Pregunta a la API quién tiene la sesión. Sin red no se sabe: lanza el error de red y deja
+   * `user` como estaba, en lugar de tratarlo como sesión cerrada (docs/diseno.md, App instalada).
+   */
   async refresh(): Promise<CurrentUser | null> {
     try {
       const user = await firstValueFrom(this.http.get<CurrentUser>('/api/auth/me'));
       this.user.set(user);
       return user;
-    } catch {
+    } catch (error) {
+      if (isNetworkError(error)) throw error;
       this.user.set(null);
       return null;
     }

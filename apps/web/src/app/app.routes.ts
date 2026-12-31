@@ -5,6 +5,7 @@ import { ClientsPage } from './clients/clients.page';
 import { LeadDetailPage } from './clients/lead-detail.page';
 import { FieldsPage } from './fields/fields.page';
 import { LoginPage } from './pages/login.page';
+import { OfflinePage } from './pages/offline.page';
 import { RegisterPage } from './pages/register.page';
 import { Shell } from './shell/shell';
 import { TodayPage } from './today/today.page';
@@ -33,6 +34,8 @@ export const routes: Routes = [
     ],
   },
   { path: 'entrar', component: LoginPage, title: 'Entrar · Oh Happy Trip' },
+  // Abrir sin red (docs/diseno.md, App instalada): no se sabe si hay sesión.
+  { path: 'sin-conexion', component: OfflinePage, title: 'Sin conexión · Oh Happy Trip' },
   {
     path: 'invitacion',
     component: RegisterPage,

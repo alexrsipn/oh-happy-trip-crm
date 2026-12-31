@@ -21,6 +21,8 @@ import { AuthService } from '../auth/auth.service';
 import { LeadsApi } from '../leads/leads.api';
 import { Icon, type IconName } from '../ui/icon';
 import { LoadingService } from '../ui/loading.service';
+import { ConnectionService } from '../pwa/connection.service';
+import { OfflineState } from '../pwa/offline-state';
 import { onReturnToApp } from '../ui/on-return';
 import { Viewport } from '../ui/viewport';
 import { HeroArt } from './hero-art';
@@ -67,7 +69,7 @@ const COLLAPSED_MAX_SHARE = 0.2;
 
 @Component({
   selector: 'oht-today-page',
-  imports: [RouterLink, Icon, HeroArt, LeadRow],
+  imports: [RouterLink, Icon, HeroArt, LeadRow, OfflineState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header #hero class="hero">
@@ -121,7 +123,9 @@ const COLLAPSED_MAX_SHARE = 0.2;
           </section>
         }
       </div>
-      @if (failed()) {
+      @if (failed() && !connection.online()) {
+        <oht-offline-state (retry)="load(); loadRecent()" />
+      } @else if (failed()) {
         <div class="aviso" role="alert">
           <p>No se pudieron cargar los conteos. Revisa tu conexión.</p>
           <button type="button" class="boton secundario" (click)="load()">Reintentar</button>
@@ -139,6 +143,7 @@ const COLLAPSED_MAX_SHARE = 0.2;
 export class TodayPage {
   private readonly auth = inject(AuthService);
   private readonly api = inject(LeadsApi);
+  protected readonly connection = inject(ConnectionService);
   private readonly loading = inject(LoadingService);
   private readonly viewport = inject(Viewport);
   private readonly hero = viewChild.required<ElementRef<HTMLElement>>('hero');

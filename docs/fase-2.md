@@ -81,7 +81,7 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 | # | Tarea | Modelo | Esfuerzo | Entrega | Estado |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Base y modo de trabajo | Opus 5.6 | Alto | A | Terminada |
-| 2 | App instalable | opusplan | Medio | A | Pendiente |
+| 2 | App instalable | opusplan | Medio | A | Falta el iPhone real |
 | 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | Pendiente |
 | 4 | Estados, historial y Deshacer | Opus 5.6 | Alto | B | Pendiente |
 | 5 | WhatsApp con plantillas | opusplan | Medio | B | Pendiente |
@@ -111,11 +111,11 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 
 ### 2. App instalable
 
-- [ ] Manifiesto e íconos propios, sin elementos de Disney.
-- [ ] Service worker que guarda solo los archivos de la app. `/api/` nunca se guarda: son datos personales.
-- [ ] Aviso “Hay una versión nueva” con botón para actualizar, sin recargar a media edición.
-- [ ] Sin conexión, una pantalla que lo dice, en lugar de una lista vacía.
-- [ ] Guía corta para instalarla desde Safari.
+- [x] Manifiesto e íconos propios, sin elementos de Disney.
+- [x] Service worker que guarda solo los archivos de la app. `/api/` nunca se guarda: son datos personales.
+- [x] Aviso “Hay una versión nueva” con botón para actualizar, sin recargar a media edición.
+- [x] Sin conexión, una pantalla que lo dice, en lugar de una lista vacía.
+- [x] Guía corta para instalarla desde Safari.
 
 **Aceptación:** se instala en un iPhone real, entra con la llave de Andy y abre sin barra de Safari. El gesto de volver no se duplica. Tras publicar otra versión, aparece el aviso. La CSP sigue sin errores.
 
