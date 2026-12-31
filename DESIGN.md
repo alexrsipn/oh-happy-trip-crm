@@ -469,6 +469,7 @@ Si el detalle mide menos de 304 px (zoom de página), las tres columnas no caben
 
 ### Sheets, Menu y Toast
 - **Hoja:** sube desde abajo sobre `scrim`, blanca, con esquinas superiores de 20 px y 18 px de relleno; entra en 220 ms (`ease-out`), desde 70 px abajo y al 90 %.
+- **Modo hoja (cuenta):** caja informativa (`info-box`) a todo el ancho de la hoja, debajo del rol y antes de los botones. Texto Body en `ink`: "Trabajando en la hoja" en 600 y el resto en 400. Sin ícono, borde ni botón: es un estado que Andy no cambia. En modo app no aparece ni deja espacio.
 - **Menú "Más":** renglones de 56 px con ícono, 14 px de separación y línea inferior. Las opciones destructivas, en `urgent`.
 - **Aviso (toast):** `ink` con texto blanco, esquinas de 13 px, 52 px de alto, flotando a 14 px de los lados y por encima de la barra inferior. La acción ("Deshacer") va en `sun` y 700. Dura 7 s.
 
