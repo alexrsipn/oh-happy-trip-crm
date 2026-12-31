@@ -1,7 +1,7 @@
 # Oh Happy Trip
 
 App para que Andy gestione los leads de su agencia de viajes desde el iPhone. Alex la construye y administra.
-Estamos en la **fase 1**. El alcance y las tareas están en `docs/fase-1.md`; el modelo de datos, en `docs/modelo-de-datos.md`.
+Estamos en la **fase 2**. El alcance y las tareas están en `docs/fase-2.md`; el modelo de datos, en `docs/modelo-de-datos.md`.
 
 ## Stack
 
@@ -48,7 +48,7 @@ Antes de instalar o configurar algo, consulta la documentación vigente de Cloud
 
 ## Forma de trabajo
 
-- Una tarea de `docs/fase-1.md` por rama. Presenta un plan breve antes de escribir código.
+- Una tarea de `docs/fase-2.md` por rama. Presenta un plan breve antes de escribir código.
 - Una tarea termina cuando pasan lint, tipos, pruebas y su criterio de aceptación. Marca la casilla y anota cualquier decisión nueva en `docs/decisiones.md`.
 - Pide aprobación antes de desplegar a producción, aplicar migraciones remotas, borrar datos o agregar un servicio de pago.
 - Solo GitHub Actions publica. Al llegar a `main`, CI aplica las migraciones de staging y publica staging; producción solo con el flujo manual "Deploy production". Todo `wrangler deploy` o comando `--remote` lleva `--env`.
