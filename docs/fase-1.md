@@ -115,7 +115,7 @@ Sigue `docs/diseno.md`: Base visual, Hoy, Clientes, Detalle, Navegación y Carga
 - [x] Corregir lo grave antes de cargar datos reales.
 - [x] Aviso de privacidad agregado al formulario de Tally.
 - [x] Restaurar la base de staging a un punto anterior, para comprobar que se puede.
-- [ ] Conectar el formulario real como webhook adicional. La integración con Google Sheets se queda activa.
+- [x] Conectar el formulario real como webhook adicional. La integración con Google Sheets se queda activa.
 
 > Revisión hecha: sin hallazgos críticos ni altos; tres medios y dos bajos, corregidos o aceptados en `docs/decisiones.md`. Los bajos: faltaban los encabezados de seguridad (CSP y los demás) y el límite de intentos deja pasar si falla, con escrituras en D1 que nadie limita (riesgo aceptado). Los medios: Workers Logs guardaba búsquedas e IP; un teléfono perdido no se podía dar de baja (`npm run revoke`, procedimiento en `README.md`); y Deploy staging (branch) podía llegar a producción. Para marcar «Corregir lo grave» falta confirmar en staging: encabezados con `curl -I` en `/`, `/clientes/x` y `/api/health`; la app sin errores de CSP en el iPhone, también al entrar con la llave; y que una búsqueda con un nombre inventado no aparezca en Workers Logs. Además, Alex activa Dependabot alerts en GitHub.
 >
