@@ -4,6 +4,8 @@ import { ClientsMemory } from '../clients/clients-memory';
 import { DetailState } from '../clients/detail-state';
 import { Icon } from '../ui/icon';
 import { Viewport } from '../ui/viewport';
+import { WorkModeService } from '../mode/work-mode.service';
+import { onReturnToApp } from '../ui/on-return';
 import { AccountSheet } from './account-sheet';
 
 /**
@@ -119,4 +121,11 @@ export class Shell {
   protected readonly viewport = inject(Viewport);
   /** Clientes regresa con el filtro y la búsqueda de la última visita. */
   protected readonly memory = inject(ClientsMemory);
+
+  constructor() {
+    // El modo de trabajo se lee al entrar y al volver a la app (docs/diseno.md, Modo de trabajo).
+    const workMode = inject(WorkModeService);
+    void workMode.refresh();
+    onReturnToApp(() => void workMode.refresh());
+  }
 }

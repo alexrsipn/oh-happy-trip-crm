@@ -38,6 +38,7 @@ function drizzleDefault(column: DrizzleColumn): string | null {
   if (column.columnType === 'SQLiteTextJson') return `'${JSON.stringify(value)}'`;
   if (typeof value === 'string') return `'${value.replaceAll("'", "''")}'`;
   if (typeof value === 'number') return String(value);
+  if (typeof value === 'boolean') return value ? '1' : '0';
   throw new Error(`Valor por omisión no soportado en ${column.name}`);
 }
 
@@ -109,9 +110,17 @@ function checkEnums(table: string): Map<string, string[]> {
   const result = new Map<string, string[]>();
   for (const match of tableSql(table).matchAll(/CHECK\s*\(\s*(\w+)\s+IN\s*\(([^)]*)\)\s*\)/gi)) {
     const values = [...(match[2] ?? '').matchAll(/'([^']*)'/g)].map((v) => v[1] ?? '');
-    result.set(match[1] ?? '', values);
+    // `IN (0, 1)` no lleva textos: es una columna booleana (checkBooleans).
+    if (values.length > 0) result.set(match[1] ?? '', values);
   }
   return result;
+}
+
+/** Columnas con `CHECK (col IN (0, 1))`: en Drizzle, `integer(..., { mode: 'boolean' })`. */
+function checkBooleans(table: string): string[] {
+  return [...tableSql(table).matchAll(/CHECK\s*\(\s*(\w+)\s+IN\s*\(\s*0\s*,\s*1\s*\)\s*\)/gi)].map(
+    (m) => m[1] ?? '',
+  );
 }
 
 /** Columnas con `json_valid(col)` en su CHECK. */
@@ -250,10 +259,20 @@ describe('el esquema de Drizzle coincide con la migración', () => {
       expect(fromDrizzle.sort()).toEqual(checkJson(table).sort());
     });
 
+    it('columnas booleanas: CHECK IN (0, 1) en la base y modo boolean en Drizzle', () => {
+      const fromDrizzle = config.columns
+        .filter((c) => c.columnType === 'SQLiteBoolean')
+        .map((c) => c.name);
+
+      expect(fromDrizzle.sort()).toEqual(checkBooleans(table).sort());
+    });
+
     it('no hay CHECK que la prueba no sepa comparar', () => {
       const checks = tableSql(table).match(/\bCHECK\b/gi)?.length ?? 0;
 
-      expect(checks).toBe(checkEnums(table).size + checkJson(table).length);
+      expect(checks).toBe(
+        checkEnums(table).size + checkJson(table).length + checkBooleans(table).length,
+      );
     });
   });
 

@@ -1,5 +1,6 @@
-// /api/leads/*: lista, conteos y detalle. Solo lectura en la fase 1. Todas exigen sesión
-// (requireSession en src/index.ts); ninguna está en PUBLIC_ROUTES.
+// /api/leads/*: lista, conteos, detalle y marca de abierto. Todas exigen sesión
+// (requireSession en src/index.ts); ninguna está en PUBLIC_ROUTES. Editar clientes llega en la
+// fase 2, tarea 4; marcar como abierto funciona también en modo hoja (SHEET_MODE_WRITES).
 
 import {
   isLeadStatus,
@@ -41,10 +42,16 @@ interface ListRow {
   party_size: number | null;
   status: string;
   created_at: string;
+  unread: number;
 }
 
-const LIST_COLUMNS =
-  'l.id, l.name, l.destination_raw, l.start_date, l.end_date, l.party_size, l.status, l.created_at';
+/**
+ * Sin abrir para quien pregunta: llegó de Tally (track_unread) y esa persona no lo ha abierto.
+ * Lleva un parámetro, el id de la persona, que va antes que los del WHERE.
+ */
+const LIST_COLUMNS = `l.id, l.name, l.destination_raw, l.start_date, l.end_date, l.party_size, l.status, l.created_at,
+  (l.track_unread = 1 AND NOT EXISTS (
+    SELECT 1 FROM lead_reads r WHERE r.lead_id = l.id AND r.user_id = ?)) AS unread`;
 
 /** El catálogo es fijo (migración 0001); un valor fuera de él sería una migración sin código. */
 function status(value: string): LeadStatusId {
@@ -61,6 +68,7 @@ function listItem(row: ListRow): LeadListItem {
     partySize: row.party_size,
     status: status(row.status),
     createdAt: row.created_at,
+    unread: row.unread === 1,
   };
 }
 
@@ -137,7 +145,7 @@ leadRoutes.get('/', async (c) => {
       ORDER BY l.created_at DESC, l.id DESC
       LIMIT ?`,
   )
-    .bind(...params, limit + 1)
+    .bind(c.get('user').id, ...params, limit + 1)
     .all<ListRow>();
 
   const rows = results.slice(0, limit);
@@ -236,7 +244,7 @@ leadRoutes.get('/:id', async (c) => {
       `SELECT ${LIST_COLUMNS}, l.phone_raw, l.phone_e164, l.email, l.budget_raw, l.channel,
               l.priority, l.notes, l.lost_reason, l.missing_fields, l.answers
          FROM leads l WHERE l.id = ?`,
-    ).bind(id),
+    ).bind(c.get('user').id, id),
     c.env.DB.prepare(
       `SELECT e.id, e.type, e.from_status, e.to_status, e.created_at, u.name AS user_name
          FROM lead_events e LEFT JOIN users u ON u.id = e.user_id
@@ -271,4 +279,21 @@ leadRoutes.get('/:id', async (c) => {
       createdAt: e.created_at,
     })),
   });
+});
+
+// Abrir el detalle lo marca como abierto solo para quien lo abrió (docs/diseno.md, Clientes).
+// Repetible. No toca el lead ni su versión y no deja evento: no es un cambio de estado.
+leadRoutes.post('/:id/read', async (c) => {
+  const id = c.req.param('id');
+  if (!LEAD_ID.test(id)) return fail(c, 'not_found', 404);
+  const lead = await c.env.DB.prepare('SELECT 1 FROM leads WHERE id = ?').bind(id).first();
+  if (!lead) return fail(c, 'not_found', 404);
+  await c.env.DB.prepare(
+    `INSERT INTO lead_reads (user_id, lead_id, read_at)
+     SELECT ?, id, ? FROM leads WHERE id = ?
+     ON CONFLICT (user_id, lead_id) DO NOTHING`,
+  )
+    .bind(c.get('user').id, new Date().toISOString(), id)
+    .run();
+  return c.body(null, 204);
 });

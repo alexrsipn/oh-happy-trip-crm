@@ -177,6 +177,9 @@ export class LeadDetailPage {
       if (id !== this.id()) return;
       this.full.set(detail);
       this.failed.set(false);
+      // Abrirlo lo marca como abierto para quien lo abrió. Si falla, sigue marcado y se
+      // intenta de nuevo la próxima vez que se abra.
+      if (this.api.isUnread(detail)) this.api.markRead(id).catch(() => undefined);
     } catch (error) {
       if (id !== this.id()) return;
       if (error instanceof HttpErrorResponse && error.status === 404) this.notFound.set(true);

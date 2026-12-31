@@ -23,6 +23,12 @@ Con documentos, el teléfono o el estado de un cliente se copiaría en varios lu
 - `system_alerts`: problemas que Alex debe revisar, sin repetir uno que siga abierto.
 - `users`, `passkeys`, `auth_challenges`, `access_codes`, `sessions`: acceso.
 
+## Tablas de la fase 2
+
+- `app_settings`: una sola fila (`id = 'settings'`) con los ajustes del ambiente. Hoy solo `work_mode` (`hoja` o `app`) y desde cuándo. Cada ajuste nuevo es una columna nueva, para que lleve su propio CHECK.
+- `lead_reads`: quién abrió cada lead y cuándo. Llave `(user_id, lead_id)`.
+- `leads.track_unread`: 1 en los leads que llegan de Tally desde la fase 2. Un lead está sin abrir para una persona si tiene 1 y no hay fila suya en `lead_reads`. Los que ya existían, los importados y los inventados quedan en 0 y cuentan como abiertos.
+
 ## Formato de `leads.answers`
 
 ```json

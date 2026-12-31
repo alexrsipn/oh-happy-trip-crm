@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import type {
   LeadDetail,
   LeadListItem,
@@ -21,6 +21,11 @@ export interface LeadListQuery {
 export class LeadsApi {
   private readonly http = inject(HttpClient);
   private readonly seen = new Map<string, LeadListItem>();
+  /**
+   * Abiertos en esta sesión de la app. Los renglones ya cargados dejan de marcarse sin volver a
+   * pedir la lista; la siguiente respuesta de la API ya los trae abiertos.
+   */
+  readonly opened = signal<ReadonlySet<string>>(new Set());
 
   async list(query: LeadListQuery = {}): Promise<LeadListResponse> {
     let params = new HttpParams();
@@ -44,6 +49,17 @@ export class LeadsApi {
     return firstValueFrom(this.http.get<LeadDetail>(`/api/leads/${encodeURIComponent(id)}`));
   }
 
+  /** Lo marca como abierto solo para quien entró (docs/diseno.md, Clientes). */
+  async markRead(id: string): Promise<void> {
+    await firstValueFrom(this.http.post(`/api/leads/${encodeURIComponent(id)}/read`, {}));
+    this.opened.update((ids) => new Set(ids).add(id));
+  }
+
+  /** Sin abrir para quien entró, contando lo que abrió en esta sesión. */
+  isUnread(lead: LeadListItem): boolean {
+    return lead.unread && !this.opened().has(lead.id);
+  }
+
   /** El renglón que ya trajo la lista, si existe. */
   cached(id: string): LeadListItem | undefined {
     return this.seen.get(id);
@@ -52,5 +68,6 @@ export class LeadsApi {
   /** Al cerrar sesión no queda nada de la persona anterior en memoria. */
   clear(): void {
     this.seen.clear();
+    this.opened.set(new Set());
   }
 }

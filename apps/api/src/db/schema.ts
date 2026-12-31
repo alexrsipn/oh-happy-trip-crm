@@ -1,4 +1,4 @@
-// Esquema de Drizzle para migrations/0001_fase1.sql.
+// Esquema de Drizzle para migrations/0001_fase1.sql y 0002_fase2_modo.sql.
 //
 // La migración SQL es la fuente de verdad: este archivo la describe para tener consultas
 // tipadas, pero no crea ni altera tablas. test/schema.test.ts comprueba que ambos coinciden.
@@ -7,7 +7,7 @@
 //
 // Instantes (ISO 8601 UTC) y fechas de viaje (YYYY-MM-DD) se guardan como texto, sin Date.
 
-import { LEAD_FIELDS } from '@oht/shared';
+import { LEAD_FIELDS, WORK_MODES } from '@oht/shared';
 import { sql } from 'drizzle-orm';
 import {
   customType,
@@ -37,6 +37,9 @@ export const leadFields = LEAD_FIELDS;
 export const leadOrigins = ['form', 'manual', 'import'] as const;
 export const leadPriorities = ['alta', 'media', 'baja'] as const;
 export const submissionSources = ['tally', 'sheet'] as const;
+/** Definidos en @oht/shared: la web también los usa. */
+export const workModes = WORK_MODES;
+export const settingsIds = ['settings'] as const;
 
 export type LeadField = (typeof leadFields)[number];
 
@@ -179,6 +182,8 @@ export const leads = sqliteTable(
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
     version: integer('version').notNull().default(1),
+    /** Migración 0002: true en los leads que llegan de Tally; los demás cuentan como abiertos. */
+    trackUnread: integer('track_unread', { mode: 'boolean' }).notNull().default(false),
   },
   (t) => [
     index('leads_status_created').on(t.status, sql`${t.createdAt} desc`),
@@ -207,6 +212,21 @@ export const submissions = sqliteTable(
       .on(t.receivedAt)
       .where(sql`${t.leadId} is null`),
   ],
+);
+
+/** Quién abrió cada lead y cuándo (migración 0002). */
+export const leadReads = sqliteTable(
+  'lead_reads',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    leadId: text('lead_id')
+      .notNull()
+      .references(() => leads.id, { onDelete: 'cascade' }),
+    readAt: text('read_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.leadId] })],
 );
 
 // ---------- Historial y avisos ----------
@@ -244,3 +264,12 @@ export const systemAlerts = sqliteTable(
       .where(sql`${t.resolvedAt} is null`),
   ],
 );
+
+// ---------- Ajustes del ambiente (migración 0002) ----------
+
+/** Una sola fila (`id = 'settings'`); cada ajuste nuevo es una columna nueva. */
+export const appSettings = sqliteTable('app_settings', {
+  id: text('id', { enum: settingsIds }).primaryKey(),
+  workMode: text('work_mode', { enum: workModes }).notNull(),
+  workModeChangedAt: text('work_mode_changed_at').notNull(),
+});

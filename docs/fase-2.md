@@ -80,7 +80,7 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 
 | # | Tarea | Modelo | Esfuerzo | Entrega | Estado |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Base y modo de trabajo | Opus 5.6 | Alto | A | Pendiente |
+| 1 | Base y modo de trabajo | Opus 5.6 | Alto | A | Terminada |
 | 2 | App instalable | opusplan | Medio | A | Pendiente |
 | 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | Pendiente |
 | 4 | Estados, historial y Deshacer | Opus 5.6 | Alto | B | Pendiente |
@@ -102,10 +102,10 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 
 ### 1. Base y modo de trabajo
 
-- [ ] Ajuste `modo` en la base, con valor inicial `hoja`, y un comando para cambiarlo que pida escribir `production`.
-- [ ] Una sola revisión en la API protege todas las escrituras de clientes. La app lee el modo y oculta lo que no aplica.
-- [ ] La importación revisa el modo antes de escribir.
-- [ ] Marca de no leído por usuario. Los clientes que ya existen quedan como leídos.
+- [x] Ajuste `modo` en la base, con valor inicial `hoja`, y un comando para cambiarlo que pida escribir `production`.
+- [x] Una sola revisión en la API protege todas las escrituras de clientes. La app lee el modo y oculta lo que no aplica.
+- [x] La importación revisa el modo antes de escribir.
+- [x] Marca de no leído por usuario. Los clientes que ya existen quedan como leídos.
 
 **Aceptación:** una prueba recorre todas las rutas que escriben en clientes. En modo `hoja` solo funcionan el webhook, el cron que interpreta envíos y Campos, que únicamente llena datos vacíos; ninguna otra cambia nada. En modo `app`, la importación se niega a correr.
 

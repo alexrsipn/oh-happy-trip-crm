@@ -22,6 +22,7 @@ import {
   type LeadListResponse,
   type LeadStatusId,
   type LeadSummary,
+  type WorkModeResponse,
   LEADS_MAX_PAGE_SIZE,
   LEADS_PAGE_SIZE,
   normalizeSearch,
@@ -36,6 +37,13 @@ export const DEMO_LEAD_COUNT = 1000;
 export const DEMO_USER: CurrentUser = { name: 'Andy Demo', role: 'admin' };
 
 const PRIORITIES = ['alta', 'media', 'baja', null] as const;
+/**
+ * Hoja, como producción en la entrega A, para ver la línea de la cuenta (docs/decisiones.md).
+ * La tarea 4 lo pasa a app cuando haya acciones que mostrar.
+ */
+export const DEMO_WORK_MODE: WorkModeResponse = { mode: 'hoja' };
+/** Cuántos de los Nuevo más recientes llegan sin abrir, para revisar cómo se ven. */
+export const DEMO_UNREAD = 3;
 
 /** Los leads del demo, del más reciente al más antiguo, como los ordena la API. */
 export function demoLeads(count = DEMO_LEAD_COUNT): FakeLead[] {
@@ -44,7 +52,7 @@ export function demoLeads(count = DEMO_LEAD_COUNT): FakeLead[] {
   );
 }
 
-function listItem(lead: FakeLead): LeadListItem {
+function listItem(lead: FakeLead, unread: ReadonlySet<string> = new Set()): LeadListItem {
   return {
     id: lead.id,
     name: lead.name,
@@ -54,12 +62,13 @@ function listItem(lead: FakeLead): LeadListItem {
     partySize: lead.partySize,
     status: lead.status,
     createdAt: lead.createdAt,
+    unread: unread.has(lead.id),
   };
 }
 
-function detail(lead: FakeLead, index: number): LeadDetail {
+function detail(lead: FakeLead, index: number, unread: ReadonlySet<string>): LeadDetail {
   return {
-    ...listItem(lead),
+    ...listItem(lead, unread),
     phone: lead.phone,
     email: lead.email,
     budget: lead.budget,
@@ -87,7 +96,11 @@ function matches(lead: FakeLead, words: string[]): boolean {
 }
 
 /** El cursor del demo es la posición; la API usa fecha e id, pero la web no lo lee. */
-function page(leads: FakeLead[], req: HttpRequest<unknown>): LeadListResponse | null {
+function page(
+  leads: FakeLead[],
+  req: HttpRequest<unknown>,
+  unread: ReadonlySet<string> = new Set(),
+): LeadListResponse | null {
   const status = req.params.get('status');
   const query = req.params.get('q') ?? '';
   const cursor = req.params.get('cursor');
@@ -104,7 +117,7 @@ function page(leads: FakeLead[], req: HttpRequest<unknown>): LeadListResponse | 
   );
   const items = found.slice(start, start + limit);
   return {
-    items: items.map(listItem),
+    items: items.map((lead) => listItem(lead, unread)),
     nextCursor: start + limit < found.length ? String(start + limit) : null,
   };
 }
@@ -192,6 +205,12 @@ function bodyOf(req: HttpRequest<unknown>): Record<string, unknown> {
 /** Crea el interceptor con sus propios datos; cada pestaña tiene los suyos. */
 export function demoApi(leads: FakeLead[] = demoLeads()): HttpInterceptorFn {
   const byId = new Map(leads.map((lead, index) => [lead.id, { lead, index }]));
+  const unread = new Set(
+    leads
+      .filter((l) => l.status === 'nuevo')
+      .slice(0, DEMO_UNREAD)
+      .map((l) => l.id),
+  );
   let questions = demoQuestions(new Date());
   let alerts = demoAlerts(new Date());
   return (req, next) => {
@@ -200,9 +219,10 @@ export function demoApi(leads: FakeLead[] = demoLeads()): HttpInterceptorFn {
     const path = url.pathname.slice('/api'.length);
 
     if (req.method === 'GET' && path === '/auth/me') return reply(DEMO_USER);
+    if (req.method === 'GET' && path === '/work-mode') return reply(DEMO_WORK_MODE);
     if (req.method === 'POST' && path === '/auth/logout') return reply(null, 204);
     if (req.method === 'GET' && path === '/leads') {
-      const body = page(leads, req);
+      const body = page(leads, req, unread);
       return body ? reply(body) : fail(req.url, 400, 'invalid_request');
     }
     if (req.method === 'GET' && path === '/leads/summary') {
@@ -215,7 +235,16 @@ export function demoApi(leads: FakeLead[] = demoLeads()): HttpInterceptorFn {
     const one = /^\/leads\/([^/]+)$/.exec(path);
     if (req.method === 'GET' && one) {
       const found = byId.get(decodeURIComponent(one[1] ?? ''));
-      return found ? reply(detail(found.lead, found.index)) : fail(req.url, 404, 'not_found');
+      return found
+        ? reply(detail(found.lead, found.index, unread))
+        : fail(req.url, 404, 'not_found');
+    }
+    const opened = /^\/leads\/([^/]+)\/read$/.exec(path);
+    if (req.method === 'POST' && opened) {
+      const id = decodeURIComponent(opened[1] ?? '');
+      if (!byId.has(id)) return fail(req.url, 404, 'not_found');
+      unread.delete(id);
+      return reply(null, 204);
     }
     if (req.method === 'GET' && path === '/admin/questions') return reply({ questions });
     if (req.method === 'GET' && path === '/admin/alerts') return reply({ alerts });

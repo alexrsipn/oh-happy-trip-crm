@@ -3,10 +3,14 @@
 //   npm run import:sheet -w @oht/api -- --env local            # modo de prueba: no escribe
 //   npm run import:sheet -w @oht/api -- --env local --apply    # escribe
 //
+// Con --env local, --persist-to <carpeta> usa otra base local en lugar de la de `npm run dev`.
+//
 // Lee los CSV de `private/` (o --tally y --seguimiento), los une por Submission ID y muestra
 // totales. Con --apply escribe con `wrangler d1 execute` y comprueba que los totales por
 // estado de la base coincidan con la hoja. Repetible: la segunda corrida no crea leads.
 // La salida solo lleva totales e ids: nunca nombres, teléfonos ni correos.
+// En modo app se niega a correr, también en modo de prueba: Andy ya trabaja en la app y la hoja
+// pisaría su trabajo. Además, cada sentencia lleva la condición del modo (src/mode/guard-sql.ts).
 
 import { execFileSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -35,6 +39,7 @@ const { values } = parseArgs({
   options: {
     env: { type: 'string' },
     apply: { type: 'boolean', default: false },
+    'persist-to': { type: 'string' },
     tally: {
       type: 'string',
       default: fileURLToPath(
@@ -59,7 +64,12 @@ if (!ENVIRONMENTS.includes(values.env as Environment)) {
   fail('--env: local, staging o production');
 }
 const env = values.env as Environment;
-const target = env === 'local' ? ['--local'] : ['--env', env, '--remote'];
+const persist = values['persist-to'];
+if (persist !== undefined && env !== 'local') fail('--persist-to: solo con --env local');
+const target =
+  env === 'local'
+    ? ['--local', ...(persist ? ['--persist-to', persist] : [])]
+    : ['--env', env, '--remote'];
 
 function wrangler(args: string[]): string {
   return execFileSync('npx', [...WRANGLER, 'd1', 'execute', 'DB', ...target, ...args], {
@@ -84,6 +94,23 @@ function read(path: string) {
   } catch (error) {
     fail(`No se pudo leer ${path}: ${error instanceof Error ? error.message : String(error)}`);
   }
+}
+
+/** El modo de la base; sin el ajuste, null. */
+function workMode(): string | null {
+  return (
+    query<{ work_mode: string }>("SELECT work_mode FROM app_settings WHERE id = 'settings'")[0]
+      ?.work_mode ?? null
+  );
+}
+
+const mode = workMode();
+if (mode !== 'hoja') {
+  fail(
+    mode === 'app'
+      ? `${env} está en modo app: la importación pisaría el trabajo de Andy. No se escribió nada.`
+      : `${env} no tiene el ajuste de modo (¿falta la migración 0002?). No se escribió nada.`,
+  );
 }
 
 const tally = read(values.tally);
@@ -143,6 +170,8 @@ const inDb = Object.fromEntries(
 const statuses = new Set([...Object.keys(inDb), ...Object.keys(summary.byStatus)]);
 const mismatches = [...statuses].filter((s) => inDb[s] !== summary.byStatus[s]);
 if (mismatches.length > 0) {
+  // Si el modo cambió mientras corría, las sentencias no escribieron nada.
+  if (workMode() !== 'hoja') console.error(`${env} ya no está en modo hoja.`);
   fail(
     `Los totales no coinciden: ${mismatches.map((s) => `${s} hoja=${String(summary.byStatus[s] ?? 0)} base=${String(inDb[s] ?? 0)}`).join(', ')}`,
   );
