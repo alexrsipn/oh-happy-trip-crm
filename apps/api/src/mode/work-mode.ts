@@ -36,8 +36,8 @@ export const SHEET_MODE_WRITES: readonly string[] = [
 
 /**
  * El modo guardado. Sin la fila o con un valor desconocido, `hoja`: ante la duda, no se edita.
- * La importación usa la condición contraria (IMPORT_ALLOWED_SQL), así que ninguna de las dos
- * escribe si el ajuste falta.
+ * La importación usa la condición contraria (IMPORT_ALLOWED_SQL en guard-sql.ts), así que
+ * ninguna de las dos escribe si el ajuste falta.
  */
 export async function readWorkMode(db: D1Database): Promise<WorkMode> {
   const row = await db
@@ -45,10 +45,6 @@ export async function readWorkMode(db: D1Database): Promise<WorkMode> {
     .first<{ work_mode: string }>();
   return row && isWorkMode(row.work_mode) ? row.work_mode : 'hoja';
 }
-
-/** Condición SQL para escribir solo en modo hoja: la importación la lleva en cada sentencia. */
-export const IMPORT_ALLOWED_SQL =
-  "EXISTS (SELECT 1 FROM app_settings WHERE id = 'settings' AND work_mode = 'hoja')";
 
 /** La ruta que va a responder: la última que coincidió y no es un middleware. */
 function handlerRoute(c: Context<AppEnv>): string | null {

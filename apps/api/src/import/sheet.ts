@@ -14,6 +14,7 @@ import {
   type LeadDraft,
 } from '../leads/interpret.ts';
 import { normalizePhone } from '../leads/phone.ts';
+import { IMPORT_ALLOWED_SQL } from '../mode/guard-sql.ts';
 import type { CsvTable } from './csv.ts';
 
 /**
@@ -332,10 +333,14 @@ export function sqlLiteral(value: SqlValue): string {
 
 const list = (values: SqlValue[]) => values.map(sqlLiteral).join(', ');
 
+/** Modo hoja (fase 2, tarea 1): en modo app ninguna sentencia de la importación escribe. */
+const ALLOWED = IMPORT_ALLOWED_SQL;
+
 /**
  * Sentencias que se pueden repetir: la segunda corrida no crea nada y solo cambia estado,
  * notas y prioridad. Un lead que ya existía (por webhook o una importación anterior) no cambia
  * ningún otro dato. Cada cambio de estado deja su evento antes de aplicarse (regla 6).
+ * Todas llevan la condición del modo hoja: en modo app no escriben nada, ni la primera vez.
  */
 export function buildImportSql(
   rows: readonly ImportRow[],
@@ -350,20 +355,20 @@ export function buildImportSql(
     const status = sqlLiteral(r.status);
     const l = r.lead;
     statements.push(
-      `INSERT INTO submissions (id, source, form_id, submitted_at, received_at, payload) VALUES (${list([r.submissionId, 'sheet', null, r.submittedAt, nowIso, JSON.stringify(r.payload)])}) ON CONFLICT (id) DO NOTHING;`,
-      `INSERT INTO leads (id, origin, name, phone_raw, phone_e164, email, destination_raw, destination_id, start_date, end_date, party_size, budget_raw, channel, status, status_changed_at, priority, notes, answers, missing_fields, created_at, updated_at) VALUES (${list([r.leadId, 'import', l.name, l.phoneRaw, l.phoneE164, l.email, l.destinationRaw, l.destinationId, l.startDate, l.endDate, l.partySize, l.budgetRaw, l.channel, r.status, r.submittedAt, r.priority, r.notes, JSON.stringify(r.answers), JSON.stringify(r.missingFields), r.submittedAt, nowIso])}) ON CONFLICT (id) DO NOTHING;`,
-      `INSERT INTO lead_events (id, lead_id, type, to_status, data, created_at) SELECT ${list([uuid()])}, id, 'imported', status, ${sqlLiteral(JSON.stringify({ submissionId: r.submissionId, source: 'sheet' }))}, ${sqlLiteral(nowIso)} FROM leads WHERE id = ${lead} AND NOT EXISTS (SELECT 1 FROM lead_events WHERE lead_id = ${lead});`,
-      `UPDATE submissions SET lead_id = ${lead} WHERE id = ${sqlLiteral(r.submissionId)} AND lead_id IS NULL AND NOT EXISTS (SELECT 1 FROM submissions WHERE lead_id = ${lead});`,
-      `INSERT INTO lead_events (id, lead_id, type, from_status, to_status, data, created_at) SELECT ${list([uuid()])}, id, 'status_changed', status, ${status}, ${sqlLiteral(JSON.stringify({ source: 'sheet' }))}, ${sqlLiteral(nowIso)} FROM leads WHERE id = ${lead} AND status != ${status};`,
-      `UPDATE leads SET status = ${status}, status_changed_at = ${sqlLiteral(nowIso)}, updated_at = ${sqlLiteral(nowIso)}, version = version + 1 WHERE id = ${lead} AND status != ${status};`,
-      `UPDATE leads SET notes = ${sqlLiteral(r.notes)}, priority = ${sqlLiteral(r.priority)}, updated_at = ${sqlLiteral(nowIso)}, version = version + 1 WHERE id = ${lead} AND (notes != ${sqlLiteral(r.notes)} OR priority IS NOT ${sqlLiteral(r.priority)});`,
+      `INSERT INTO submissions (id, source, form_id, submitted_at, received_at, payload) SELECT ${list([r.submissionId, 'sheet', null, r.submittedAt, nowIso, JSON.stringify(r.payload)])} WHERE ${ALLOWED} ON CONFLICT (id) DO NOTHING;`,
+      `INSERT INTO leads (id, origin, name, phone_raw, phone_e164, email, destination_raw, destination_id, start_date, end_date, party_size, budget_raw, channel, status, status_changed_at, priority, notes, answers, missing_fields, created_at, updated_at) SELECT ${list([r.leadId, 'import', l.name, l.phoneRaw, l.phoneE164, l.email, l.destinationRaw, l.destinationId, l.startDate, l.endDate, l.partySize, l.budgetRaw, l.channel, r.status, r.submittedAt, r.priority, r.notes, JSON.stringify(r.answers), JSON.stringify(r.missingFields), r.submittedAt, nowIso])} WHERE ${ALLOWED} ON CONFLICT (id) DO NOTHING;`,
+      `INSERT INTO lead_events (id, lead_id, type, to_status, data, created_at) SELECT ${list([uuid()])}, id, 'imported', status, ${sqlLiteral(JSON.stringify({ submissionId: r.submissionId, source: 'sheet' }))}, ${sqlLiteral(nowIso)} FROM leads WHERE id = ${lead} AND NOT EXISTS (SELECT 1 FROM lead_events WHERE lead_id = ${lead}) AND ${ALLOWED};`,
+      `UPDATE submissions SET lead_id = ${lead} WHERE id = ${sqlLiteral(r.submissionId)} AND lead_id IS NULL AND NOT EXISTS (SELECT 1 FROM submissions WHERE lead_id = ${lead}) AND ${ALLOWED};`,
+      `INSERT INTO lead_events (id, lead_id, type, from_status, to_status, data, created_at) SELECT ${list([uuid()])}, id, 'status_changed', status, ${status}, ${sqlLiteral(JSON.stringify({ source: 'sheet' }))}, ${sqlLiteral(nowIso)} FROM leads WHERE id = ${lead} AND status != ${status} AND ${ALLOWED};`,
+      `UPDATE leads SET status = ${status}, status_changed_at = ${sqlLiteral(nowIso)}, updated_at = ${sqlLiteral(nowIso)}, version = version + 1 WHERE id = ${lead} AND status != ${status} AND ${ALLOWED};`,
+      `UPDATE leads SET notes = ${sqlLiteral(r.notes)}, priority = ${sqlLiteral(r.priority)}, updated_at = ${sqlLiteral(nowIso)}, version = version + 1 WHERE id = ${lead} AND (notes != ${sqlLiteral(r.notes)} OR priority IS NOT ${sqlLiteral(r.priority)}) AND ${ALLOWED};`,
     );
     if (l.destinationRaw && !l.destinationId) unknownDestinations.add(l.destinationRaw);
   }
 
   for (const text of unknownDestinations) {
     statements.push(
-      `INSERT INTO system_alerts (id, dedupe_key, message, created_at) VALUES (${list([uuid(), `unknown_destination:${text}`, `Destino sin catálogo: «${text}». Agrégalo a destinos o corrige la hoja.`, nowIso])}) ON CONFLICT DO NOTHING;`,
+      `INSERT INTO system_alerts (id, dedupe_key, message, created_at) SELECT ${list([uuid(), `unknown_destination:${text}`, `Destino sin catálogo: «${text}». Agrégalo a destinos o corrige la hoja.`, nowIso])} WHERE ${ALLOWED} ON CONFLICT DO NOTHING;`,
     );
   }
   return statements;

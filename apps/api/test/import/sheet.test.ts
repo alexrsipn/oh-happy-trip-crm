@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import seguimientoCsv from '../../../../fixtures/sheet-seguimiento-ejemplo.csv?raw';
 import tallyCsv from '../../../../fixtures/sheet-tally-ejemplo.csv?raw';
 import type { LeadAnswer } from '../../src/db/schema';
+import { setMode, snapshot } from '../mode/helpers';
 import { readTable, type CsvTable } from '../../src/import/csv';
 import {
   buildImportSql,
@@ -24,6 +25,7 @@ const NOW = '2026-12-29T18:00:00.000Z';
 let destinations: Destination[] = [];
 
 beforeEach(async () => {
+  await setMode('hoja');
   await env.DB.batch(
     ['lead_events', 'submissions', 'leads', 'system_alerts'].map((t) =>
       env.DB.prepare(`DELETE FROM ${t}`),
@@ -385,6 +387,52 @@ describe('escribir en la base', () => {
     await apply(join(t).rows);
     const lead = await env.DB.prepare("SELECT notes FROM leads WHERE id = 'tally_ejem001'").first();
     expect(lead).toEqual({ notes: "O'Hara dijo: '); DROP TABLE leads; --" });
+  });
+});
+
+describe('modo de trabajo (fase 2, tarea 1)', () => {
+  const tables = ['leads', 'lead_events', 'submissions', 'system_alerts'];
+  const all = async () =>
+    JSON.stringify([
+      await snapshot(),
+      (await env.DB.prepare('SELECT * FROM system_alerts ORDER BY id').all()).results,
+    ]);
+
+  it('cada sentencia lleva la condición del modo hoja', () => {
+    for (const statement of buildImportSql(rowsOk(), NOW))
+      expect(statement).toContain("work_mode = 'hoja'");
+  });
+
+  it('en modo app, la primera corrida no escribe nada', async () => {
+    await setMode('app');
+    await apply(rowsOk());
+    for (const t of tables) expect(await count(t), t).toBe(0);
+  });
+
+  it('en modo app, repetirla no pisa estado, notas ni prioridad de lo que ya existe', async () => {
+    await apply(rowsOk());
+    // Andy ya trabaja en la app: cambió estado y notas de un lead importado.
+    await env.DB.prepare(
+      "UPDATE leads SET status = 'reservado', notes = 'Trabajo de Andy', version = version + 1 WHERE id = 'tally_ejem002'",
+    ).run();
+    await setMode('app');
+    const before = await all();
+
+    await apply(rowsOk(), '2026-12-30T10:00:00.000Z');
+
+    expect(await all()).toBe(before);
+  });
+
+  it('sin la fila de ajustes tampoco escribe', async () => {
+    await env.DB.prepare('DELETE FROM app_settings').run();
+    try {
+      await apply(rowsOk());
+      for (const t of tables) expect(await count(t), t).toBe(0);
+    } finally {
+      await env.DB.prepare(
+        "INSERT INTO app_settings (id, work_mode, work_mode_changed_at) VALUES ('settings', 'hoja', '2026-12-30T12:00:00.000Z')",
+      ).run();
+    }
   });
 });
 
