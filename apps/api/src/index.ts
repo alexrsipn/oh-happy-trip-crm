@@ -11,6 +11,8 @@ import { createDb } from './db/client';
 import { d1Message, logEvent } from './log';
 import { processPendingSubmissions } from './leads/process';
 import { leadRoutes } from './leads/routes';
+import { requireAppMode } from './mode/work-mode';
+import { workModeRoutes } from './mode/routes';
 import { tallyWebhook } from './webhooks/tally';
 
 export const app = new Hono<AppEnv>().basePath('/api');
@@ -30,6 +32,8 @@ app.use(
 // Una ruta /api/* desconocida también responde 401 sin sesión (regla 3: se niega por omisión).
 app.use('*', requireSameOrigin);
 app.use('*', requireSession);
+// En modo hoja, toda escritura fuera de SHEET_MODE_WRITES responde 409 sin llegar a su ruta.
+app.use('*', requireAppMode);
 
 // Pública por decisión (docs/decisiones.md): no revela versión ni datos internos.
 app.get('/health', (c) => c.json<HealthResponse>({ status: 'ok' }));
@@ -40,6 +44,8 @@ app.route('/webhooks/tally', tallyWebhook);
 app.route('/auth', authRoutes);
 
 app.route('/leads', leadRoutes);
+
+app.route('/work-mode', workModeRoutes);
 
 // Solo admin: pantalla «Campos».
 app.route('/admin', adminRoutes);
