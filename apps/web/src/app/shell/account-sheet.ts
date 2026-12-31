@@ -5,6 +5,7 @@ import {
   computed,
   ElementRef,
   inject,
+  Injector,
   signal,
   viewChild,
 } from '@angular/core';
@@ -13,6 +14,8 @@ import { AuthService } from '../auth/auth.service';
 import { initials } from '../leads/format';
 import { LeadsApi } from '../leads/leads.api';
 import { WorkModeService } from '../mode/work-mode.service';
+import { isStandalone } from '../pwa/display-mode';
+import { InstallGuide } from '../pwa/install-guide';
 
 /**
  * Botón de cuenta (docs/diseno.md): las iniciales de quien entró, en la navegación. Abre una
@@ -21,7 +24,7 @@ import { WorkModeService } from '../mode/work-mode.service';
 @Component({
   selector: 'oht-account-sheet',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, InstallGuide],
   template: `
     <button
       type="button"
@@ -32,25 +35,36 @@ import { WorkModeService } from '../mode/work-mode.service';
     >
       {{ letters() }}
     </button>
-    <dialog #dialog aria-labelledby="cuenta-titulo" (close)="error.set(false)">
+    <dialog #dialog aria-labelledby="cuenta-titulo" (close)="closed()">
       <div class="hoja">
-        <h2 id="cuenta-titulo">{{ auth.user()?.name }}</h2>
-        <p class="rol">Entraste como {{ roleLabel() }}.</p>
-        @if (!workMode.canEdit()) {
-          <p class="modo-hoja"><strong>Trabajando en la hoja:</strong> los cambios se hacen ahí.</p>
+        @if (guide()) {
+          <oht-install-guide (done)="backFromGuide()" />
+        } @else {
+          <h2 id="cuenta-titulo">{{ auth.user()?.name }}</h2>
+          <p class="rol">Entraste como {{ roleLabel() }}.</p>
+          @if (!workMode.canEdit()) {
+            <p class="modo-hoja">
+              <strong>Trabajando en la hoja:</strong> los cambios se hacen ahí.
+            </p>
+          }
+          @if (canInstall) {
+            <button #install type="button" class="boton secundario" (click)="guide.set(true)">
+              Instalar en el iPhone
+            </button>
+          }
+          @if (isAdmin()) {
+            <a class="boton secundario enlace" routerLink="/campos" (click)="close()">Campos</a>
+          }
+          <button type="button" class="boton" [disabled]="busy()" (click)="logout()">
+            {{ busy() ? 'Cerrando sesión…' : 'Cerrar sesión' }}
+          </button>
+          @if (error()) {
+            <p class="aviso" role="alert">
+              No se pudo cerrar la sesión. Revisa tu conexión y vuelve a intentar.
+            </p>
+          }
+          <button #stay type="button" class="boton secundario" (click)="close()">Volver</button>
         }
-        @if (isAdmin()) {
-          <a class="boton secundario enlace" routerLink="/campos" (click)="close()">Campos</a>
-        }
-        <button type="button" class="boton" [disabled]="busy()" (click)="logout()">
-          {{ busy() ? 'Cerrando sesión…' : 'Cerrar sesión' }}
-        </button>
-        @if (error()) {
-          <p class="aviso" role="alert">
-            No se pudo cerrar la sesión. Revisa tu conexión y vuelve a intentar.
-          </p>
-        }
-        <button #stay type="button" class="boton secundario" (click)="close()">Volver</button>
       </div>
     </dialog>
   `,
@@ -82,6 +96,17 @@ import { WorkModeService } from '../mode/work-mode.service';
     }
     dialog[open] {
       animation: subir 0.22s ease-out;
+    }
+    /* docs/diseno.md, Pantallas grandes: desde 700 px las hojas son ventanas centradas de 480 px. */
+    @media (min-width: 700px) {
+      dialog {
+        max-width: 480px;
+        margin: auto;
+        border-radius: 1.25rem;
+      }
+      .hoja {
+        padding-bottom: 1.25rem;
+      }
     }
     dialog::backdrop {
       background: var(--velo);
@@ -133,8 +158,14 @@ export class AccountSheet {
   private readonly leads = inject(LeadsApi);
   protected readonly workMode = inject(WorkModeService);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-  private readonly stay = viewChild.required<ElementRef<HTMLButtonElement>>('stay');
+  private readonly stay = viewChild<ElementRef<HTMLButtonElement>>('stay');
+  private readonly install = viewChild<ElementRef<HTMLButtonElement>>('install');
+
+  /** Solo en el navegador: instalada, la guía no tiene caso (docs/diseno.md, App instalada). */
+  protected readonly canInstall = !isStandalone();
+  protected readonly guide = signal(false);
 
   protected readonly letters = computed(() => initials(this.auth.user()?.name ?? null));
   /**
@@ -155,7 +186,23 @@ export class AccountSheet {
   protected open(): void {
     this.dialog().nativeElement.showModal();
     // Foco en «Volver», no en «Cerrar sesión»: un Enter de más no debe sacar a nadie.
-    this.stay().nativeElement.focus();
+    this.stay()?.nativeElement.focus();
+  }
+
+  protected closed(): void {
+    this.error.set(false);
+    this.guide.set(false);
+  }
+
+  /** «Listo» regresa a la cuenta, con el foco en el botón que abrió la guía. */
+  protected backFromGuide(): void {
+    this.guide.set(false);
+    afterNextRender(
+      () => {
+        this.install()?.nativeElement.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   protected close(): void {
