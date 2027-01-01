@@ -6,11 +6,9 @@
 // - 200 si se guardó o si el id ya existía (Tally reintenta y no debe duplicar).
 // - 500 si falta el secreto o D1 falla, para que Tally reintente más tarde.
 
-import { sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { createDb } from '../db/client';
-import { submissions } from '../db/schema';
+import { single } from '../db/d1';
 import { processSubmission } from '../leads/process';
 import { d1Message, logEvent } from '../log';
 import { verifyTallySignature } from './signature';
@@ -20,6 +18,10 @@ import { parseTallyEnvelope, peekEventId } from './tally-envelope';
 export const MAX_TALLY_BODY_BYTES = 512 * 1024;
 
 const EVENT = 'tally_webhook';
+
+// SQL directo, sin Drizzle (fase 2, tarea 3a). El cuerpo se guarda crudo, tal como llegó.
+const INSERT_SUBMISSION_SQL = `INSERT INTO submissions (id, source, form_id, submitted_at, received_at, payload)
+  VALUES (?, 'tally', ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING`;
 
 export const tallyWebhook = new Hono<{ Bindings: Env }>();
 
@@ -63,24 +65,23 @@ tallyWebhook.post(
       return c.json({ status: 'ignored' });
     }
 
-    const db = createDb(c.env.DB);
+    const db = c.env.DB;
     let status: 'stored' | 'duplicate';
     try {
-      const inserted = await db
-        .insert(submissions)
-        .values({
-          id: envelope.submissionId,
-          source: 'tally',
-          formId: envelope.formId,
-          submittedAt: envelope.createdAt,
-          receivedAt: new Date().toISOString(),
-          // El cuerpo crudo, tal como llegó; con un valor normal Drizzle lo volvería a serializar.
-          payload: sql`${text}`,
-        })
-        .onConflictDoNothing({ target: submissions.id })
-        .returning({ id: submissions.id });
+      const inserted = await single(
+        db
+          .prepare(INSERT_SUBMISSION_SQL)
+          .bind(
+            envelope.submissionId,
+            envelope.formId,
+            envelope.createdAt,
+            new Date().toISOString(),
+            text,
+          )
+          .run(),
+      );
 
-      status = inserted.length > 0 ? 'stored' : 'duplicate';
+      status = inserted.meta.changes > 0 ? 'stored' : 'duplicate';
       logEvent(EVENT, { result: status, ...ids });
     } catch (error) {
       logEvent(EVENT, { result: 'db_error', error: d1Message(error), ...ids });

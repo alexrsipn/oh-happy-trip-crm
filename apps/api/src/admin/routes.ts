@@ -175,7 +175,7 @@ adminRoutes.post('/reprocess', async (c) => {
     .all<PendingRow>();
 
   const db = createDb(c.env.DB);
-  const context = await loadContext(db, formId);
+  const context = await loadContext(c.env.DB, formId);
   const now = new Date();
   const result: ReprocessResponse = {
     processed: results.length,
@@ -186,7 +186,7 @@ adminRoutes.post('/reprocess', async (c) => {
   };
   for (const row of results) {
     if (row.lead_id === null) {
-      const outcome = await processSubmission(db, row.id, now);
+      const outcome = await processSubmission(c.env.DB, row.id, now);
       if (outcome.status === 'created') result.created++;
       if (outcome.status === 'failed') result.failed++;
       continue;

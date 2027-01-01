@@ -8,7 +8,6 @@ import { requireSameOrigin } from './auth/origin';
 import { adminRoutes } from './admin/routes';
 import { authRoutes } from './auth/routes';
 import { requireSession } from './auth/session';
-import { createDb } from './db/client';
 import { d1Message, logEvent } from './log';
 import { processPendingSubmissions } from './leads/process';
 import { leadRoutes } from './leads/routes';
@@ -75,10 +74,9 @@ export default {
   // Cron (wrangler.jsonc): vuelve a procesar envíos sin lead y limpia retos y sesiones vencidos.
   scheduled(_controller, env, ctx) {
     ctx.waitUntil(
-      Promise.allSettled([
-        processPendingSubmissions(createDb(env.DB)),
-        deleteExpiredAuthRows(env.DB),
-      ]).then(() => undefined),
+      Promise.allSettled([processPendingSubmissions(env.DB), deleteExpiredAuthRows(env.DB)]).then(
+        () => undefined,
+      ),
     );
   },
 } satisfies ExportedHandler<Env>;
