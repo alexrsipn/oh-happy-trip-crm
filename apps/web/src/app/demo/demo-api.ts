@@ -76,6 +76,8 @@ function detail(lead: FakeLead, index: number, unread: ReadonlySet<string>): Lea
     priority: PRIORITIES[index % PRIORITIES.length] ?? null,
     notes: lead.notes,
     lostReason: lead.lostReason,
+    reservedOn: null,
+    version: 1,
     missingFields: lead.missingFields,
     answers: lead.answers.map(({ label, value }) => ({ label, value })),
     events: lead.events

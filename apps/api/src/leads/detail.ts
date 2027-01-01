@@ -1,0 +1,157 @@
+// Un cliente como lo ve la web: el renglón de la lista y el detalle. Lo usan la lista, el detalle
+// y los cambios de estado, que responden con el cliente como quedó.
+
+import {
+  type LeadAnswerView,
+  type LeadDetail,
+  type LeadEventView,
+  type LeadListItem,
+  type LeadStatusId,
+} from '@oht/shared';
+import { unreadSql } from './unread';
+
+export interface ListRow {
+  id: string;
+  name: string | null;
+  destination_raw: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  party_size: number | null;
+  status: string;
+  created_at: string;
+  unread: number;
+}
+
+/**
+ * Sin abrir para quien pregunta: llegó de Tally (track_unread) y esa persona no lo ha abierto.
+ * Lleva un parámetro, el id de la persona, que va antes que los del WHERE.
+ */
+export const LIST_COLUMNS = `l.id, l.name, l.destination_raw, l.start_date, l.end_date, l.party_size, l.status, l.created_at,
+  ${unreadSql('l', '?')} AS unread`;
+
+/** El catálogo es fijo (migración 0001); un valor fuera de él sería una migración sin código. */
+export function status(value: string): LeadStatusId {
+  return value as LeadStatusId;
+}
+
+export function listItem(row: ListRow): LeadListItem {
+  return {
+    id: row.id,
+    name: row.name,
+    destination: row.destination_raw,
+    startDate: row.start_date,
+    endDate: row.end_date,
+    partySize: row.party_size,
+    status: status(row.status),
+    createdAt: row.created_at,
+    unread: row.unread === 1,
+  };
+}
+
+interface DetailRow extends ListRow {
+  phone_raw: string | null;
+  phone_e164: string | null;
+  email: string | null;
+  budget_raw: string | null;
+  channel: string | null;
+  priority: LeadDetail['priority'];
+  notes: string;
+  lost_reason: string | null;
+  reserved_on: string | null;
+  version: number;
+  missing_fields: string;
+  answers: string;
+}
+
+interface EventRow {
+  id: string;
+  type: string;
+  from_status: string | null;
+  to_status: string | null;
+  created_at: string;
+  user_name: string | null;
+}
+
+function parseArray(json: string): unknown[] {
+  try {
+    const value: unknown = JSON.parse(json);
+    return Array.isArray(value) ? (value as unknown[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function isAnswerValue(v: unknown): v is LeadAnswerView['value'] {
+  return (
+    v === null ||
+    typeof v === 'string' ||
+    typeof v === 'number' ||
+    typeof v === 'boolean' ||
+    (Array.isArray(v) && v.every((x) => typeof x === 'string'))
+  );
+}
+
+function answerView(value: unknown): LeadAnswerView | null {
+  if (!value || typeof value !== 'object') return null;
+  const answer = value as { label?: unknown; value?: unknown };
+  if (typeof answer.label !== 'string') return null;
+  return { label: answer.label, value: isAnswerValue(answer.value) ? answer.value : null };
+}
+
+/** El historial de un lead es corto; el tope solo evita una respuesta desmedida. */
+const MAX_EVENTS = 200;
+
+/** El detalle para `userId` (la marca de no leído es por persona), o null si no existe. */
+export async function readDetail(
+  db: D1Database,
+  userId: string,
+  id: string,
+): Promise<LeadDetail | null> {
+  const [lead, events] = await db.batch<DetailRow | EventRow>([
+    db
+      .prepare(
+        `SELECT ${LIST_COLUMNS}, l.phone_raw, l.phone_e164, l.email, l.budget_raw, l.channel,
+              l.priority, l.notes, l.lost_reason, l.reserved_on, l.version,
+              l.missing_fields, l.answers
+         FROM leads l WHERE l.id = ?`,
+      )
+      .bind(userId, id),
+    db
+      .prepare(
+        `SELECT e.id, e.type, e.from_status, e.to_status, e.created_at, u.name AS user_name
+         FROM lead_events e LEFT JOIN users u ON u.id = e.user_id
+        WHERE e.lead_id = ?
+        ORDER BY e.created_at DESC, e.rowid DESC
+        LIMIT ${String(MAX_EVENTS)}`,
+      )
+      .bind(id),
+  ]);
+  const row = lead?.results[0] as DetailRow | undefined;
+  if (!row) return null;
+
+  const eventRows = (events?.results ?? []) as EventRow[];
+  return {
+    ...listItem(row),
+    phone: row.phone_raw ?? row.phone_e164,
+    email: row.email,
+    budget: row.budget_raw,
+    channel: row.channel,
+    priority: row.priority,
+    notes: row.notes,
+    lostReason: row.lost_reason,
+    reservedOn: row.reserved_on,
+    version: row.version,
+    missingFields: parseArray(row.missing_fields).filter((f): f is string => typeof f === 'string'),
+    answers: parseArray(row.answers)
+      .map(answerView)
+      .filter((a): a is LeadAnswerView => a !== null),
+    events: eventRows.map((e): LeadEventView => ({
+      id: e.id,
+      type: e.type,
+      fromStatus: e.from_status === null ? null : status(e.from_status),
+      toStatus: e.to_status === null ? null : status(e.to_status),
+      userName: e.user_name,
+      createdAt: e.created_at,
+    })),
+  };
+}

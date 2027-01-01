@@ -28,6 +28,16 @@ Con documentos, el teléfono o el estado de un cliente se copiaría en varios lu
 - `app_settings`: una sola fila (`id = 'settings'`) con los ajustes del ambiente. Hoy solo `work_mode` (`hoja` o `app`) y desde cuándo. Cada ajuste nuevo es una columna nueva, para que lleve su propio CHECK.
 - `lead_reads`: quién abrió cada lead y cuándo. Llave `(user_id, lead_id)`.
 - `leads.track_unread`: 1 en los leads que llegan de Tally desde la fase 2. Un lead está sin abrir para una persona si tiene 1 y no hay fila suya en `lead_reads`. Los que ya existían, los importados y los inventados quedan en 0 y cuentan como abiertos.
+- `leads.reserved_on`: fecha de reservación (`YYYY-MM-DD`, en México). La fase 3 cuenta desde ella los 30 días de la comisión. Se conserva si la reservación se cancela, así que solo cuenta en los leads Reservado.
+
+### Eventos de cambio de estado
+
+| `type` | `data` |
+| --- | --- |
+| `status_changed` (desde la app) | `action`, `reservedOn`, `lostReason`, `version` con la que quedó el lead y `previous` (`statusChangedAt`, `reservedOn`, `lostReason`) |
+| `status_undone` | `undoes`: el id del evento que se deshizo |
+
+El id del evento es el `requestId` que manda la web. Los `status_changed` de la importación llevan solo `source` y no se pueden deshacer.
 
 ## Formato de `leads.answers`
 

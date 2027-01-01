@@ -1,6 +1,6 @@
-// /api/leads/*: lista, conteos, detalle, marca de abierto y número del ícono. Todas exigen sesión
-// (requireSession en src/index.ts); ninguna está en PUBLIC_ROUTES. Editar clientes llega en la
-// fase 2, tarea 4; marcar como abierto funciona también en modo hoja (SHEET_MODE_WRITES).
+// /api/leads/*: lista, conteos, detalle, marca de abierto, número del ícono y cambios de estado.
+// Todas exigen sesión (requireSession en src/index.ts); ninguna está en PUBLIC_ROUTES. Marcar como
+// abierto funciona también en modo hoja (SHEET_MODE_WRITES); cambiar de estado, solo en modo app.
 
 import {
   isLeadStatus,
@@ -8,11 +8,10 @@ import {
   LEADS_MAX_PAGE_SIZE,
   LEADS_MAX_QUERY,
   LEADS_PAGE_SIZE,
-  type LeadAnswerView,
+  type LeadChangeResponse,
+  type LeadConflictResponse,
   type LeadDetail,
   type LeadErrorCode,
-  type LeadEventView,
-  type LeadListItem,
   type LeadListResponse,
   type LeadStatusId,
   type LeadSummary,
@@ -20,8 +19,10 @@ import {
 } from '@oht/shared';
 import { Hono, type Context } from 'hono';
 import type { AppEnv } from '../auth/context';
+import { applyAction, parseAction, parseUndo, undoAction, type ChangeResult } from './actions';
+import { LIST_COLUMNS, listItem, readDetail, type ListRow } from './detail';
 import { searchClause } from './search';
-import { unreadCountSql, unreadSql } from './unread';
+import { unreadCountSql } from './unread';
 
 export const leadRoutes = new Hono<AppEnv>();
 
@@ -31,46 +32,8 @@ leadRoutes.use('*', async (c, next) => {
   c.header('cache-control', 'private, no-store');
 });
 
-function fail(c: Context, error: LeadErrorCode, status: 400 | 404) {
+function fail(c: Context, error: LeadErrorCode, status: 400 | 404 | 422) {
   return c.json({ error }, status);
-}
-
-interface ListRow {
-  id: string;
-  name: string | null;
-  destination_raw: string | null;
-  start_date: string | null;
-  end_date: string | null;
-  party_size: number | null;
-  status: string;
-  created_at: string;
-  unread: number;
-}
-
-/**
- * Sin abrir para quien pregunta: llegó de Tally (track_unread) y esa persona no lo ha abierto.
- * Lleva un parámetro, el id de la persona, que va antes que los del WHERE.
- */
-const LIST_COLUMNS = `l.id, l.name, l.destination_raw, l.start_date, l.end_date, l.party_size, l.status, l.created_at,
-  ${unreadSql('l', '?')} AS unread`;
-
-/** El catálogo es fijo (migración 0001); un valor fuera de él sería una migración sin código. */
-function status(value: string): LeadStatusId {
-  return value as LeadStatusId;
-}
-
-function listItem(row: ListRow): LeadListItem {
-  return {
-    id: row.id,
-    name: row.name,
-    destination: row.destination_raw,
-    startDate: row.start_date,
-    endDate: row.end_date,
-    partySize: row.party_size,
-    status: status(row.status),
-    createdAt: row.created_at,
-    unread: row.unread === 1,
-  };
 }
 
 // ---------- Cursor: el último renglón visto, no un desplazamiento ----------
@@ -193,101 +156,10 @@ leadRoutes.get('/unread-count', async (c) => {
   return c.json<UnreadCountResponse>({ unread: row?.unread ?? 0 });
 });
 
-interface DetailRow extends ListRow {
-  phone_raw: string | null;
-  phone_e164: string | null;
-  email: string | null;
-  budget_raw: string | null;
-  channel: string | null;
-  priority: LeadDetail['priority'];
-  notes: string;
-  lost_reason: string | null;
-  missing_fields: string;
-  answers: string;
-}
-
-interface EventRow {
-  id: string;
-  type: string;
-  from_status: string | null;
-  to_status: string | null;
-  created_at: string;
-  user_name: string | null;
-}
-
-function parseArray(json: string): unknown[] {
-  try {
-    const value: unknown = JSON.parse(json);
-    return Array.isArray(value) ? (value as unknown[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function isAnswerValue(v: unknown): v is LeadAnswerView['value'] {
-  return (
-    v === null ||
-    typeof v === 'string' ||
-    typeof v === 'number' ||
-    typeof v === 'boolean' ||
-    (Array.isArray(v) && v.every((x) => typeof x === 'string'))
-  );
-}
-
-function answerView(value: unknown): LeadAnswerView | null {
-  if (!value || typeof value !== 'object') return null;
-  const answer = value as { label?: unknown; value?: unknown };
-  if (typeof answer.label !== 'string') return null;
-  return { label: answer.label, value: isAnswerValue(answer.value) ? answer.value : null };
-}
-
-/** El historial de un lead es corto; el tope solo evita una respuesta desmedida. */
-const MAX_EVENTS = 200;
-
 leadRoutes.get('/:id', async (c) => {
   const id = c.req.param('id');
-  if (!LEAD_ID.test(id)) return fail(c, 'not_found', 404);
-
-  const [lead, events] = await c.env.DB.batch<DetailRow | EventRow>([
-    c.env.DB.prepare(
-      `SELECT ${LIST_COLUMNS}, l.phone_raw, l.phone_e164, l.email, l.budget_raw, l.channel,
-              l.priority, l.notes, l.lost_reason, l.missing_fields, l.answers
-         FROM leads l WHERE l.id = ?`,
-    ).bind(c.get('user').id, id),
-    c.env.DB.prepare(
-      `SELECT e.id, e.type, e.from_status, e.to_status, e.created_at, u.name AS user_name
-         FROM lead_events e LEFT JOIN users u ON u.id = e.user_id
-        WHERE e.lead_id = ?
-        ORDER BY e.created_at DESC, e.id DESC
-        LIMIT ${String(MAX_EVENTS)}`,
-    ).bind(id),
-  ]);
-  const row = lead?.results[0] as DetailRow | undefined;
-  if (!row) return fail(c, 'not_found', 404);
-
-  const eventRows = (events?.results ?? []) as EventRow[];
-  return c.json<LeadDetail>({
-    ...listItem(row),
-    phone: row.phone_raw ?? row.phone_e164,
-    email: row.email,
-    budget: row.budget_raw,
-    channel: row.channel,
-    priority: row.priority,
-    notes: row.notes,
-    lostReason: row.lost_reason,
-    missingFields: parseArray(row.missing_fields).filter((f): f is string => typeof f === 'string'),
-    answers: parseArray(row.answers)
-      .map(answerView)
-      .filter((a): a is LeadAnswerView => a !== null),
-    events: eventRows.map((e): LeadEventView => ({
-      id: e.id,
-      type: e.type,
-      fromStatus: e.from_status === null ? null : status(e.from_status),
-      toStatus: e.to_status === null ? null : status(e.to_status),
-      userName: e.user_name,
-      createdAt: e.created_at,
-    })),
-  });
+  const lead = LEAD_ID.test(id) ? await readDetail(c.env.DB, c.get('user').id, id) : null;
+  return lead ? c.json<LeadDetail>(lead) : fail(c, 'not_found', 404);
 });
 
 // Abrir el detalle lo marca como abierto solo para quien lo abrió (docs/diseno.md, Clientes).
@@ -305,4 +177,43 @@ leadRoutes.post('/:id/read', async (c) => {
     .bind(c.get('user').id, new Date().toISOString(), id)
     .run();
   return c.body(null, 204);
+});
+
+/** Responde con el cliente como quedó; en un conflicto, con el cliente como está ahora. */
+async function changeResponse(c: Context<AppEnv>, id: string, result: ChangeResult) {
+  if (result === 'invalid_request') return fail(c, result, 400);
+  if (result === 'not_found') return fail(c, result, 404);
+  if (result === 'not_allowed') return fail(c, result, 422);
+  const lead = await readDetail(c.env.DB, c.get('user').id, id);
+  if (!lead) return fail(c, 'not_found', 404);
+  return result === 'conflict'
+    ? c.json<LeadConflictResponse>({ error: 'conflict', lead }, 409)
+    : c.json<LeadChangeResponse>({ lead });
+}
+
+// Cambiar de estado (docs/diseno.md, Detalle). Repetir la misma petición no repite el cambio.
+leadRoutes.post('/:id/actions', async (c) => {
+  const id = c.req.param('id');
+  if (!LEAD_ID.test(id)) return fail(c, 'not_found', 404);
+  const now = new Date();
+  const change = parseAction(await c.req.json().catch(() => null), now);
+  if (!change) return fail(c, 'invalid_request', 400);
+  return changeResponse(
+    c,
+    id,
+    await applyAction(c.env.DB, id, c.get('user').id, change, now.toISOString()),
+  );
+});
+
+// Deshacer agrega un evento; nunca borra historial.
+leadRoutes.post('/:id/undo', async (c) => {
+  const id = c.req.param('id');
+  if (!LEAD_ID.test(id)) return fail(c, 'not_found', 404);
+  const undo = parseUndo(await c.req.json().catch(() => null));
+  if (!undo) return fail(c, 'invalid_request', 400);
+  return changeResponse(
+    c,
+    id,
+    await undoAction(c.env.DB, id, c.get('user').id, undo, new Date().toISOString()),
+  );
 });

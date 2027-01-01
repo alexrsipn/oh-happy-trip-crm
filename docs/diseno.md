@@ -84,6 +84,13 @@ El color pinta el renglón completo y siempre va acompañado del nombre del esta
 | En espera | Ya abrió | Perdido |
 | Perdido | Reabrir | Sin opciones adicionales |
 
+- **Canceló** (fase 2, tarea 4) pasa de Reservado a Perdido, con el motivo "Canceló el viaje" ya elegido. En la fase 2, Reservado solo tiene esa opción; las demás de su renglón llegan en las fases 3 y 4.
+- **Perdido** pide un motivo opcional: No respondió, Presupuesto, Eligió otra agencia, Canceló el viaje u Otro.
+- **Reabrir** regresa al estado que tenía antes de Perdido. Un cliente que llegó de la hoja ya como Perdido regresa a Nuevo.
+- **Ya reservó** pide en la fase 2 solo la fecha de reservación, con hoy como valor inicial y sin fechas futuras.
+- **Deshacer** aparece 7 s después de cada cambio, y sigue a la vista al volver a la lista. Regresa al cliente como estaba, con su antigüedad en ese estado, y agrega un evento; nunca borra historial. Si alguien lo cambió después, no lo pisa.
+- **Cambio de otra persona:** la app dice quién lo cambió y muestra cómo quedó. Si se corta la red, "Reintentar" no repite el cambio.
+
 ### Avance de la reservación
 
 - Desde Reservado, un círculo se llena alrededor de las iniciales, en la lista y en el encabezado del detalle. En el detalle lleva el porcentaje debajo.
@@ -96,7 +103,7 @@ El color pinta el renglón completo y siempre va acompañado del nombre del esta
 
 ### Datos de la reservación
 
-Al reservar se piden solo fecha, producto, monto y fechas de viaje. Hotel, número de confirmación y límite del pago total se completan después. Si cambia la fecha del viaje, se recorren las tareas automáticas pendientes; las hechas, las manuales y las que Andy reprogramó no se tocan. El límite del pago crea su propia tarea.
+Desde la fase 3, al reservar se piden solo fecha, producto, monto y fechas de viaje. Hotel, número de confirmación y límite del pago total se completan después. Si cambia la fecha del viaje, se recorren las tareas automáticas pendientes; las hechas, las manuales y las que Andy reprogramó no se tocan. El límite del pago crea su propia tarea.
 
 ### WhatsApp
 
@@ -236,7 +243,7 @@ Los cortes dependen del ancho de la ventana, no del dispositivo: un iPad en pant
 
 **Fase 1, tarea 9:** Campos, solo para admin, desde la cuenta.
 
-**Fase 2:** modo de trabajo y marca de no leído (tarea 1); instalación, versión nueva y sin conexión (tarea 2); avisos de cliente nuevo y número en el ícono (tarea 3); teléfono con "Copiar", barra de acciones y cambio de color (tarea 4); WhatsApp con edición (tarea 5); próximo contacto y Volver a escribir (tarea 6); "+" solo con Cliente (tarea 7); filtros, orden de Nuevo y Cotización enviada, Más de un año y En espera por grupos (tarea 8); Campos propios (tarea 9).
+**Fase 2:** modo de trabajo y marca de no leído (tarea 1); instalación, versión nueva y sin conexión (tarea 2); avisos de cliente nuevo y número en el ícono (tarea 3); teléfono con "Copiar", barra de acciones, Canceló, Deshacer, cambio de color y estrellas al reservar (tarea 4); WhatsApp con edición (tarea 5); próximo contacto y Volver a escribir (tarea 6); "+" solo con Cliente (tarea 7); filtros, orden de Nuevo y Cotización enviada, Más de un año y En espera por grupos (tarea 8); Campos propios (tarea 9).
 
 **Fase 3:** Ganancias en la barra, Comisiones, siguiente pago, ocultar montos, datos de la reservación, "+" con Reservación y círculo de avance con comisión, liquidación y degradado pastel al cobrar.
 

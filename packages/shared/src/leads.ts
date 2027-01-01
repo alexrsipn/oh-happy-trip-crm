@@ -75,13 +75,21 @@ export interface LeadDetail extends LeadListItem {
   priority: 'alta' | 'media' | 'baja' | null;
   notes: string;
   lostReason: string | null;
+  /** YYYY-MM-DD; se conserva si la reservación se canceló. */
+  reservedOn: string | null;
+  /** Sube con cada cambio; se manda de vuelta al editar (edición simultánea). */
+  version: number;
   missingFields: string[];
   answers: LeadAnswerView[];
   /** Del más reciente al más antiguo. */
   events: LeadEventView[];
 }
 
-export type LeadErrorCode = 'invalid_request' | 'not_found';
+/**
+ * `conflict`: otra persona cambió al cliente antes. `not_allowed`: la acción no existe desde el
+ * estado en que está.
+ */
+export type LeadErrorCode = 'invalid_request' | 'not_found' | 'conflict' | 'not_allowed';
 
 /** Página de la lista: 50 por omisión y nunca más de 200. */
 export const LEADS_PAGE_SIZE = 50;
