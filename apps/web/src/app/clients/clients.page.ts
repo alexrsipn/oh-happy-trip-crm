@@ -13,7 +13,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import {
   isLeadStatus,
@@ -27,6 +27,7 @@ import {
   type LeadSummary,
 } from '@oht/shared';
 import { filter as only, map } from 'rxjs';
+import { LeadChanges } from '../leads/lead-changes';
 import { LeadsApi } from '../leads/leads.api';
 import { Icon } from '../ui/icon';
 import { LoadingService } from '../ui/loading.service';
@@ -273,6 +274,20 @@ export class ClientsPage {
       untracked(() => void this.loadSummary(search));
     });
     onReturnToApp(() => void this.refresh());
+    // Un cambio de estado desde el detalle: el renglón toma su color o sale del filtro enseguida,
+    // y después se piden la lista y los conteos sin mover el desplazamiento.
+    inject(LeadChanges)
+      .changed.pipe(takeUntilDestroyed())
+      .subscribe(({ lead }) => {
+        const status = this.status();
+        this.items.update((list) =>
+          list
+            .map((item) => (item.id === lead.id ? lead : item))
+            .filter((item) => item.id !== lead.id || status === null || item.status === status),
+        );
+        if (this.refreshing()) this.refreshAgain = true;
+        else void this.refresh();
+      });
 
     // Al llegar desde un mosaico de Hoy, el filtro elegido puede quedar fuera de la fila: se
     // centra. Si ya se ve (porque Andy lo acaba de tocar), la fila no se mueve. Los conteos
@@ -512,9 +527,15 @@ export class ClientsPage {
     } finally {
       this.refreshing.set(false);
       if (id === this.request) this.searching.set(false);
+      if (this.refreshAgain) {
+        this.refreshAgain = false;
+        void this.refresh();
+      }
     }
   }
 
+  /** Algo cambió mientras se actualizaba: esa respuesta pudo salir antes del cambio. */
+  private refreshAgain = false;
   private summaryRequest = 0;
 
   private async loadSummary(search: string): Promise<void> {

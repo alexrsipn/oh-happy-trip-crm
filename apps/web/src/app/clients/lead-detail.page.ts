@@ -14,8 +14,9 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { leadStatusName, type LeadDetail, type LeadListItem } from '@oht/shared';
+import { leadStatusName, type LeadDetail, type LeadListItem, type LeadStatusId } from '@oht/shared';
 import {
   ageLabel,
   answerText,
@@ -27,17 +28,22 @@ import {
   instantLabel,
   partyLabel,
   PRIORITY_NAMES,
+  shortDate,
   tripDates,
 } from '../leads/format';
+import { LeadChanges, type LeadChange } from '../leads/lead-changes';
 import { LeadsApi } from '../leads/leads.api';
+import { WorkModeService } from '../mode/work-mode.service';
 import { Icon } from '../ui/icon';
 import { LoadingService } from '../ui/loading.service';
+import { StarBurst } from '../ui/star-burst';
 import { ConnectionService } from '../pwa/connection.service';
 import { OfflineState } from '../pwa/offline-state';
 import { onReturnToApp } from '../ui/on-return';
 import { AppBadge } from '../pwa/app-badge.service';
 import { Viewport } from '../ui/viewport';
 import { DETAIL_TRANSITION_MS, DetailState, prefersReducedMotion } from './detail-state';
+import { LeadActions } from './lead-actions';
 
 type Tab = 'viaje' | 'respuestas' | 'historial';
 
@@ -47,13 +53,18 @@ const TABS: readonly { id: Tab; label: string }[] = [
   { id: 'historial', label: 'Historial' },
 ];
 
+/** Lo que tarda el color nuevo en cubrir el encabezado (DESIGN.md, Cambio de estado). */
+const WASH_MS = 600;
+/** Cuánto dura «Copiado». */
+const COPIED_MS = 2000;
+
 /**
  * Detalle de un cliente (docs/diseno.md, Detalle). Entra desde la derecha encima de la lista,
- * que no se destruye. En la fase 1 es de solo lectura: sin barra de acciones.
+ * que no se destruye. La barra de acciones (lead-actions.ts) solo aparece en modo app.
  */
 @Component({
   selector: 'oht-lead-detail-page',
-  imports: [Icon, OfflineState],
+  imports: [Icon, LeadActions, OfflineState, StarBurst],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     role: 'region',
@@ -68,6 +79,7 @@ export class LeadDetailPage {
   private readonly api = inject(LeadsApi);
   private readonly badge = inject(AppBadge);
   protected readonly connection = inject(ConnectionService);
+  protected readonly workMode = inject(WorkModeService);
   private readonly loading = inject(LoadingService);
   private readonly state = inject(DetailState);
   private readonly viewport = inject(Viewport);
@@ -92,6 +104,12 @@ export class LeadDetailPage {
   /** Muy angosto, las pestañas se recorren de lado: el borde con más pestañas se desvanece. */
   protected readonly tabsBefore = signal(false);
   protected readonly tabsAfter = signal(false);
+  /** El estado del que viene, mientras el color nuevo se extiende sobre él. */
+  protected readonly washFrom = signal<LeadStatusId | null>(null);
+  protected readonly celebrating = signal(false);
+  protected readonly copied = signal<'yes' | 'failed' | null>(null);
+  private washTimer: ReturnType<typeof setTimeout> | null = null;
+  private copiedTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly now = new Date();
   private readonly year = Number(businessDate(this.now).slice(0, 4));
   private leaving = false;
@@ -126,6 +144,12 @@ export class LeadDetailPage {
     return p ? (PRIORITY_NAMES[p] ?? p) : null;
   });
 
+  /** Solo en Reservado: al cancelar, la base la conserva pero ya no cuenta. */
+  protected readonly reservedOn = computed(() => {
+    const d = this.full();
+    return d?.status === 'reservado' && d.reservedOn ? shortDate(d.reservedOn, this.year) : null;
+  });
+
   protected readonly answerText = answerText;
   protected readonly eventText = eventText;
   protected readonly instantLabel = instantLabel;
@@ -136,6 +160,9 @@ export class LeadDetailPage {
       untracked(() => {
         this.full.set(null);
         this.notFound.set(false);
+        this.stopWash();
+        this.celebrating.set(false);
+        this.copied.set(null);
         // Junto a la lista, el mismo detalle pasa de un cliente a otro: empieza en Viaje y arriba.
         this.tab.set('viaje');
         const view = this.host.nativeElement.querySelector('.vista');
@@ -144,6 +171,11 @@ export class LeadDetailPage {
       });
     });
     onReturnToApp(() => void this.load(this.id(), true));
+    inject(LeadChanges)
+      .changed.pipe(takeUntilDestroyed())
+      .subscribe((change) => {
+        if (change.lead.id === this.id()) this.show(change);
+      });
     // Las pestañas aparecen con el cliente; desde ahí se sabe si sobran a los lados.
     afterRenderEffect(() => {
       this.lead();
@@ -169,7 +201,15 @@ export class LeadDetailPage {
       this.state.open.set(false);
       const target = this.state.returnFocus;
       this.state.returnFocus = null;
+      this.stopWash();
+      if (this.copiedTimer) clearTimeout(this.copiedTimer);
       if (target?.isConnected) target.focus({ preventScroll: true });
+      // El renglón salió del filtro al cambiar de estado: el foco queda en el filtro elegido.
+      else if (target) {
+        document
+          .querySelector<HTMLElement>('oht-clients-page .filtros [aria-pressed=true]')
+          ?.focus({ preventScroll: true });
+      }
     });
   }
 
@@ -180,7 +220,7 @@ export class LeadDetailPage {
       const work = this.api.detail(id);
       const detail = await (showWait ? this.loading.track(work) : work);
       if (id !== this.id()) return;
-      this.full.set(detail);
+      this.setFull(detail);
       this.failed.set(false);
       // Abrirlo lo marca como abierto para quien lo abrió. Si falla, sigue marcado y se
       // intenta de nuevo la próxima vez que se abra.
@@ -195,6 +235,50 @@ export class LeadDetailPage {
       if (error instanceof HttpErrorResponse && error.status === 404) this.notFound.set(true);
       else if (!this.full()) this.failed.set(true);
     }
+  }
+
+  /** Una lectura que salió antes de un cambio puede llegar después: no lo pisa. */
+  private setFull(detail: LeadDetail): void {
+    const current = this.full();
+    if (current?.id === detail.id && current.version > detail.version) return;
+    this.full.set(detail);
+  }
+
+  private show({ lead, from, action }: LeadChange): void {
+    this.setFull(lead);
+    this.failed.set(false);
+    if (prefersReducedMotion()) return;
+    this.stopWash();
+    if (from !== lead.status) {
+      this.washFrom.set(from);
+      this.washTimer = setTimeout(() => {
+        this.stopWash();
+      }, WASH_MS);
+    }
+    this.celebrating.set(action === 'reserved');
+  }
+
+  private stopWash(): void {
+    if (this.washTimer) clearTimeout(this.washTimer);
+    this.washTimer = null;
+    this.washFrom.set(null);
+  }
+
+  protected async copyPhone(phone: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(phone);
+      this.copied.set('yes');
+    } catch {
+      this.copied.set('failed');
+    }
+    if (this.copiedTimer) clearTimeout(this.copiedTimer);
+    this.copiedTimer = setTimeout(() => {
+      this.copied.set(null);
+    }, COPIED_MS);
+  }
+
+  protected reload(): void {
+    void this.load(this.id(), true);
   }
 
   protected tabsScrolled(): void {
