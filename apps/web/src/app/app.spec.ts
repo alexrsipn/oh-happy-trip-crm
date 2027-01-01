@@ -489,6 +489,36 @@ describe('rutas', () => {
       expect(row.querySelector('.punto')).toBeNull();
     });
 
+    it('con la app instalada, abrir un cliente baja el número del ícono (fase 2, tarea 3)', async () => {
+      const setAppBadge = vi.fn(() => Promise.resolve());
+      Object.defineProperty(navigator, 'standalone', { value: true, configurable: true });
+      Object.defineProperty(navigator, 'setAppBadge', { value: setAppBadge, configurable: true });
+      Object.defineProperty(navigator, 'clearAppBadge', {
+        value: vi.fn(() => Promise.resolve()),
+        configurable: true,
+      });
+      try {
+        await signedIn('/clientes/tally_prueba');
+        // Al entrar.
+        http.expectOne('/api/leads/unread-count').flush({ unread: 2 });
+        http.expectOne((r) => r.url === '/api/leads').flush({ items: [UNREAD], nextCursor: null });
+        http.expectOne('/api/leads/summary').flush(SUMMARY);
+        http.expectOne('/api/leads/tally_prueba').flush({ ...UNREAD, ...DETAIL });
+        await settle();
+        http
+          .expectOne('/api/leads/tally_prueba/read')
+          .flush(null, { status: 204, statusText: 'No Content' });
+        await settle();
+        // Después de que el servidor lo registró.
+        http.expectOne('/api/leads/unread-count').flush({ unread: 1 });
+        await settle();
+        expect(setAppBadge.mock.calls).toEqual([[2], [1]]);
+      } finally {
+        for (const name of ['standalone', 'setAppBadge', 'clearAppBadge'])
+          Reflect.deleteProperty(navigator, name);
+      }
+    });
+
     it('un cliente ya abierto no vuelve a avisar a la API', async () => {
       await signedIn('/clientes/tally_prueba');
       http.expectOne((r) => r.url === '/api/leads').flush({ items: [LEAD], nextCursor: null });

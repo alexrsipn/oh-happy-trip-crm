@@ -14,12 +14,15 @@ import { AuthService } from '../auth/auth.service';
 import { initials } from '../leads/format';
 import { LeadsApi } from '../leads/leads.api';
 import { WorkModeService } from '../mode/work-mode.service';
+import { AppBadge } from '../pwa/app-badge.service';
 import { isStandalone } from '../pwa/display-mode';
 import { InstallGuide } from '../pwa/install-guide';
+import { PushService, pushSupported } from '../pwa/push.service';
 
 /**
  * Botón de cuenta (docs/diseno.md): las iniciales de quien entró, en la navegación. Abre una
- * hoja con Cerrar sesión y, solo para admin, Campos.
+ * hoja con Cerrar sesión, «Activar avisos» para la dueña con la app instalada (docs/diseno.md,
+ * Avisos) y, solo para admin, Campos.
  */
 @Component({
   selector: 'oht-account-sheet',
@@ -51,6 +54,34 @@ import { InstallGuide } from '../pwa/install-guide';
             <button #install type="button" class="boton secundario" (click)="guide.set(true)">
               Instalar en el iPhone
             </button>
+          }
+          @if (showPush()) {
+            @switch (push.state()) {
+              @case ('granted') {
+                <p class="caja">Avisos activados</p>
+              }
+              @case ('denied') {
+                <p class="caja">
+                  Los avisos están bloqueados. Actívalos en Ajustes › Notificaciones › Oh Happy
+                  Trip.
+                </p>
+              }
+              @default {
+                <button
+                  type="button"
+                  class="boton secundario"
+                  [disabled]="push.busy()"
+                  (click)="enablePush()"
+                >
+                  {{ push.busy() ? 'Activando avisos…' : 'Activar avisos' }}
+                </button>
+                @if (push.failed()) {
+                  <p class="aviso" role="alert">
+                    No se pudieron activar los avisos. Revisa tu conexión y vuelve a intentar.
+                  </p>
+                }
+              }
+            }
           }
           @if (isAdmin()) {
             <a class="boton secundario enlace" routerLink="/campos" (click)="close()">Campos</a>
@@ -128,7 +159,8 @@ import { InstallGuide } from '../pwa/install-guide';
       margin: 0;
     }
     /* DESIGN.md, Sheets: caja informativa (info-box), sin ícono ni borde. */
-    .modo-hoja {
+    .modo-hoja,
+    .caja {
       margin: 0 0 0.25rem;
       padding: 0.875rem 1rem;
       border-radius: 0.875rem;
@@ -180,10 +212,22 @@ export class AccountSheet {
     this.auth.user()?.role === 'owner' ? 'dueña' : 'administrador',
   );
   protected readonly isAdmin = computed(() => this.auth.user()?.role === 'admin');
+  protected readonly push = inject(PushService);
+  private readonly badge = inject(AppBadge);
+  /** Solo la dueña, con la app instalada y un navegador con avisos; en los dos modos. */
+  private readonly pushAvailable = isStandalone() && pushSupported();
+  protected readonly showPush = computed(
+    () =>
+      this.pushAvailable &&
+      this.auth.user()?.role === 'owner' &&
+      this.push.state() !== 'unsupported',
+  );
   protected readonly busy = signal(false);
   protected readonly error = signal(false);
 
   protected open(): void {
+    // Lee el permiso y deja lista la llave antes de que toque «Activar avisos».
+    if (this.pushAvailable && this.auth.user()?.role === 'owner') void this.push.prepare();
     this.dialog().nativeElement.showModal();
     // Foco en «Volver», no en «Cerrar sesión»: un Enter de más no debe sacar a nadie.
     this.stay()?.nativeElement.focus();
@@ -207,6 +251,11 @@ export class AccountSheet {
 
   protected close(): void {
     this.dialog().nativeElement.close();
+  }
+
+  /** Sin esperas antes: iOS solo pide el permiso dentro del toque. */
+  protected enablePush(): void {
+    void this.push.enable();
   }
 
   constructor() {
@@ -233,6 +282,9 @@ export class AccountSheet {
     }
     this.leads.clear();
     this.workMode.clear();
+    // El servidor ya borró la suscripción con la sesión; el dispositivo también la suelta.
+    void this.push.unsubscribe();
+    this.badge.clear();
     this.close();
     await this.router.navigateByUrl('/entrar');
   }
