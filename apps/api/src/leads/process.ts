@@ -1,6 +1,6 @@
 // Convierte un envío guardado en lead. Lead, evento, preguntas vistas, avisos y el enlace en
 // submissions se escriben en un solo db.batch(): todo o nada (CLAUDE.md).
-// Si algo falla, el envío conserva su error y el cron lo vuelve a intentar (regla 1).
+// Si algo falla, el envío conserva su error y el cron lo vuelve a encolar (regla 1).
 //
 // SQL directo sobre D1, sin Drizzle (fase 2, tarea 3a): el webhook y el cron casi siempre llegan a
 // un isolate nuevo, y la primera vez que corría el armado de consultas de Drizzle costaba ~2.5 ms
@@ -15,8 +15,6 @@ import { interpretSubmission, type InterpretContext } from './interpret';
 const QUESTIONS_PER_STATEMENT = 16;
 /** Cada aviso usa 4 parámetros. */
 const ALERTS_PER_STATEMENT = 25;
-/** Cuántos envíos pendientes toma cada corrida del cron. */
-export const PENDING_BATCH_SIZE = 5;
 const MAX_ERROR_LENGTH = 500;
 
 export type ProcessResult =
@@ -26,7 +24,7 @@ export type ProcessResult =
   | { status: 'failed'; error: string };
 
 /** Lo que hace falta del envío guardado para crear su lead. */
-export interface StoredSubmission {
+interface StoredSubmission {
   id: string;
   formId: string | null;
   submittedAt: string;
@@ -193,7 +191,7 @@ interface SubmissionRow {
   lead_id: string | null;
 }
 
-/** Lee el envío de D1 y crea su lead. Lo usan el cron y el reproceso de Campos. */
+/** Lee el envío de D1 y crea su lead. Lo usan el consumidor de la cola y el reproceso de Campos. */
 export async function processSubmission(
   db: D1Database,
   submissionId: string,
@@ -215,25 +213,6 @@ export async function processSubmission(
     return await createLead(db, submission, payload, nowIso, progress);
   } catch (error) {
     return recordFailure(db, submissionId, progress.stage, error, nowIso);
-  }
-}
-
-/**
- * Para el webhook: el envío que acaba de guardar, con el JSON que ya leyó del cuerpo. Es el mismo
- * texto que quedó en submissions.payload, así que no hace falta volver a leerlo de D1.
- */
-export async function processNewSubmission(
-  db: D1Database,
-  submission: StoredSubmission,
-  payload: unknown,
-  now: Date = new Date(),
-): Promise<ProcessResult> {
-  const nowIso = now.toISOString();
-  const progress: { stage: Stage } = { stage: 'read' };
-  try {
-    return await createLead(db, submission, payload, nowIso, progress);
-  } catch (error) {
-    return recordFailure(db, submission.id, progress.stage, error, nowIso);
   }
 }
 
@@ -276,28 +255,4 @@ async function recordFailure(
   }
   logEvent('lead_failed', { submissionId, error: message });
   return { status: 'failed', error: message };
-}
-
-/** Para el cron: los pendientes sin error primero, luego los que fallaron, por antigüedad. */
-export async function processPendingSubmissions(
-  db: D1Database,
-  limit: number = PENDING_BATCH_SIZE,
-): Promise<{ processed: number; created: number; failed: number }> {
-  const { results: pending } = await db
-    .prepare(
-      `SELECT id FROM submissions WHERE lead_id IS NULL
-        ORDER BY error IS NOT NULL, received_at ASC LIMIT ?`,
-    )
-    .bind(limit)
-    .all<{ id: string }>();
-
-  let created = 0;
-  let failed = 0;
-  for (const { id } of pending) {
-    const result = await processSubmission(db, id);
-    if (result.status === 'created') created++;
-    if (result.status === 'failed') failed++;
-  }
-  logEvent('pending_submissions', { processed: pending.length, created, failed });
-  return { processed: pending.length, created, failed };
 }

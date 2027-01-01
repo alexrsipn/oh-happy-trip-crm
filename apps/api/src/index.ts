@@ -9,7 +9,7 @@ import { adminRoutes } from './admin/routes';
 import { authRoutes } from './auth/routes';
 import { requireSession } from './auth/session';
 import { d1Message, logEvent } from './log';
-import { processPendingSubmissions } from './leads/process';
+import { consumeSubmissions, enqueuePendingSubmissions } from './leads/queue';
 import { leadRoutes } from './leads/routes';
 import { requireAppMode } from './mode/work-mode';
 import { workModeRoutes } from './mode/routes';
@@ -71,12 +71,18 @@ app.onError((error, c) => {
 
 export default {
   fetch: app.fetch,
-  // Cron (wrangler.jsonc): vuelve a procesar envíos sin lead y limpia retos y sesiones vencidos.
-  scheduled(_controller, env, ctx) {
+  // Cron (wrangler.jsonc): vuelve a encolar envíos sin lead y limpia retos y sesiones vencidos.
+  scheduled(controller, env, ctx) {
+    const now = new Date(controller.scheduledTime);
     ctx.waitUntil(
-      Promise.allSettled([processPendingSubmissions(env.DB), deleteExpiredAuthRows(env.DB)]).then(
-        () => undefined,
-      ),
+      Promise.allSettled([
+        enqueuePendingSubmissions(env.DB, env.SUBMISSIONS_QUEUE, now),
+        deleteExpiredAuthRows(env.DB),
+      ]).then(() => undefined),
     );
+  },
+  // Cola de envíos (wrangler.jsonc): interpreta cada envío que encolan el webhook o el cron.
+  async queue(batch, env) {
+    await consumeSubmissions(batch, env.DB);
   },
 } satisfies ExportedHandler<Env>;

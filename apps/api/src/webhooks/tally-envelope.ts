@@ -6,8 +6,6 @@ export interface TallyEnvelope {
   submissionId: string;
   formId: string | null;
   createdAt: string;
-  /** El JSON completo, ya leído: el webhook lo interpreta sin volver a leerlo de D1. */
-  body: unknown;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -38,7 +36,6 @@ export function parseTallyEnvelope(text: string): TallyEnvelope | null {
     submissionId,
     formId: optionalString(data['formId']),
     createdAt,
-    body: parsed,
   };
 }
 

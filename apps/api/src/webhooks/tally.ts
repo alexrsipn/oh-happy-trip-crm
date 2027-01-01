@@ -9,7 +9,7 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { single } from '../db/d1';
-import { processNewSubmission } from '../leads/process';
+import { enqueueSubmission } from '../leads/queue';
 import { d1Message, logEvent } from '../log';
 import { verifyTallySignature } from './signature';
 import { parseTallyEnvelope, peekEventId } from './tally-envelope';
@@ -88,15 +88,11 @@ tallyWebhook.post(
       return c.json({ error: 'storage_failed' }, 500);
     }
 
-    // Ya está guardado: pase lo que pase al interpretarlo, Tally recibe 200.
-    // Un duplicado no se reprocesa aquí; si quedó pendiente, lo toma el cron.
+    // Ya está guardado: Tally recibe 200 aunque no se pueda encolar. Se interpreta en otra
+    // invocación, con sus propios 10 ms de CPU (src/leads/queue.ts). Un duplicado no se vuelve a
+    // encolar; si quedó pendiente, lo encola el cron.
     if (status === 'stored') {
-      const submission = {
-        id: envelope.submissionId,
-        formId: envelope.formId,
-        submittedAt: envelope.createdAt,
-      };
-      await processNewSubmission(db, submission, envelope.body);
+      await enqueueSubmission(c.env.SUBMISSIONS_QUEUE, envelope.submissionId);
     }
     return c.json({ status });
   },

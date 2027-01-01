@@ -2,16 +2,17 @@
 // destino nuevo; varias preguntas para un mismo campo; teléfono inválido. En todas, el lead
 // se crea y sus respuestas se conservan. Todos los datos son inventados.
 
-import {
-  createExecutionContext,
-  createScheduledController,
-  waitOnExecutionContext,
-} from 'cloudflare:test';
-import { env, exports } from 'cloudflare:workers';
+import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LeadAnswer } from '../../src/db/schema';
-import worker from '../../src/index';
-import { leadIdFor, PENDING_BATCH_SIZE, processSubmission } from '../../src/leads/process';
+import { app } from '../../src/index';
+import { leadIdFor, processSubmission } from '../../src/leads/process';
+import {
+  enqueuePendingSubmissions,
+  PENDING_BATCH_SIZE,
+  PENDING_MIN_AGE_MS,
+} from '../../src/leads/queue';
+import { deliver, recordingQueue, runCron } from '../queue-helpers';
 import {
   FORM_ID,
   field,
@@ -344,7 +345,7 @@ describe('processSubmission', () => {
   });
 });
 
-describe('webhook + interpretación', () => {
+describe('webhook, cola e interpretación (tarea 3a)', () => {
   async function sign(text: string): Promise<string> {
     const key = await crypto.subtle.importKey(
       'raw',
@@ -359,62 +360,139 @@ describe('webhook + interpretación', () => {
     return btoa(String.fromCharCode(...mac));
   }
 
-  it('un envío nuevo crea su lead al momento', async () => {
-    const body = JSON.stringify(payload());
+  async function postWith(queue: Queue, text: string) {
+    return app.request(
+      'http://localhost/api/webhooks/tally',
+      { method: 'POST', headers: { 'tally-signature': await sign(text) }, body: text },
+      { ...env, SUBMISSIONS_QUEUE: queue },
+    );
+  }
 
-    const res = await exports.default.fetch('http://localhost/api/webhooks/tally', {
-      method: 'POST',
-      headers: { 'tally-signature': await sign(body) },
-      body,
-    });
+  it('un envío nuevo se guarda y se encola; el consumidor crea su lead y confirma el mensaje', async () => {
+    const { queue, sent } = recordingQueue();
+    const p = payload();
 
-    expect(res.status).toBe(200);
+    const res = await postWith(queue, JSON.stringify(p));
+    expect(await res.json()).toEqual({ status: 'stored' });
+    expect(await count('leads')).toBe(0);
+
+    const [result] = await deliver(sent);
     expect(await count('leads')).toBe(1);
+    expect(result?.explicitAcks).toEqual([result?.id]);
+    expect(result?.retryMessages).toEqual([]);
+    expect(logs).toContainEqual(
+      expect.stringContaining(
+        `"event":"queue_message","submissionId":"${p.data.submissionId}","status":"created"`,
+      ),
+    );
   });
 
-  it('si la interpretación falla, el envío queda guardado con su error y Tally recibe 200', async () => {
+  it('si la interpretación falla, el envío queda con su error, el mensaje se confirma y Tally recibió 200', async () => {
+    const { queue, sent } = recordingQueue();
     await env.DB.prepare(
       `CREATE TRIGGER falla_simulada BEFORE INSERT ON lead_events
        BEGIN SELECT RAISE(ABORT, 'falla simulada'); END`,
     ).run();
-    const body = JSON.stringify(payload());
 
-    const res = await exports.default.fetch('http://localhost/api/webhooks/tally', {
-      method: 'POST',
-      headers: { 'tally-signature': await sign(body) },
-      body,
-    });
+    const res = await postWith(queue, JSON.stringify(payload()));
+    const [result] = await deliver(sent);
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: 'stored' });
-    expect(await count('submissions')).toBe(1);
     expect(await count('leads')).toBe(0);
+    const row = await env.DB.prepare('SELECT lead_id, error FROM submissions').first<{
+      lead_id: string | null;
+      error: string | null;
+    }>();
+    expect(row?.lead_id).toBeNull();
+    expect(row?.error).toMatch(/^store_failed: .*falla simulada/);
+    // El cron lo vuelve a encolar; la cola no lo reintenta por su cuenta.
+    expect(result?.explicitAcks).toEqual([result?.id]);
+  });
+
+  it('el mismo mensaje dos veces no duplica nada', async () => {
+    const id = await store(payload());
+
+    await deliver([{ submissionId: id }]);
+    await deliver([{ submissionId: id }], 2);
+
+    expect(await count('leads')).toBe(1);
+    expect(await count('lead_events')).toBe(1);
+    expect(logs).toContainEqual(
+      expect.stringContaining(`"submissionId":"${id}","status":"already_processed","attempts":2`),
+    );
+  });
+
+  it('un mensaje sin submissionId o de un envío que no existe se confirma sin hacer nada', async () => {
+    const results = await deliver([{ otro: 'dato' }, 'texto', { submissionId: 'no-existe' }]);
+
+    expect(results.map((r) => r.explicitAcks)).toEqual(results.map((r) => [r.id]));
+    expect(await count('leads')).toBe(0);
+    expect(logs.filter((line) => line.includes('"status":"invalid"'))).toHaveLength(2);
+    expect(logs).toContainEqual(
+      expect.stringContaining('"submissionId":"no-existe","status":"not_found"'),
+    );
   });
 });
 
-describe('cron', () => {
-  it(`procesa hasta ${String(PENDING_BATCH_SIZE)} pendientes por corrida, los sin error primero`, async () => {
+describe('cron (tarea 3a)', () => {
+  const NOW = new Date('2026-12-29T12:10:00.000Z');
+
+  it(`encola hasta ${String(PENDING_BATCH_SIZE)} pendientes viejos, los sin error primero, y no procesa nada`, async () => {
     const ids: string[] = [];
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < PENDING_BATCH_SIZE + 2; i++) {
+      const second = String(i).padStart(2, '0');
       ids.push(
-        await store(
-          withId(payload(), `pendiente-${String(i)}`),
-          `2026-12-29T12:00:0${String(i)}.000Z`,
-        ),
+        await store(withId(payload(), `pendiente-${second}`), `2026-12-29T12:00:${second}.000Z`),
       );
     }
     await env.DB.prepare("UPDATE submissions SET error = 'store_failed: antes' WHERE id = ?")
       .bind(ids[0])
       .run();
+    const { queue, sent } = recordingQueue();
 
-    const ctx = createExecutionContext();
-    worker.scheduled(createScheduledController({ cron: '*/10 * * * *' }), env, ctx);
-    await waitOnExecutionContext(ctx);
+    await enqueuePendingSubmissions(env.DB, queue, NOW);
 
-    expect(await count('leads')).toBe(PENDING_BATCH_SIZE);
-    const { results } = await env.DB.prepare(
-      'SELECT id FROM submissions WHERE lead_id IS NULL ORDER BY id',
-    ).all<{ id: string }>();
-    expect(results.map((r) => r.id)).toEqual(['pendiente-0', 'pendiente-6']);
+    expect(sent).toEqual(ids.slice(1, PENDING_BATCH_SIZE + 1).map((id) => ({ submissionId: id })));
+    expect(await count('leads')).toBe(0);
+  });
+
+  it(`no encola los envíos de menos de ${String(PENDING_MIN_AGE_MS / 60000)} minutos: siguen en la cola`, async () => {
+    const cutoff = new Date(NOW.getTime() - PENDING_MIN_AGE_MS);
+    const viejo = await store(
+      withId(payload(), 'viejo'),
+      new Date(cutoff.getTime() - 1).toISOString(),
+    );
+    await store(withId(payload(), 'reciente'), cutoff.toISOString());
+    const { queue, sent } = recordingQueue();
+
+    await enqueuePendingSubmissions(env.DB, queue, NOW);
+
+    expect(sent).toEqual([{ submissionId: viejo }]);
+  });
+
+  it('si la cola falla, procesa uno directamente para no detener los leads', async () => {
+    const primero = await store(withId(payload(), 'primero'), '2026-12-29T12:00:00.000Z');
+    await store(withId(payload(), 'segundo'), '2026-12-29T12:00:01.000Z');
+    const { queue } = recordingQueue({ fail: true });
+
+    const summary = await enqueuePendingSubmissions(env.DB, queue, NOW);
+
+    expect(summary).toEqual({ found: 2, queued: 0, processedInline: 1 });
+    expect(await count('leads')).toBe(1);
+    await lead(primero);
+    expect(logs).toContainEqual(
+      expect.stringContaining('"event":"queue_send_failed","submissionIds":"primero,segundo"'),
+    );
+  });
+
+  it('el cron programado encola con su hora programada y limpia la sesión de siempre', async () => {
+    const id = await store(payload(), '2026-12-29T12:00:00.000Z');
+    const { queue, sent } = recordingQueue();
+
+    await runCron(queue, NOW.getTime());
+
+    expect(sent).toEqual([{ submissionId: id }]);
+    expect(logs).toContainEqual(expect.stringContaining('"event":"auth_cleanup"'));
   });
 });

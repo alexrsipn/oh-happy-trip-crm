@@ -1,16 +1,13 @@
 // Fase 2, tarea 3a: lo que escriben el webhook de Tally y el cron queda fijo en un snapshot.
-// Se grabó con el código anterior a la reducción de CPU y debe seguir pasando sin cambios: las
-// mismas respuestas, las mismas filas en las cinco tablas (con el JSON guardado tal cual) y los
-// mismos logs. Solo se normalizan los uuids y los instantes de «ahora». Datos inventados.
+// Se grabó con el código anterior a la reducción de CPU. Con la cola de envíos, el webhook encola y
+// el consumidor interpreta, pero las respuestas y las filas de las cinco tablas (con el JSON
+// guardado tal cual) deben quedar idénticas; solo cambian los logs. Se normalizan los uuids y los
+// instantes de «ahora». Datos inventados.
 
-import {
-  createExecutionContext,
-  createScheduledController,
-  waitOnExecutionContext,
-} from 'cloudflare:test';
-import { env, exports } from 'cloudflare:workers';
+import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import worker from '../../src/index';
+import { app } from '../../src/index';
+import { deliver, recordingQueue, runCron as runCronWith } from '../queue-helpers';
 import { FORM_ID, field, keyFor, payload, removeField, seedAssignments, withId } from './helpers';
 
 const URL_WEBHOOK = 'http://localhost/api/webhooks/tally';
@@ -20,6 +17,7 @@ const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
 let logs: string[] = [];
 let startedAt = '';
+let queue = recordingQueue();
 
 beforeEach(async () => {
   startedAt = new Date().toISOString();
@@ -35,6 +33,7 @@ beforeEach(async () => {
     ),
   ]);
   logs = [];
+  queue = recordingQueue();
   vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
     logs.push(args.map(String).join(' '));
   });
@@ -57,11 +56,23 @@ async function sign(text: string): Promise<string> {
   return btoa(String.fromCharCode(...mac));
 }
 
+/** El webhook y después el consumidor, con lo que haya encolado. */
 async function post(text: string, signature?: string) {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   headers['tally-signature'] = signature ?? (await sign(text));
-  const res = await exports.default.fetch(URL_WEBHOOK, { method: 'POST', headers, body: text });
-  return { status: res.status, body: await res.text() };
+  const res = await app.request(
+    URL_WEBHOOK,
+    { method: 'POST', headers, body: text },
+    { ...env, SUBMISSIONS_QUEUE: queue.queue },
+  );
+  const response = { status: res.status, body: await res.text() };
+  await deliverQueued();
+  return response;
+}
+
+async function deliverQueued() {
+  const pending = queue.sent.splice(0);
+  await deliver(pending);
 }
 
 async function sha256(text: string): Promise<string> {
@@ -91,10 +102,10 @@ async function dump(table: string, orderBy: string) {
   return rows;
 }
 
+/** El cron, cuando todo lo guardado en esta prueba ya cuenta como viejo, y luego el consumidor. */
 async function runCron() {
-  const ctx = createExecutionContext();
-  worker.scheduled(createScheduledController({ cron: '*/10 * * * *' }), env, ctx);
-  await waitOnExecutionContext(ctx);
+  await runCronWith(queue.queue, Date.now() + 3 * 60 * 1000);
+  await deliverQueued();
 }
 
 it('el webhook y el cron escriben exactamente lo mismo que antes de la tarea 3a', async () => {
