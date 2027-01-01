@@ -82,7 +82,7 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 | --- | --- | --- | --- | --- | --- |
 | 1 | Base y modo de trabajo | Opus 5.6 | Alto | A | Terminada |
 | 2 | App instalable | opusplan | Medio | A | Falta el iPhone real |
-| 3a | CPU del webhook (arreglo de producción) | Opus 5.6 | Muy alto (`xhigh`) | A | Pendiente |
+| 3a | CPU del webhook (arreglo de producción) | Opus 5.6 | Muy alto (`xhigh`) | A | Falta medir en staging |
 | 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | En pausa: espera la 3a |
 | 4 | Estados, historial y Deshacer | Opus 5.6 | Alto | B | Pendiente |
 | 5 | WhatsApp con plantillas | opusplan | Medio | B | Pendiente |
@@ -139,9 +139,13 @@ La medición de la tarea 3 encontró que **el webhook de Tally ya rebasa el lím
 - Los tres envíos respondieron 200: hoy Cloudflare lo tolera, pero no hay garantía de que siempre lo haga. Si corta el webhook, Tally recibe un error y reintenta. Si el envío ya estaba guardado, el cron lo procesa. No se pierde el lead, pero dependemos de los reintentos.
 - El cron también está cerca del límite, y en la tarea 3 además reintentará los avisos.
 
-- [ ] Perfilar el webhook y el cron con datos inventados (skill `workers-profiling`, o el inspector de `wrangler dev`) y separar el arranque en frío del trabajo de cada solicitud. Por revisar: la verificación de la firma, leer el JSON completo, `interpretSubmission`, `loadContext` y las sentencias que Drizzle arma para el `batch()`, con las preguntas en grupos de 16.
-- [ ] Reducir el costo sin cambiar el comportamiento: primero se guarda, después se interpreta; respuestas 200, 401, 422 y 500 iguales; las mismas filas en `submissions`, `leads`, `lead_events`, `form_questions` y `system_alerts`.
+- [x] Perfilar el webhook y el cron con datos inventados (skill `workers-profiling`, o el inspector de `wrangler dev`) y separar el arranque en frío del trabajo de cada solicitud. Por revisar: la verificación de la firma, leer el JSON completo, `interpretSubmission`, `loadContext` y las sentencias que Drizzle arma para el `batch()`, con las preguntas en grupos de 16.
+  - El arranque no cuenta en el `cpuTime`. Lo caro es el código que corre por primera vez en un isolate nuevo, donde caen casi todos los envíos y crons. Desglose y método en `docs/decisiones.md` (1 de enero de 2027).
+- [x] Reducir el costo sin cambiar el comportamiento: primero se guarda, después se interpreta; respuestas 200, 401, 422 y 500 iguales; las mismas filas en `submissions`, `leads`, `lead_events`, `form_questions` y `system_alerts`.
+  - `test/leads/golden.test.ts` fija respuestas, filas y logs desde antes del cambio y sigue pasando igual.
+  - En local, el webhook en frío bajó de 8.7–9.3 ms a 2.7–3.0 ms y el cron en frío de 4.9–5.3 ms a 1.5–1.6 ms.
 - [ ] Medir otra vez en staging, igual que arriba, con al menos 5 envíos y 3 corridas del cron.
+  - Línea base del 1 de enero de 2027, con el código de `main` de ese día: webhook 21 y 23 ms en frío, 8 en caliente; cron 9 y 7 en frío, 1 en caliente; `health` 2.
 
 **Aceptación:** en staging, el webhook y el cron quedan en 7 ms o menos en cada medición, lo que deja espacio para 3 avisos. Pasan todas las pruebas de la API, incluidas las de la regla 1. Se anota en `docs/decisiones.md` qué costaba y qué se cambió.
 
