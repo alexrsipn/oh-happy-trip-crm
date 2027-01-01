@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { TrieRouter } from 'hono/router/trie-router';
 import { secureHeaders } from 'hono/secure-headers';
 import type { HealthResponse } from '@oht/shared';
 import { deleteExpiredAuthRows } from './auth/cleanup';
@@ -15,7 +16,11 @@ import { requireAppMode } from './mode/work-mode';
 import { workModeRoutes } from './mode/routes';
 import { tallyWebhook } from './webhooks/tally';
 
-export const app = new Hono<AppEnv>().basePath('/api');
+// TrieRouter desde el arranque (fase 2, tarea 3a). El router por omisión (SmartRouter) prueba
+// RegExpRouter en la primera solicitud de cada isolate, falla con estas rutas y cae en TrieRouter:
+// armar los dos costaba ~1 ms de CPU en cada envío de Tally. Con TrieRouter las rutas se insertan
+// al arrancar (que, según lo medido, no cuenta en el CPU de la solicitud) y coinciden igual.
+export const app = new Hono<AppEnv>({ router: new TrieRouter() }).basePath('/api');
 
 // Encabezados de seguridad en toda respuesta de la API, también en 401, 404 y 500. Las páginas
 // los reciben de apps/web/public/_headers, que Cloudflare no aplica a lo que responde el Worker.
