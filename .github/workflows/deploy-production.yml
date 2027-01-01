@@ -41,8 +41,10 @@ jobs:
       - name: Comprobar que este commit ya se publicó en staging
         env:
           GH_TOKEN: ${{ github.token }}
+        # Se cuentan las corridas con conclusion success en lugar de filtrar con status=success:
+        # ese filtro de la API devolvió 0 para una corrida ya terminada con éxito (1 de enero de 2027).
         run: |
-          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-staging.yml/runs?head_sha=$GITHUB_SHA&status=success" --jq '.total_count')
+          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-staging.yml/runs?head_sha=$GITHUB_SHA" --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')
           test "$count" -gt 0 || { echo "::error::El commit $GITHUB_SHA no se ha publicado con éxito en staging"; exit 1; }
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
