@@ -15,6 +15,7 @@
     "invite": "node scripts/invite.ts",
     "revoke": "node scripts/revoke.ts",
     "mode": "node scripts/mode.ts",
+    "vapid": "node scripts/vapid.ts",
     "import:sheet": "node scripts/import-sheet.ts",
     "fake-leads": "node scripts/fake-leads.ts"
   },

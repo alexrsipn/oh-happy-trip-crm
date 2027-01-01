@@ -45,7 +45,7 @@ const userId = (email: string) => `(SELECT id FROM users WHERE email = ${normali
 export function summary(email: string): Statement {
   return {
     step: 'summary',
-    sql: `SELECT u.id, u.disabled_at IS NOT NULL AS disabled, (SELECT count(*) FROM passkeys p WHERE p.user_id = u.id) AS passkeys, (SELECT count(*) FROM sessions s WHERE s.user_id = u.id) AS sessions, (SELECT count(*) FROM access_codes c WHERE c.user_id = u.id AND c.used_at IS NULL) AS codes FROM users u WHERE u.email = ${normalized(email)};`,
+    sql: `SELECT u.id, u.disabled_at IS NOT NULL AS disabled, (SELECT count(*) FROM passkeys p WHERE p.user_id = u.id) AS passkeys, (SELECT count(*) FROM sessions s WHERE s.user_id = u.id) AS sessions, (SELECT count(*) FROM access_codes c WHERE c.user_id = u.id AND c.used_at IS NULL) AS codes, (SELECT count(*) FROM push_subscriptions ps WHERE ps.user_id = u.id) AS push FROM users u WHERE u.email = ${normalized(email)};`,
   };
 }
 

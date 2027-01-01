@@ -6,6 +6,7 @@
 -- sesión (cerrar sesión, npm run revoke, recuperar el acceso, vencer) se borra también el aviso:
 -- un teléfono perdido deja de recibirlos sin código extra.
 -- endpoint, p256dh y auth los entrega el navegador; nunca salen en logs ni en respuestas.
+-- app_origin: el origen de la app que la activó; el aviso abre el cliente en esa dirección.
 CREATE TABLE push_subscriptions (
   id           TEXT PRIMARY KEY,
   session_hash TEXT NOT NULL REFERENCES sessions(token_hash) ON DELETE CASCADE,
@@ -13,6 +14,7 @@ CREATE TABLE push_subscriptions (
   endpoint     TEXT NOT NULL UNIQUE,
   p256dh       TEXT NOT NULL,
   auth         TEXT NOT NULL,
+  app_origin   TEXT NOT NULL,
   created_at   TEXT NOT NULL,
   updated_at   TEXT NOT NULL
 );

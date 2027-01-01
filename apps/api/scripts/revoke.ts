@@ -103,10 +103,12 @@ interface Summary {
   passkeys: number;
   sessions: number;
   codes: number;
+  /** Dispositivos con avisos de cliente nuevo; se borran con sus sesiones. */
+  push: number;
 }
 
 function describe(s: Summary): string {
-  return `${s.id} (${env}): ${String(s.passkeys)} llaves, ${String(s.sessions)} sesiones abiertas, ${String(s.codes)} códigos sin usar${s.disabled ? ', desactivada' : ''}`;
+  return `${s.id} (${env}): ${String(s.passkeys)} llaves, ${String(s.sessions)} sesiones abiertas, ${String(s.codes)} códigos sin usar, ${String(s.push)} con avisos${s.disabled ? ', desactivada' : ''}`;
 }
 
 interface KeyRow {

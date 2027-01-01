@@ -74,7 +74,7 @@ No llega a staging ni a producción: esas compilaciones arrancan con `src/main.t
 - Los encabezados de seguridad de las páginas (CSP, `X-Frame-Options`, `Referrer-Policy`, HSTS) están en `apps/web/public/_headers`; los de `/api/*`, en `apps/api/src/index.ts`, porque Cloudflare no aplica `_headers` a lo que responde el Worker.
 - Producción solo acepta un commit de `main` que ya se publicó con éxito en staging con Deploy staging; una rama publicada a mano no cuenta.
 - Producción usa el dominio propio `app.ohhappytrip.com` (`routes` con `custom_domain` y `workers_dev: false`, solo en `env.production`). Al publicar, Cloudflare crea el registro DNS y el certificado; no crees un registro `app` a mano. Antes del primer Deploy production: la zona `ohhappytrip.com` activa en Cloudflare, el permiso **Zone → Workers Routes → Edit** para esa zona en el token de GitHub y el secreto `TALLY_SIGNING_SECRET` de producción cargado (ver Webhook de Tally).
-- Deploy production revisa, antes de migrar, que los servidores de nombres de `ohhappytrip.com` sean de Cloudflare y que el Worker de producción tenga `TALLY_SIGNING_SECRET`; si falta algo, se detiene sin tocar la base. Después de publicar prueba `https://app.ohhappytrip.com/api/health`, con reintentos mientras se emite el certificado.
+- Deploy production revisa, antes de migrar, que los servidores de nombres de `ohhappytrip.com` sean de Cloudflare y que el Worker de producción tenga `TALLY_SIGNING_SECRET`, `VAPID_PRIVATE_JWK` y `VAPID_SUBJECT`; si falta algo, se detiene sin tocar la base. Deploy staging hace la misma revisión de secretos en staging. La lista de cada flujo debe coincidir con `secrets.required` de `wrangler.jsonc` (lo comprueba `wrangler-config.test.mts`). Después de publicar prueba `https://app.ohhappytrip.com/api/health`, con reintentos mientras se emite el certificado.
 - Deploy staging (branch) no aplica migraciones: la rama debe traer las mismas de `main` y staging no debe tener pendientes. Una rama atrasada primero trae `main`. Staging corre la rama hasta el próximo push a `main`.
 - Deploy staging (branch) se corre desde `main` (Use workflow from: main) y se detiene, antes de instalar nada, si la rama difiere de `main` en `apps/api/wrangler.jsonc`, `migrations/`, algún `package.json`, el lockfile, `.nvmrc`, `.npmrc` o `.github/`, o si trae otra configuración de Wrangler (`wrangler.json`, `wrangler.toml`, `.wrangler/`): esos cambios llegan por `main`, porque el token de Cloudflare también sirve para producción.
 - Deploy staging (branch) tiene dos trabajos. `build` corre el código de la rama (pruebas, compilación y armado del Worker) sin el token. `deploy`, en otra máquina, hace checkout de `main`, instala con su lockfile y sube con `--no-bundle` lo que `build` dejó compilado. `apps/api/scripts/wrangler-config.test.mts` vigila esa separación.
@@ -153,6 +153,22 @@ npm run import:sheet -w @oht/api -- --env local --apply    # escribe y comprueba
 - Solo corre en modo hoja. En modo app se niega, también en modo de prueba, y cada sentencia lleva además la condición del modo.
 - La salida solo lleva totales: nunca nombres, teléfonos ni correos.
 - `npm run db:reset:local -w @oht/api` borra de tu Mac la base local con los datos importados.
+
+## Avisos de cliente nuevo
+
+Cada cliente que llega de Tally avisa a los dispositivos de la dueña (`docs/diseno.md`, Avisos). El aviso sale del consumidor de la cola; si falla, el cron lo reintenta hasta 5 veces en un día y, si no sale, abre el aviso `push_failed` en Campos. Lo que se mandó y lo que no queda en `push_deliveries`, 30 días.
+
+- Las llaves VAPID son secretos distintos en cada ambiente y se cargan **antes** de integrar código que los exija. Desde `apps/api`:
+
+  ```sh
+  npm run vapid -w @oht/api -- --env staging --subject mailto:<correo>
+  npm run vapid -w @oht/api -- --env production --subject mailto:<correo>   # pide escribir production
+  npm run vapid -w @oht/api -- --env local --subject mailto:<correo>        # agrega a .dev.vars
+  ```
+
+- El script genera la llave, la carga con `wrangler secret bulk` por stdin y no la muestra. Si el ambiente ya tiene llave, se detiene: cambiarla deja sin avisos a cada dispositivo hasta que los vuelva a activar (`--replace` para hacerlo de todos modos).
+- La suscripción de un dispositivo está ligada a su sesión: cerrar sesión, `npm run revoke`, recuperar el acceso o que la sesión venza la borra. `revoke` muestra cuántos dispositivos con avisos le quedan a la persona.
+- Solo se aceptan los servicios de avisos de Apple, Google, Mozilla y Microsoft (`apps/api/src/push/endpoint.ts`).
 
 ## Modo de trabajo
 
