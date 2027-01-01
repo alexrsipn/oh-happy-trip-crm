@@ -117,7 +117,11 @@ describe('processSubmission', () => {
     const p = payload();
     const id = await store(p);
 
-    expect(await processSubmission(db, id)).toEqual({ status: 'created', leadId: leadIdFor(id) });
+    expect(await processSubmission(db, id)).toEqual({
+      status: 'created',
+      leadId: leadIdFor(id),
+      notices: 0,
+    });
 
     const row = await lead(id);
     expect(row).toMatchObject({

@@ -88,8 +88,8 @@ export default {
       ]).then(() => undefined),
     );
   },
-  // Cola de envíos (wrangler.jsonc): interpreta cada envío que encolan el webhook o el cron y
-  // manda los avisos del lead que crea.
+  // Cola de envíos (wrangler.jsonc): interpreta cada envío que encolan el webhook o el cron y,
+  // en un mensaje aparte, manda los avisos del lead que crea.
   async queue(batch, env) {
     await consumeSubmissions(batch, env);
   },

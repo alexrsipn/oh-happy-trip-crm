@@ -83,7 +83,7 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 | 1 | Base y modo de trabajo | Opus 5.6 | Alto | A | Terminada |
 | 2 | App instalable | opusplan | Medio | A | Falta el iPhone real |
 | 3a | CPU del webhook (arreglo de producción) | Opus 5.6 | Muy alto (`xhigh`) | A | Terminada: cola de envíos, ≤ 6 ms en staging |
-| 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | Detenida: el consumidor con el aviso pasa de 10 ms en staging |
+| 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | Falta medir en staging el aviso en su propio mensaje y probar `npm run revoke` |
 | 4 | Estados, historial y Deshacer | Opus 5.6 | Alto | B | Pendiente |
 | 5 | WhatsApp con plantillas | opusplan | Medio | B | Pendiente |
 | 6 | Edición y próximo contacto | opusplan | Medio | B | Pendiente |
@@ -177,7 +177,7 @@ Empieza con una medición: cifrar el aviso consume procesador y el plan gratuito
 - [x] Botón “Activar avisos”. iOS solo muestra el permiso [cuando la persona toca un botón](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers) dentro de la app instalada.
   - En la hoja de la cuenta, solo para la dueña y con la app instalada. `subscribe()` es lo primero que espera el toque.
 - [x] El cliente se guarda primero y se avisa después. Si el aviso falla, el cron lo reintenta y Tally recibe 200.
-  - El aviso se crea en el mismo `batch()` que el lead y lo manda el consumidor de la cola. El cron reintenta hasta 5 veces en un día; si no sale, abre `push_failed` en Campos.
+  - El aviso se crea en el mismo `batch()` que el lead y sale en su propio mensaje de la cola. El cron reintenta hasta 5 veces en un día; si no sale, abre `push_failed` en Campos.
 - [x] Un aviso por cliente y dispositivo. Importar o completar datos no avisa.
 - [x] Texto sin nombre ni teléfono: “Cliente nuevo: Disney World”. Al tocarlo abre su detalle.
   - Dice el destino tal como está en el catálogo: “Cliente nuevo: Disney World, FL”.
@@ -196,6 +196,7 @@ Empieza con una medición: cifrar el aviso consume procesador y el plan gratuito
 - CPU con `wrangler tail`, 10 envíos de la copia del formulario con 90 s entre cada uno y un dispositivo suscrito. Los 10 avisos salieron (201):
   - Webhook: 4, 4, 3, 7, 4, 2, 2, 2, 6 y 2 ms.
   - Consumidor de la cola con el aviso: 6, 12, 8, 10, 6, 13, 11, 13, 6 y 6 ms. Seis pasan de 7 ms y cuatro pasan de 10 ms, aunque ninguna falló. En la tarea 3a, sin aviso, el consumidor gastaba de 1 a 6 ms. **No cumple:** se detiene la tarea hasta decidir qué hacer.
+  - Alex eligió mandar el aviso en su propio mensaje de la cola, en otra invocación. Falta medirlo con otros 10 envíos.
 - Falta: dar de baja el dispositivo con `npm run revoke` y confirmar que ya no recibe nada.
 
 Si la medición no cabe en el límite, se detiene la tarea y se decide entre simplificar o activar el plan de 5 USD al mes. El correo de Tally sigue como segundo aviso.
