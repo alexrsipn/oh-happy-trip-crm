@@ -153,9 +153,27 @@ it('el webhook y el cron escriben exactamente lo mismo que antes de la tarea 3a'
   // Sin pendientes, el cron no cambia nada.
   await runCron();
 
+  // E: falla la lectura del contexto. El error guardado lleva el mensaje de D1 tal cual.
+  const e = withId(payload(), 'golden-e');
+  await env.DB.prepare(
+    `INSERT INTO submissions (id, source, form_id, submitted_at, received_at, payload)
+     VALUES (?, 'tally', ?, ?, '2026-12-31T13:00:00.000Z', ?)`,
+  )
+    .bind(e.data.submissionId, e.data.formId, e.data.createdAt, JSON.stringify(e))
+    .run();
+  await env.DB.prepare('ALTER TABLE form_questions RENAME TO form_questions_fuera').run();
+  try {
+    await runCron();
+  } finally {
+    await env.DB.prepare('ALTER TABLE form_questions_fuera RENAME TO form_questions').run();
+  }
+  const afterReadFailure = await dump('submissions', 'id');
+  await runCron();
+
   expect({
     responses,
     afterFailure,
+    afterReadFailure,
     submissions: await dump('submissions', 'id'),
     leads: await dump('leads', 'id'),
     leadEvents: await dump('lead_events', 'lead_id, type'),
