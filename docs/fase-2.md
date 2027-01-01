@@ -83,7 +83,7 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 | 1 | Base y modo de trabajo | Opus 5.6 | Alto | A | Terminada |
 | 2 | App instalable | opusplan | Medio | A | Falta el iPhone real |
 | 3a | CPU del webhook (arreglo de producción) | Opus 5.6 | Muy alto (`xhigh`) | A | Terminada: cola de envíos, ≤ 6 ms en staging |
-| 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | Falta probar `npm run revoke` |
+| 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | Hecha |
 | 4 | Estados, historial y Deshacer | Opus 5.6 | Alto | B | Pendiente |
 | 5 | WhatsApp con plantillas | opusplan | Medio | B | Pendiente |
 | 6 | Edición y próximo contacto | opusplan | Medio | B | Pendiente |
@@ -202,7 +202,7 @@ Empieza con una medición: cifrar el aviso consume procesador y el plan gratuito
   - Consumidor que crea el lead: 4, 4, 4, 4, 9, 4, 2, 4, 2 y 2 ms.
   - Consumidor que manda el aviso: 2, 4, 3, 3, 6, 3, 2, 2, 2 y 2 ms.
   - **Cumple:** ninguna invocación pasa de 10 ms y el aviso no pasa de 7. El 9 del consumidor que crea el lead es código de la 3a, que no cambió: queda a la vista en la revisión diaria.
-- Falta: dar de baja el dispositivo con `npm run revoke` y confirmar que ya no recibe nada.
+- Alex dio de baja su dispositivo con `npm run revoke` en staging, sin problemas, y después volvió a activar los avisos. Que la baja borra la suscripción y sus avisos lo cubren también las pruebas (`test/push/notices.test.ts`).
 
 Si la medición no cabe en el límite, se detiene la tarea y se decide entre simplificar o activar el plan de 5 USD al mes. El correo de Tally sigue como segundo aviso.
 
