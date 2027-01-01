@@ -12,6 +12,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { initials } from '../leads/format';
+import { LeadChanges } from '../leads/lead-changes';
 import { LeadsApi } from '../leads/leads.api';
 import { WorkModeService } from '../mode/work-mode.service';
 import { AppBadge } from '../pwa/app-badge.service';
@@ -188,6 +189,7 @@ import { PushService, pushSupported } from '../pwa/push.service';
 export class AccountSheet {
   protected readonly auth = inject(AuthService);
   private readonly leads = inject(LeadsApi);
+  private readonly changes = inject(LeadChanges);
   protected readonly workMode = inject(WorkModeService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
@@ -281,6 +283,7 @@ export class AccountSheet {
       this.busy.set(false);
     }
     this.leads.clear();
+    this.changes.clear();
     this.workMode.clear();
     // El servidor ya borró la suscripción con la sesión; el dispositivo también la suelta.
     void this.push.unsubscribe();

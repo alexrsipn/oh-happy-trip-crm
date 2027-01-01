@@ -1,11 +1,14 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import type {
+  LeadActionRequest,
+  LeadChangeResponse,
   LeadDetail,
   LeadListItem,
   LeadListResponse,
   LeadStatusId,
   LeadSummary,
+  LeadUndoRequest,
 } from '@oht/shared';
 import { firstValueFrom } from 'rxjs';
 
@@ -47,6 +50,24 @@ export class LeadsApi {
 
   detail(id: string): Promise<LeadDetail> {
     return firstValueFrom(this.http.get<LeadDetail>(`/api/leads/${encodeURIComponent(id)}`));
+  }
+
+  /** Cambia el estado. Repetir el mismo `requestId` no repite el cambio. */
+  change(id: string, body: LeadActionRequest): Promise<LeadChangeResponse> {
+    return firstValueFrom(
+      this.http.post<LeadChangeResponse>(`/api/leads/${encodeURIComponent(id)}/actions`, body),
+    );
+  }
+
+  undo(id: string, body: LeadUndoRequest): Promise<LeadChangeResponse> {
+    return firstValueFrom(
+      this.http.post<LeadChangeResponse>(`/api/leads/${encodeURIComponent(id)}/undo`, body),
+    );
+  }
+
+  /** El renglón de un cliente que acaba de cambiar, para que el detalle abra al día. */
+  remember(lead: LeadListItem): void {
+    this.seen.set(lead.id, lead);
   }
 
   /** Lo marca como abierto solo para quien entró (docs/diseno.md, Clientes). */

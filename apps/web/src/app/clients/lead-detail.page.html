@@ -1,12 +1,12 @@
 <!-- Sin cliente (cargando o no encontrado) la barra va en blanco: el color siempre es un estado. -->
-<div class="barra st-{{ lead()?.status ?? 'ninguno' }}">
+<div class="barra st-{{ washFrom() ?? lead()?.status ?? 'ninguno' }}">
   <button #backButton type="button" class="redondo" aria-label="Volver a Clientes" (click)="back()">
     <oht-icon name="back" />
   </button>
   <span class="nombre-barra" [class.visible]="scrolled()" aria-hidden="true">{{ name() }}</span>
 </div>
 
-<div class="vista" (scroll)="onScroll($event)">
+<div class="vista" [class.con-acciones]="workMode.canEdit()" (scroll)="onScroll($event)">
   @if (notFound()) {
     <div class="no-encontrado" role="alert">
       <h1>No encontramos a este cliente</h1>
@@ -15,14 +15,40 @@
     </div>
   } @else if (lead(); as l) {
     <!-- Un div y no un header: dentro de la región del detalle, header sería otro «banner». -->
-    <div class="cabeza st-{{ l.status }}">
-      <span class="avatar grande" aria-hidden="true">{{ letters() }}</span>
+    <!-- Al cambiar de estado, el fondo es el anterior y la mancha del nuevo crece hasta cubrirlo. -->
+    <div class="cabeza st-{{ washFrom() ?? l.status }}">
+      @if (washFrom()) {
+        <i class="mancha st-{{ l.status }}" aria-hidden="true"></i>
+      }
+      <span class="avatar grande st-{{ l.status }}" aria-hidden="true">{{ letters() }}</span>
       <div>
         <h1 #title>{{ name() }}</h1>
         <p>
           <strong>{{ statusName() }}</strong>, {{ l.destination ?? 'destino por definir' }} ·
           {{ waited() }}
         </p>
+        <!-- El renglón de la lista no trae el teléfono: su lugar queda apartado mientras llega. -->
+        <div class="telefono">
+          @if (full(); as d) {
+            @if (d.phone; as phone) {
+              <span>{{ phone }}</span>
+              <button type="button" class="copiar" (click)="copyPhone(phone)">
+                {{
+                  copied() === 'yes' ? 'Copiado' : copied() === 'failed' ? 'No se copió' : 'Copiar'
+                }}<span class="solo-lector"> teléfono</span>
+              </button>
+              <span class="solo-lector" role="status">{{
+                copied() === 'yes'
+                  ? 'Teléfono copiado'
+                  : copied() === 'failed'
+                    ? 'No se pudo copiar el teléfono'
+                    : ''
+              }}</span>
+            } @else {
+              <span>Sin teléfono</span>
+            }
+          }
+        </div>
       </div>
     </div>
 
@@ -63,7 +89,7 @@
         @case ('viaje') {
           <!--
             Primero lo que decide la cotización, después las notas de Andy y al final cómo
-            contactar y de dónde llegó. El destino ya va en el encabezado.
+            contactar y de dónde llegó. El destino y el teléfono ya van en el encabezado.
           -->
           <dl>
             <div>
@@ -74,6 +100,12 @@
               <dt>Personas</dt>
               <dd>{{ party() }}</dd>
             </div>
+            @if (reservedOn(); as day) {
+              <div>
+                <dt>Reservó</dt>
+                <dd>{{ day }}</dd>
+              </div>
+            }
             @if (full(); as d) {
               <div>
                 <dt>Presupuesto</dt>
@@ -109,10 +141,6 @@
           <h2>Contacto y origen</h2>
           <dl>
             @if (full(); as d) {
-              <div>
-                <dt>Teléfono</dt>
-                <dd>{{ d.phone ?? 'No llegó' }}</dd>
-              </div>
               <div>
                 <dt>Correo</dt>
                 <dd>{{ d.email ?? 'No llegó' }}</dd>
@@ -186,3 +214,12 @@
     </div>
   }
 </div>
+
+@if (lead(); as l) {
+  @if (!notFound()) {
+    <oht-lead-actions [status]="l.status" [name]="name()" [lead]="full()" (stale)="reload()" />
+  }
+}
+@if (celebrating()) {
+  <oht-star-burst (done)="celebrating.set(false)" />
+}

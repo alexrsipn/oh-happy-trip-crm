@@ -131,6 +131,10 @@ export function eventText(event: LeadEventView): string {
       return event.fromStatus && event.toStatus
         ? `Pasó de ${leadStatusName(event.fromStatus)} a ${leadStatusName(event.toStatus)}`
         : 'Cambió de estado';
+    case 'status_undone':
+      return event.toStatus
+        ? `Se deshizo: volvió a ${leadStatusName(event.toStatus)}`
+        : 'Se deshizo un cambio';
     default:
       return event.type;
   }

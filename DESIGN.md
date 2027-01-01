@@ -227,6 +227,12 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.pill}"
     size: "44px"
+  button-copy:
+    backgroundColor: "#ffffffc9"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    padding: "0 14px"
+    height: "44px"
   tabs:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink-soft}"
@@ -440,6 +446,10 @@ Llenos, redondos y seguros, hechos para el pulgar.
 ### Action Bar (detalle)
 Máximo tres botones en píldora de 50 px, con 8 px entre ellos, sobre blanco con una línea superior. La acción siguiente va en `blue` con texto blanco, WhatsApp en `whatsapp` y las demás en `status-por-cotizar` con texto `blue-deep`. "Más" es un botón circular de 50 px con tres puntos.
 
+Relleno de 10 px arriba, 14 px a los lados y 20 px abajo más el área segura. En el teléfono la acción siguiente ocupa el ancho libre; desde 900 px los botones van a la izquierda, sin estirarse.
+
+**Teléfono y "Copiar" (`button-copy`):** en el encabezado, debajo del resumen, el número en 600 y a su lado una píldora de 44 px con el mismo blanco translúcido del botón de volver. Al copiar dice "Copiado" 2 s, sin cambiar de ancho.
+
 ### Chips (filtros)
 - **Style:** píldoras de 44 px con texto 14.5 px en 600. "Todos" usa `neutral-fill`; cada estado, su fondo pastel. Siempre muestran el conteo; con una búsqueda, el de los que coinciden.
 - **State:** el elegido gana un borde `ink` de 2 px; los demás tienen un borde transparente del mismo grosor para no mover el texto.
@@ -487,9 +497,9 @@ Si el detalle mide menos de 304 px (zoom de página), las tres columnas no caben
 - **Hoja:** sube desde abajo sobre `scrim`, blanca, con esquinas superiores de 20 px y 18 px de relleno; entra en 220 ms (`ease-out`), desde 70 px abajo y al 90 %.
 - **Modo hoja (cuenta):** caja informativa (`info-box`) a todo el ancho de la hoja, debajo del rol y antes de los botones. Texto Body en `ink`: "Trabajando en la hoja" en 600 y el resto en 400. Sin ícono, borde ni botón: es un estado que Andy no cambia. En modo app no aparece ni deja espacio.
 - **Menú "Más":** renglones de 56 px con ícono, 14 px de separación y línea inferior. Las opciones destructivas, en `urgent`.
-- **Aviso (toast):** `ink` con texto blanco, esquinas de 13 px, 52 px de alto, flotando a 14 px de los lados y por encima de la barra inferior. La acción ("Deshacer") va en `sun` y 700. Dura 7 s.
+- **Aviso (toast):** `ink` con texto blanco, esquinas de 13 px, 52 px de alto, flotando a 14 px de los lados y por encima de la barra inferior o, con el detalle abierto, de la barra de acciones. La acción ("Deshacer") va en `sun` y 700. Dura 7 s.
 - **Versión nueva (`toast-update`):** el mismo aviso con "Actualizar" en `sun` y 700. No caduca: se queda hasta que se toca.
-- **Franja de conexión (`connection-strip`):** 36 px de alto, Label 600 en blanco, esquinas de 13 px, a 14 px de los lados y por encima de la barra inferior; con el detalle abierto, o desde 700 px, a 14 px del borde inferior más el área segura. Fondo `ink` sin red; al reconectar, `status-reservado-avatar` (`connection-strip-back`, blanco encima con contraste AA). Entra y sale con `opacity` y `transform` en 220 ms; con `prefers-reduced-motion`, solo `opacity`.
+- **Franja de conexión (`connection-strip`):** 36 px de alto, Label 600 en blanco, esquinas de 13 px, a 14 px de los lados y por encima de la barra inferior; con el detalle abierto, por encima de la barra de acciones. Si no hay ninguna barra abajo, a 14 px del borde inferior más el área segura. Fondo `ink` sin red; al reconectar, `status-reservado-avatar` (`connection-strip-back`, blanco encima con contraste AA). Entra y sale con `opacity` y `transform` en 220 ms; con `prefers-reduced-motion`, solo `opacity`.
 - **Ícono de la app:** castillo de arena propio sobre `blue`, con el dibujo dentro del 80 % central para que la máscara de Android y iPadOS no lo corte. Es provisional: se reemplaza su SVG fuente.
 
 ### Segmented Control

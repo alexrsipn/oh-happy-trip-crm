@@ -84,7 +84,7 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 | 2 | App instalable | opusplan | Medio | A | Falta el iPhone real |
 | 3a | CPU del webhook (arreglo de producción) | Opus 5.6 | Muy alto (`xhigh`) | A | Terminada: cola de envíos, ≤ 6 ms en staging |
 | 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | Hecha |
-| 4 | Estados, historial y Deshacer | Opus 5.6 | Alto | B | Pendiente |
+| 4 | Estados, historial y Deshacer | Opus 5.6 | Alto | B | En revisión |
 | 5 | WhatsApp con plantillas | opusplan | Medio | B | Pendiente |
 | 6 | Edición y próximo contacto | opusplan | Medio | B | Pendiente |
 | 7 | Alta rápida y duplicados | opusplan | Medio | B | Pendiente |
@@ -210,14 +210,16 @@ Si la medición no cabe en el límite, se detiene la tarea y se decide entre sim
 
 ### 4. Estados, historial y Deshacer
 
-- [ ] Barra de acciones según la tabla de `docs/diseno.md`, dentro del detalle en pantallas grandes.
-- [ ] Cada cambio guarda estado e historial en la misma operación y compara `version`. Si otra persona lo cambió antes, la app muestra cómo quedó.
-- [ ] Deshacer durante unos segundos. Agrega un evento; nunca borra historial.
-- [ ] “Ya reservó” pide solo la fecha de reservación, con hoy como valor inicial. La fase 3 la necesita para calcular los 30 días de la comisión.
-- [ ] “Perdido” pide un motivo opcional. “Reabrir” regresa al estado anterior.
-- [ ] El teléfono sube al encabezado, con “Copiar” (decisión 1).
+- [x] Barra de acciones según la tabla de `docs/diseno.md`, dentro del detalle en pantallas grandes.
+- [x] Cada cambio guarda estado e historial en la misma operación y compara `version`. Si otra persona lo cambió antes, la app muestra cómo quedó.
+- [x] Deshacer durante unos segundos. Agrega un evento; nunca borra historial.
+- [x] “Ya reservó” pide solo la fecha de reservación, con hoy como valor inicial. La fase 3 la necesita para calcular los 30 días de la comisión.
+- [x] “Perdido” pide un motivo opcional. “Reabrir” regresa al estado anterior.
+- [x] El teléfono sube al encabezado, con “Copiar” (decisión 1).
 
 Va en dos PR, porque “Deploy staging (branch)” rechaza migraciones: primero la base y la API, que no se ven; después las pantallas, que se revisan en staging desde su rama.
+
+Falta revisar las pantallas en staging con el iPhone.
 
 **Aceptación:** pruebas de cada transición permitida y prohibida, de dos cambios simultáneos y de Deshacer después de un cambio ajeno. Repetir la misma petición no duplica el evento.
 

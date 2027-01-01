@@ -362,8 +362,8 @@ describe('rutas', () => {
     expect(detail.querySelector('.cabeza')?.textContent).toContain('llegó ayer');
     const tabs = [...detail.querySelectorAll('[role=tab]')].map((t) => t.textContent.trim());
     expect(tabs).toEqual(['Viaje', 'Respuestas', 'Historial']);
-    // Fase 1: sin barra de acciones.
-    expect(detail.textContent).not.toContain('WhatsApp');
+    // En modo hoja, sin barra de acciones.
+    expect(detail.querySelector('oht-lead-actions .acciones')).toBeNull();
 
     one(detail, '#pestana-respuestas').click();
     harness.detectChanges();

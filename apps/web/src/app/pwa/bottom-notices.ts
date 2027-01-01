@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ToastService } from '../ui/toast.service';
 import { onReturnToApp } from '../ui/on-return';
 import { ConnectionService } from './connection.service';
 import { NoticeLayout } from './notice-layout';
@@ -7,7 +8,8 @@ import { UpdateService } from './update.service';
 /**
  * Avisos que flotan abajo (docs/diseno.md, App instalada; DESIGN.md, Sheets, Menu y Toast):
  * «Hay una versión nueva», solo con sesión, y la franja de conexión, en todas las pantallas.
- * Van encima de la barra inferior si está a la vista.
+ * También el aviso de un cambio con «Deshacer» (ui/toast.service.ts). Van encima de la barra
+ * inferior o de la barra de acciones, la que esté a la vista.
  */
 @Component({
   selector: 'oht-bottom-notices',
@@ -20,6 +22,17 @@ import { UpdateService } from './update.service';
         <button type="button" (click)="update.apply()">Actualizar</button>
       </div>
     }
+    <!-- Siempre presente: así el lector de pantalla anuncia cada aviso nuevo. -->
+    <div role="status">
+      @if (toast.current(); as t) {
+        <div class="toast">
+          <p>{{ t.message }}</p>
+          @if (t.action; as action) {
+            <button type="button" (click)="action.run()">{{ action.label }}</button>
+          }
+        </div>
+      }
+    </div>
     <div class="franja-lugar" role="status">
       @switch (connection.strip()) {
         @case ('offline') {
@@ -114,13 +127,14 @@ import { UpdateService } from './update.service';
 })
 export class BottomNotices {
   protected readonly update = inject(UpdateService);
+  protected readonly toast = inject(ToastService);
   protected readonly connection = inject(ConnectionService);
   private readonly layout = inject(NoticeLayout);
 
   /** Solo con sesión: en Entrar, Invitación y Recuperar salen los códigos de un solo uso. */
   protected readonly showUpdate = computed(() => this.update.ready() && this.layout.inShell());
   protected readonly bottom = computed(() => {
-    const inset = this.layout.navInset();
+    const inset = Math.max(this.layout.navInset(), this.layout.actionsInset());
     return inset > 0 ? `${String(inset + 14)}px` : 'calc(14px + env(safe-area-inset-bottom))';
   });
 
