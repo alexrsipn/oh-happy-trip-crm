@@ -83,7 +83,7 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 | 1 | Base y modo de trabajo | Opus 5.6 | Alto | A | Terminada |
 | 2 | App instalable | opusplan | Medio | A | Falta el iPhone real |
 | 3a | CPU del webhook (arreglo de producción) | Opus 5.6 | Muy alto (`xhigh`) | A | Terminada: cola de envíos, ≤ 6 ms en staging |
-| 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | Pendiente |
+| 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | Falta medir en staging y probar en el iPhone real |
 | 4 | Estados, historial y Deshacer | Opus 5.6 | Alto | B | Pendiente |
 | 5 | WhatsApp con plantillas | opusplan | Medio | B | Pendiente |
 | 6 | Edición y próximo contacto | opusplan | Medio | B | Pendiente |
@@ -174,13 +174,17 @@ Empieza con una medición: cifrar el aviso consume procesador y el plan gratuito
 
 **Medición hecha el 31 de diciembre de 2026:** cada aviso cuesta menos de 0.5 ms, pero el webhook ya gasta de 14 a 20 ms sin avisos. La tarea sigue después de la 3a. El plan aprobado (avisos ligados a la sesión, tabla de entregas, `sw.js` propio) y el cifrado con su prueba del RFC 8291 están en la rama `phase-2-task-3-push-benchmark`: se reusan `src/push/web-push.ts` y su prueba, y la ruta de medición no se integra. El remitente de las llaves (`VAPID_SUBJECT`) ya lo eligió Alex y va solo en el secreto.
 
-- [ ] Botón “Activar avisos”. iOS solo muestra el permiso [cuando la persona toca un botón](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers) dentro de la app instalada.
-- [ ] El cliente se guarda primero y se avisa después. Si el aviso falla, el cron lo reintenta y Tally recibe 200.
-- [ ] Un aviso por cliente y dispositivo. Importar o completar datos no avisa.
-- [ ] Texto sin nombre ni teléfono: “Cliente nuevo: Disney World”. Al tocarlo abre su detalle.
-- [ ] Número en el ícono con los clientes sin abrir.
-- [ ] Cerrar sesión, `npm run revoke` y desactivar a una persona eliminan también sus avisos. Sin esto, un teléfono perdido seguiría recibiéndolos.
-- [ ] Las llaves de envío son secretos distintos en staging y producción, y el flujo de publicación revisa que existan.
+- [x] Botón “Activar avisos”. iOS solo muestra el permiso [cuando la persona toca un botón](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers) dentro de la app instalada.
+  - En la hoja de la cuenta, solo para la dueña y con la app instalada. `subscribe()` es lo primero que espera el toque.
+- [x] El cliente se guarda primero y se avisa después. Si el aviso falla, el cron lo reintenta y Tally recibe 200.
+  - El aviso se crea en el mismo `batch()` que el lead y lo manda el consumidor de la cola. El cron reintenta hasta 5 veces en un día; si no sale, abre `push_failed` en Campos.
+- [x] Un aviso por cliente y dispositivo. Importar o completar datos no avisa.
+- [x] Texto sin nombre ni teléfono: “Cliente nuevo: Disney World”. Al tocarlo abre su detalle.
+  - Dice el destino tal como está en el catálogo: “Cliente nuevo: Disney World, FL”.
+- [x] Número en el ícono con los clientes sin abrir.
+- [x] Cerrar sesión, `npm run revoke` y desactivar a una persona eliminan también sus avisos. Sin esto, un teléfono perdido seguiría recibiéndolos.
+- [x] Las llaves de envío son secretos distintos en staging y producción, y el flujo de publicación revisa que existan.
+  - `npm run vapid` las genera y las carga. Alex las carga en staging y en producción antes del merge.
 
 **Aceptación:** un envío del formulario copia avisa en menos de 30 segundos con el iPhone bloqueado, una sola vez. Con el servicio de avisos caído, el cliente se guarda. Un dispositivo dado de baja no recibe nada.
 
