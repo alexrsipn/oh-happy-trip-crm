@@ -40,7 +40,15 @@
   "ratelimits": [
     { "name": "AUTH_LIMITER", "namespace_id": "1000", "simple": { "limit": 10, "period": 60 } },
   ],
-  // Los bindings no se heredan: cada ambiente declara su propia base.
+  // Cola de envíos (fase 2, tarea 3a): el webhook guarda el envío y lo encola; el mismo Worker lo
+  // interpreta en otra invocación, con sus propios 10 ms de CPU (src/leads/queue.ts). Un envío por
+  // invocación. Los mensajes solo llevan el id del envío. Si la cola no lo entrega, el cron lo
+  // vuelve a encolar. Las pruebas mandan a otra cola, sin consumidor (vitest.config.ts).
+  "queues": {
+    "producers": [{ "binding": "SUBMISSIONS_QUEUE", "queue": "oh-happy-trip-submissions" }],
+    "consumers": [{ "queue": "oh-happy-trip-submissions", "max_batch_size": 1, "max_retries": 3 }],
+  },
+  // Los bindings no se heredan: cada ambiente declara su propia base y su propia cola.
   "env": {
     "staging": {
       "secrets": { "required": ["TALLY_SIGNING_SECRET"] },
@@ -55,6 +63,14 @@
           "migrations_dir": "../../migrations",
         },
       ],
+      "queues": {
+        "producers": [
+          { "binding": "SUBMISSIONS_QUEUE", "queue": "oh-happy-trip-submissions-staging" },
+        ],
+        "consumers": [
+          { "queue": "oh-happy-trip-submissions-staging", "max_batch_size": 1, "max_retries": 3 },
+        ],
+      },
     },
     "production": {
       // Solo en el dominio propio: con workers.dev abierto, alguien podría registrar su llave en la
@@ -73,6 +89,18 @@
           "migrations_dir": "../../migrations",
         },
       ],
+      "queues": {
+        "producers": [
+          { "binding": "SUBMISSIONS_QUEUE", "queue": "oh-happy-trip-submissions-production" },
+        ],
+        "consumers": [
+          {
+            "queue": "oh-happy-trip-submissions-production",
+            "max_batch_size": 1,
+            "max_retries": 3,
+          },
+        ],
+      },
     },
   },
 }
