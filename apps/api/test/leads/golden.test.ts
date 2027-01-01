@@ -1,8 +1,8 @@
 // Fase 2, tarea 3a: lo que escriben el webhook de Tally y el cron queda fijo en un snapshot.
 // Se grabó con el código anterior a la reducción de CPU. Con la cola de envíos, el webhook encola y
 // el consumidor interpreta, pero las respuestas y las filas de las cinco tablas (con el JSON
-// guardado tal cual) deben quedar idénticas; solo cambian los logs. Se normalizan los uuids y los
-// instantes de «ahora». Datos inventados.
+// guardado tal cual) deben quedar idénticas; solo cambian los logs. Se normalizan los uuids, los
+// instantes de «ahora» y la espera en la cola (waitedMs), que depende del reloj. Datos inventados.
 
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -190,6 +190,8 @@ it('el webhook y el cron escriben exactamente lo mismo que antes de la tarea 3a'
     leadEvents: await dump('lead_events', 'lead_id, type'),
     formQuestions: await dump('form_questions', 'form_id, question_key'),
     systemAlerts: await dump('system_alerts', 'dedupe_key'),
-    logs: logs.filter((line) => !line.includes('"event":"auth_cleanup"')),
+    logs: logs
+      .filter((line) => !line.includes('"event":"auth_cleanup"'))
+      .map((line) => line.replace(/"waitedMs":\d+/, '"waitedMs":"<ms>"')),
   }).toMatchSnapshot();
 });
