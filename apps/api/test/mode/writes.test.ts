@@ -62,6 +62,8 @@ describe('la lista de escrituras permitidas en modo hoja', () => {
         'POST /api/admin/reprocess',
         'POST /api/admin/alerts/:id/resolve',
         'POST /api/leads/:id/read',
+        'PUT /api/push/subscription',
+        'DELETE /api/push/subscription',
       ].sort(),
     );
     for (const route of SHEET_MODE_WRITES) expect(writeRoutes(), route).toContain(route);

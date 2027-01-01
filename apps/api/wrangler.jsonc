@@ -25,7 +25,9 @@
     "run_worker_first": ["/api/*"],
   },
   // Secretos: en local van en .dev.vars; en Cloudflare, con `wrangler secret put --env ...`.
-  "secrets": { "required": ["TALLY_SIGNING_SECRET"] },
+  // VAPID (fase 2, tarea 3): llave privada de los avisos en JWK y su remitente (mailto:), distintos
+  // en cada ambiente. Se cargan con `npm run vapid -w @oht/api -- --env ...`.
+  "secrets": { "required": ["TALLY_SIGNING_SECRET", "VAPID_PRIVATE_JWK", "VAPID_SUBJECT"] },
   // Nivel superior: solo desarrollo local. Las pruebas usan otra base, en memoria.
   // Publicar siempre con --env staging o --env production.
   "d1_databases": [
@@ -51,7 +53,7 @@
   // Los bindings no se heredan: cada ambiente declara su propia base y su propia cola.
   "env": {
     "staging": {
-      "secrets": { "required": ["TALLY_SIGNING_SECRET"] },
+      "secrets": { "required": ["TALLY_SIGNING_SECRET", "VAPID_PRIVATE_JWK", "VAPID_SUBJECT"] },
       "ratelimits": [
         { "name": "AUTH_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
       ],
@@ -77,7 +79,7 @@
       // dirección equivocada. Cloudflare crea el registro DNS y el certificado al publicar.
       "workers_dev": false,
       "routes": [{ "pattern": "app.ohhappytrip.com", "custom_domain": true }],
-      "secrets": { "required": ["TALLY_SIGNING_SECRET"] },
+      "secrets": { "required": ["TALLY_SIGNING_SECRET", "VAPID_PRIVATE_JWK", "VAPID_SUBJECT"] },
       "ratelimits": [
         { "name": "AUTH_LIMITER", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
       ],

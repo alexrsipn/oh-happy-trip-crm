@@ -35,6 +35,7 @@ import { LoadingService } from '../ui/loading.service';
 import { ConnectionService } from '../pwa/connection.service';
 import { OfflineState } from '../pwa/offline-state';
 import { onReturnToApp } from '../ui/on-return';
+import { AppBadge } from '../pwa/app-badge.service';
 import { Viewport } from '../ui/viewport';
 import { DETAIL_TRANSITION_MS, DetailState, prefersReducedMotion } from './detail-state';
 
@@ -65,6 +66,7 @@ const TABS: readonly { id: Tab; label: string }[] = [
 })
 export class LeadDetailPage {
   private readonly api = inject(LeadsApi);
+  private readonly badge = inject(AppBadge);
   protected readonly connection = inject(ConnectionService);
   private readonly loading = inject(LoadingService);
   private readonly state = inject(DetailState);
@@ -182,7 +184,12 @@ export class LeadDetailPage {
       this.failed.set(false);
       // Abrirlo lo marca como abierto para quien lo abrió. Si falla, sigue marcado y se
       // intenta de nuevo la próxima vez que se abra.
-      if (this.api.isUnread(detail)) this.api.markRead(id).catch(() => undefined);
+      // El número del ícono baja en cuanto el servidor lo registra (docs/diseno.md, Avisos).
+      if (this.api.isUnread(detail))
+        this.api
+          .markRead(id)
+          .then(() => this.badge.refresh())
+          .catch(() => undefined);
     } catch (error) {
       if (id !== this.id()) return;
       if (error instanceof HttpErrorResponse && error.status === 404) this.notFound.set(true);

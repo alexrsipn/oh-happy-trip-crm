@@ -1,4 +1,4 @@
-// /api/leads/*: lista, conteos, detalle y marca de abierto. Todas exigen sesión
+// /api/leads/*: lista, conteos, detalle, marca de abierto y número del ícono. Todas exigen sesión
 // (requireSession en src/index.ts); ninguna está en PUBLIC_ROUTES. Editar clientes llega en la
 // fase 2, tarea 4; marcar como abierto funciona también en modo hoja (SHEET_MODE_WRITES).
 
@@ -16,10 +16,12 @@ import {
   type LeadListResponse,
   type LeadStatusId,
   type LeadSummary,
+  type UnreadCountResponse,
 } from '@oht/shared';
 import { Hono, type Context } from 'hono';
 import type { AppEnv } from '../auth/context';
 import { searchClause } from './search';
+import { unreadCountSql, unreadSql } from './unread';
 
 export const leadRoutes = new Hono<AppEnv>();
 
@@ -50,8 +52,7 @@ interface ListRow {
  * Lleva un parámetro, el id de la persona, que va antes que los del WHERE.
  */
 const LIST_COLUMNS = `l.id, l.name, l.destination_raw, l.start_date, l.end_date, l.party_size, l.status, l.created_at,
-  (l.track_unread = 1 AND NOT EXISTS (
-    SELECT 1 FROM lead_reads r WHERE r.lead_id = l.id AND r.user_id = ?)) AS unread`;
+  ${unreadSql('l', '?')} AS unread`;
 
 /** El catálogo es fijo (migración 0001); un valor fuera de él sería una migración sin código. */
 function status(value: string): LeadStatusId {
@@ -182,6 +183,14 @@ leadRoutes.get('/summary', async (c) => {
     if (isLeadStatus(row.status)) counts[row.status] = row.n;
   }
   return c.json<LeadSummary>({ total, counts });
+});
+
+// Número del ícono (fase 2, tarea 3): clientes sin abrir de quien pregunta.
+leadRoutes.get('/unread-count', async (c) => {
+  const row = await c.env.DB.prepare(`SELECT ${unreadCountSql('?')} AS unread`)
+    .bind(c.get('user').id)
+    .first<{ unread: number }>();
+  return c.json<UnreadCountResponse>({ unread: row?.unread ?? 0 });
 });
 
 interface DetailRow extends ListRow {

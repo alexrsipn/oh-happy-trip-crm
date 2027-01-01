@@ -9,13 +9,19 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { SwPush } from '@angular/service-worker';
+import { AuthService } from '../auth/auth.service';
 import { ClientsMemory } from '../clients/clients-memory';
 import { DetailState } from '../clients/detail-state';
 import { Icon } from '../ui/icon';
 import { Viewport } from '../ui/viewport';
 import { WorkModeService } from '../mode/work-mode.service';
+import { AppBadge } from '../pwa/app-badge.service';
+import { isStandalone } from '../pwa/display-mode';
 import { NoticeLayout } from '../pwa/notice-layout';
+import { PushService } from '../pwa/push.service';
 import { onReturnToApp } from '../ui/on-return';
 import { AccountSheet } from './account-sheet';
 
@@ -141,6 +147,27 @@ export class Shell {
     const workMode = inject(WorkModeService);
     void workMode.refresh();
     onReturnToApp(() => void workMode.refresh());
+
+    // Avisos de cliente nuevo (docs/diseno.md, Avisos). El número del ícono se pide en los mismos
+    // momentos que el modo. La dueña, con la app instalada, deja lista la llave para «Activar
+    // avisos» y liga de nuevo su dispositivo a esta sesión.
+    const badge = inject(AppBadge);
+    void badge.refresh();
+    onReturnToApp(() => void badge.refresh());
+    if (inject(AuthService).user()?.role === 'owner' && isStandalone()) {
+      const push = inject(PushService);
+      void push.prepare().then(() => push.resync());
+    }
+    // Tocar un aviso con la app ya abierta la enfoca; aquí se lleva al cliente sin recargar.
+    const router = inject(Router);
+    // Sin service worker (ng serve, demo, pruebas) no hay avisos que tocar.
+    inject(SwPush, { optional: true })
+      ?.notificationClicks.pipe(takeUntilDestroyed())
+      .subscribe(({ notification }) => {
+        const leadId = (notification.data as { leadId?: unknown } | undefined)?.leadId;
+        if (typeof leadId === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(leadId))
+          void router.navigate(['/clientes', leadId]);
+      });
 
     // Los avisos de abajo (pwa/bottom-notices.ts) flotan encima de la barra inferior cuando se ve.
     const layout = inject(NoticeLayout);

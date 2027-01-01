@@ -5,6 +5,7 @@
 // Los mensajes solo llevan el id del envío (regla 5); el cuerpo se lee de submissions.
 
 import { d1Message, logEvent } from '../log';
+import { sendLeadNotices, type PushEnv } from '../push/send';
 import { processSubmission } from './process';
 
 export interface SubmissionMessage {
@@ -44,12 +45,15 @@ function readSubmissionId(body: unknown): string | null {
  * processSubmission no lanza: si el envío falla, su error queda en submissions.error y el cron lo
  * reintenta, así que el mensaje se confirma. Si Cloudflare corta la invocación, el mensaje queda
  * sin confirmar y la cola lo entrega otra vez.
+ * Si creó el lead, manda sus avisos de cliente nuevo (fase 2, tarea 3). sendLeadNotices tampoco
+ * lanza: un aviso que no sale queda pendiente para el cron, y el mensaje se confirma igual.
  */
 export async function consumeSubmissions(
   batch: MessageBatch,
-  db: D1Database,
+  env: PushEnv,
   now: Date = new Date(),
 ): Promise<void> {
+  const db = env.DB;
   for (const message of batch.messages) {
     const submissionId = readSubmissionId(message.body);
     if (!submissionId) {
@@ -65,6 +69,7 @@ export async function consumeSubmissions(
       // Cuánto esperó en la cola, del envío del webhook o del cron al inicio de esta invocación.
       waitedMs: now.getTime() - message.timestamp.getTime(),
     });
+    if (result.status === 'created') await sendLeadNotices(env, result.leadId, now);
     message.ack();
   }
 }

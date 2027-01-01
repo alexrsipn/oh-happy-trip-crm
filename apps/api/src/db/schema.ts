@@ -1,4 +1,4 @@
-// Esquema de Drizzle para migrations/0001_fase1.sql y 0002_fase2_modo.sql.
+// Esquema de Drizzle para migrations/0001_fase1.sql, 0002_fase2_modo.sql y 0003_fase2_avisos.sql.
 //
 // La migración SQL es la fuente de verdad: este archivo la describe para tener consultas
 // tipadas, pero no crea ni altera tablas. test/schema.test.ts comprueba que ambos coinciden.
@@ -40,6 +40,7 @@ export const submissionSources = ['tally', 'sheet'] as const;
 /** Definidos en @oht/shared: la web también los usa. */
 export const workModes = WORK_MODES;
 export const settingsIds = ['settings'] as const;
+export const pushDeliveryStatuses = ['pending', 'sent', 'failed'] as const;
 
 export type LeadField = (typeof leadFields)[number];
 
@@ -273,3 +274,54 @@ export const appSettings = sqliteTable('app_settings', {
   workMode: text('work_mode', { enum: workModes }).notNull(),
   workModeChangedAt: text('work_mode_changed_at').notNull(),
 });
+
+// ---------- Avisos de cliente nuevo (migración 0003) ----------
+
+/** Un dispositivo que recibe avisos, ligado a la sesión con la que se activó. */
+export const pushSubscriptions = sqliteTable(
+  'push_subscriptions',
+  {
+    id: text('id').primaryKey(),
+    sessionHash: text('session_hash')
+      .notNull()
+      .references(() => sessions.tokenHash, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    endpoint: text('endpoint').notNull().unique(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    appOrigin: text('app_origin').notNull(),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (t) => [
+    index('push_subscriptions_session').on(t.sessionHash),
+    index('push_subscriptions_user').on(t.userId),
+  ],
+);
+
+/** Un aviso por cliente y dispositivo; se crea en el mismo batch() que el lead. */
+export const pushDeliveries = sqliteTable(
+  'push_deliveries',
+  {
+    subscriptionId: text('subscription_id')
+      .notNull()
+      .references(() => pushSubscriptions.id, { onDelete: 'cascade' }),
+    leadId: text('lead_id')
+      .notNull()
+      .references(() => leads.id, { onDelete: 'cascade' }),
+    status: text('status', { enum: pushDeliveryStatuses }).notNull().default('pending'),
+    attempts: integer('attempts').notNull().default(0),
+    lastStatus: integer('last_status'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.subscriptionId, t.leadId] }),
+    index('push_deliveries_pending')
+      .on(t.createdAt)
+      .where(sql`${t.status} = 'pending'`),
+    index('push_deliveries_lead').on(t.leadId),
+  ],
+);

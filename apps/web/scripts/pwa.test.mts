@@ -4,7 +4,7 @@
 //   npm run build && npm run test:csp -w @oht/web
 
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
@@ -85,4 +85,22 @@ test('el service worker nunca guarda /api/', () => {
   const navigation = ngsw.navigationUrls ?? [];
   assert.ok(navigation.some((n) => !n.positive && new RegExp(n.regex).test('/api/leads')));
   assert.ok(navigation.some((n) => n.positive && new RegExp(n.regex).test('/clientes/x')));
+});
+
+test('la app registra sw.js, que carga el de Angular y solo agrega el número del ícono', () => {
+  // Fase 2, tarea 3 (avisos). sw.js no es parte de la caché: el navegador lo pide directo.
+  const sw = read('sw.js').toString('utf8');
+  read('ngsw-worker.js');
+  assert.match(sw, /^importScripts\('\.\/ngsw-worker\.js'\);$/m);
+  assert.match(sw, /addEventListener\('push'/);
+  // No guarda nada ni atiende peticiones: eso lo hace el de Angular, que nunca guarda /api/.
+  for (const forbidden of [/caches\./, /addEventListener\('fetch'/, /\/api\//, /showNotification/])
+    assert.doesNotMatch(sw, forbidden, String(forbidden));
+  const ngsw = JSON.parse(read('ngsw.json').toString('utf8')) as NgswManifest;
+  assert.ok(!Object.keys(ngsw.hashTable ?? {}).includes('/sw.js'), 'sw.js en la caché');
+  const main = readdirSync(PUBLISHED).filter((n) => /^main-.*\.js$/.test(n));
+  assert.equal(main.length, 1);
+  const code = read(main[0] ?? '').toString('utf8');
+  assert.match(code, /["']sw\.js["']/, 'la app registra sw.js');
+  assert.doesNotMatch(code, /["']ngsw-worker\.js["']/, 'la app registra ngsw-worker.js directo');
 });

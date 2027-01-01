@@ -1,5 +1,5 @@
-// Convierte un envío guardado en lead. Lead, evento, preguntas vistas, avisos y el enlace en
-// submissions se escriben en un solo db.batch(): todo o nada (CLAUDE.md).
+// Convierte un envío guardado en lead. Lead, evento, preguntas vistas, avisos del sistema, avisos
+// de cliente nuevo y el enlace en submissions se escriben en un solo db.batch(): todo o nada.
 // Si algo falla, el envío conserva su error y el cron lo vuelve a encolar (regla 1).
 //
 // SQL directo sobre D1, sin Drizzle (fase 2, tarea 3a): el webhook y el cron casi siempre llegan a
@@ -98,6 +98,18 @@ const INSERT_CREATED_EVENT_SQL = `INSERT INTO lead_events (id, lead_id, type, to
 const UPSERT_QUESTIONS_TAIL = `ON CONFLICT (form_id, question_key) DO UPDATE SET
     label = excluded.label, type = excluded.type, last_seen_at = excluded.last_seen_at`;
 
+/**
+ * Un aviso de cliente nuevo por cada dispositivo de la dueña con sesión vigente (fase 2, tarea 3).
+ * Va en el mismo batch() que el lead: el aviso existe si y solo si existe el lead. Se manda
+ * después (src/push/send.ts). La importación y el relleno de Campos no pasan por aquí.
+ */
+const INSERT_PUSH_DELIVERIES_SQL = `INSERT INTO push_deliveries (subscription_id, lead_id, created_at, updated_at)
+  SELECT s.id, ?, ?, ? FROM push_subscriptions s
+    JOIN users u ON u.id = s.user_id
+    JOIN sessions se ON se.token_hash = s.session_hash
+   WHERE u.role = 'owner' AND u.disabled_at IS NULL AND se.expires_at > ?
+  ON CONFLICT DO NOTHING`;
+
 const LINK_SUBMISSION_SQL =
   'UPDATE submissions SET lead_id = ?, error = NULL WHERE id = ? AND lead_id IS NULL';
 
@@ -170,7 +182,10 @@ async function createLead(
     );
   }
 
-  statements.push(db.prepare(LINK_SUBMISSION_SQL).bind(leadId, submission.id));
+  statements.push(
+    db.prepare(INSERT_PUSH_DELIVERIES_SQL).bind(leadId, nowIso, nowIso, nowIso),
+    db.prepare(LINK_SUBMISSION_SQL).bind(leadId, submission.id),
+  );
 
   await db.batch(statements);
 

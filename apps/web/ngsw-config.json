@@ -12,6 +12,7 @@
           "/manifest.webmanifest",
           "/*.css",
           "/*.js",
+          "!/sw.js",
           "/media/*.woff2",
           "/icons/favicon.svg"
         ]

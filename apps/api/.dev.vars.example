@@ -1,3 +1,6 @@
 # Copia este archivo como .dev.vars (ignorado por git) para `wrangler dev`.
 # Valor solo para desarrollo local; staging y producción usan `wrangler secret put`.
 TALLY_SIGNING_SECRET=solo-para-desarrollo-local
+# Avisos (fase 2, tarea 3): genera una llave local con
+#   npm run vapid -w @oht/api -- --env local --subject mailto:<correo>
+# que agrega VAPID_PRIVATE_JWK y VAPID_SUBJECT a .dev.vars.

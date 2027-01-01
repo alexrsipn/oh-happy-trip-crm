@@ -10,6 +10,8 @@ import { authRoutes } from './auth/routes';
 import { requireSession } from './auth/session';
 import { d1Message, logEvent } from './log';
 import { consumeSubmissions, enqueuePendingSubmissions } from './leads/queue';
+import { retryNotices } from './push/send';
+import { pushRoutes } from './push/routes';
 import { leadRoutes } from './leads/routes';
 import { requireAppMode } from './mode/work-mode';
 import { workModeRoutes } from './mode/routes';
@@ -56,6 +58,9 @@ app.route('/leads', leadRoutes);
 
 app.route('/work-mode', workModeRoutes);
 
+// Avisos de cliente nuevo: llave pública y suscripción del dispositivo.
+app.route('/push', pushRoutes);
+
 // Solo admin: pantalla «Campos».
 app.route('/admin', adminRoutes);
 
@@ -71,18 +76,21 @@ app.onError((error, c) => {
 
 export default {
   fetch: app.fetch,
-  // Cron (wrangler.jsonc): vuelve a encolar envíos sin lead y limpia retos y sesiones vencidos.
+  // Cron (wrangler.jsonc): vuelve a encolar envíos sin lead, reintenta avisos de cliente nuevo y
+  // limpia retos y sesiones vencidos.
   scheduled(controller, env, ctx) {
     const now = new Date(controller.scheduledTime);
     ctx.waitUntil(
       Promise.allSettled([
         enqueuePendingSubmissions(env.DB, env.SUBMISSIONS_QUEUE, now),
+        retryNotices(env, now),
         deleteExpiredAuthRows(env.DB),
       ]).then(() => undefined),
     );
   },
-  // Cola de envíos (wrangler.jsonc): interpreta cada envío que encolan el webhook o el cron.
+  // Cola de envíos (wrangler.jsonc): interpreta cada envío que encolan el webhook o el cron y
+  // manda los avisos del lead que crea.
   async queue(batch, env) {
-    await consumeSubmissions(batch, env.DB);
+    await consumeSubmissions(batch, env);
   },
 } satisfies ExportedHandler<Env>;

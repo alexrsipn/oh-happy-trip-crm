@@ -173,6 +173,16 @@ Cada tarea automática tiene dos fechas: el día en que abre la compra o vence l
 - **Sin conexión:** una franja abajo dice "Sin conexión" mientras no hay red. Al volver la red se pone verde con "Conectado otra vez" unos 3 s y se va; la pantalla actualiza sus datos como al volver a la app. Si una pantalla no tiene nada que mostrar (abrir la app sin red, o un cliente que no ha cargado), sale una pantalla "Sin conexión" con "Reintentar", en lugar de la lista vacía o de Entrar. Con datos ya en pantalla, se quedan.
 - La app nunca guarda en el dispositivo las respuestas de `/api/`: sin red no hay clientes que mostrar.
 
+## Avisos (fase 2, tarea 3)
+
+- Solo la dueña recibe avisos de clientes nuevos. En la hoja de la cuenta, con la app instalada, aparece un renglón según el permiso:
+  - Sin pedir: el botón "Activar avisos". iOS solo pide el permiso al tocarlo.
+  - Activos: "Avisos activados".
+  - Bloqueados: "Los avisos están bloqueados. Actívalos en Ajustes › Notificaciones › Oh Happy Trip".
+- Aparece en los dos modos de trabajo. Admin no lo ve.
+- El aviso dice "Cliente nuevo: <destino del catálogo>" o "Cliente nuevo"; nunca el nombre ni el teléfono. Al tocarlo se abre el detalle de ese cliente.
+- El número del ícono cuenta los clientes sin abrir de quien entró. Se actualiza al llegar un aviso, al abrir la app, al volver a ella y al abrir un cliente. Al cerrar sesión se borra.
+
 ## Carga
 
 - Una estela de estrellas escribe "Oh Happy Trip" en cursiva en 1.9 s, con "Preparando tus viajes" debajo.
@@ -226,7 +236,7 @@ Los cortes dependen del ancho de la ventana, no del dispositivo: un iPad en pant
 
 **Fase 1, tarea 9:** Campos, solo para admin, desde la cuenta.
 
-**Fase 2:** modo de trabajo y marca de no leído (tarea 1); instalación, versión nueva y sin conexión (tarea 2); teléfono con "Copiar", barra de acciones y cambio de color (tarea 4); WhatsApp con edición (tarea 5); próximo contacto y Volver a escribir (tarea 6); "+" solo con Cliente (tarea 7); filtros, orden de Nuevo y Cotización enviada, Más de un año y En espera por grupos (tarea 8); Campos propios (tarea 9).
+**Fase 2:** modo de trabajo y marca de no leído (tarea 1); instalación, versión nueva y sin conexión (tarea 2); avisos de cliente nuevo y número en el ícono (tarea 3); teléfono con "Copiar", barra de acciones y cambio de color (tarea 4); WhatsApp con edición (tarea 5); próximo contacto y Volver a escribir (tarea 6); "+" solo con Cliente (tarea 7); filtros, orden de Nuevo y Cotización enviada, Más de un año y En espera por grupos (tarea 8); Campos propios (tarea 9).
 
 **Fase 3:** Ganancias en la barra, Comisiones, siguiente pago, ocultar montos, datos de la reservación, "+" con Reservación y círculo de avance con comisión, liquidación y degradado pastel al cobrar.
 

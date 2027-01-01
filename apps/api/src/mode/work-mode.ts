@@ -34,6 +34,8 @@ export const SHEET_MODE_WRITES: readonly string[] = [
   'POST /api/admin/reprocess',
   'POST /api/admin/alerts/:id/resolve',
   'POST /api/leads/:id/read',
+  'PUT /api/push/subscription',
+  'DELETE /api/push/subscription',
 ];
 
 /**

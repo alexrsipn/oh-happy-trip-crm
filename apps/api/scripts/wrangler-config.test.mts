@@ -203,7 +203,7 @@ describe('producción solo responde en su dominio propio', () => {
       'prueba /api/health del dominio',
     );
     assert.ok(!workflow.includes('workers\\.dev'), 'sigue buscando una dirección workers.dev');
-    const check = workflow.indexOf('- name: Comprobar el dominio y el secreto antes de migrar');
+    const check = workflow.indexOf('- name: Comprobar el dominio y los secretos antes de migrar');
     const migrate = workflow.indexOf('- name: Aplicar migraciones en producción');
     assert.ok(check > 0 && check < migrate, 'la revisión va antes de las migraciones');
     for (const step of ['test:csp', 'test:no-demo']) {
@@ -413,4 +413,39 @@ describe('cola de envíos (fase 2, tarea 3a)', () => {
       assert.equal(consumers[0]?.max_batch_size, 1, env);
     }
   });
+});
+
+describe('los flujos revisan los secretos antes de migrar (fase 2, tarea 3)', () => {
+  const cases = [
+    {
+      file: 'deploy-staging.yml',
+      env: 'staging',
+      migrate: '- name: Aplicar migraciones en staging',
+    },
+    {
+      file: 'deploy-production.yml',
+      env: 'production',
+      migrate: '- name: Aplicar migraciones en producción',
+    },
+  ];
+
+  for (const { file, env, migrate } of cases) {
+    test(`${file} revisa exactamente secrets.required de env.${env}`, () => {
+      const workflow = readFileSync(join(WORKFLOWS, file), 'utf8');
+      const required = [
+        ...(unstable_readConfig({ config: join(ROOT, CONFIG), env }, { hideWarnings: true }).secrets
+          ?.required ?? []),
+      ].sort();
+      assert.ok(required.includes('VAPID_PRIVATE_JWK') && required.includes('VAPID_SUBJECT'));
+      const loop = /for name in ([A-Z_ ]+); do/.exec(workflow);
+      assert.ok(loop?.[1], 'falta la revisión de secretos');
+      assert.deepEqual(loop[1].trim().split(/\s+/).sort(), required);
+      assert.ok(
+        workflow.includes(`npx wrangler secret list --env ${env} --config wrangler.jsonc`),
+        'lee los secretos del ambiente',
+      );
+      const at = workflow.indexOf(loop[0]);
+      assert.ok(at > 0 && at < workflow.indexOf(migrate), 'la revisión va antes de migrar');
+    });
+  }
 });
