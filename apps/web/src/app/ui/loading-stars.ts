@@ -7,11 +7,11 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
+import { clearCanvas, drawStars, newStar, type Star } from './stars';
 import { TRACE, TRACE_HEIGHT, TRACE_WIDTH } from './loading-trace';
 
 /** docs/diseno.md, Carga: una estela de estrellas escribe «Oh Happy Trip» en 1.9 s. */
 const WRITE_MS = 1900;
-const STAR_COLORS = ['#1b6594', '#ffd43b', '#7b63d6', '#4fb3e8', '#ff9f5a'];
 /** Puntos intermedios por segmento al suavizar el trazo. */
 const SMOOTH_STEPS = 6;
 /** Separación entre trazos, en unidades del trazo: la pluma «se levanta». */
@@ -59,17 +59,6 @@ function buildPath(): { strokes: Point[][]; length: number } {
 }
 
 const PATH = buildPath();
-
-interface Star {
-  x: number;
-  y: number;
-  dx: number;
-  dy: number;
-  t: number;
-  speed: number;
-  size: number;
-  color: string;
-}
 
 @Component({
   selector: 'oht-loading-stars',
@@ -123,28 +112,11 @@ export class LoadingStars {
     let frame = 0;
 
     const star = (x: number, y: number, power: number) => {
-      stars.push({
-        x,
-        y,
-        t: 0,
-        speed: 1 + Math.random(),
-        size: 3 + Math.random() * 6,
-        color: STAR_COLORS[Math.floor(Math.random() * STAR_COLORS.length)] ?? '#1b6594',
-        dx: (Math.random() - 0.5) * power,
-        dy: (Math.random() - 0.6) * power,
-      });
+      stars.push(newStar(x, y, power));
     };
 
     const draw = (now: number) => {
-      const ratio = devicePixelRatio || 1;
-      const w = canvas.clientWidth;
-      const h = canvas.clientHeight;
-      if (canvas.width !== Math.round(w * ratio)) {
-        canvas.width = Math.round(w * ratio);
-        canvas.height = Math.round(h * ratio);
-      }
-      context.setTransform(ratio, 0, 0, ratio, 0, 0);
-      context.clearRect(0, 0, w, h);
+      const { w, h } = clearCanvas(canvas, context);
 
       const u = Math.min(1, (now - start) / WRITE_MS);
       const k = still ? 1 : u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u);
@@ -184,29 +156,7 @@ export class LoadingStars {
         star(30 + Math.random() * (w - 60), h / 2 - 24 + (Math.random() - 0.5) * 70, 0.8);
       }
 
-      for (let i = stars.length - 1; i >= 0; i--) {
-        const s = stars[i];
-        if (!s) continue;
-        s.t += 0.018 * s.speed;
-        if (s.t >= 1) {
-          stars.splice(i, 1);
-          continue;
-        }
-        s.x += s.dx;
-        s.y += s.dy;
-        s.dy += 0.035;
-        const size = s.size * (1 - s.t) * (0.75 + 0.25 * Math.sin(s.t * 30));
-        context.globalAlpha = 1 - s.t;
-        context.fillStyle = s.color;
-        context.beginPath();
-        for (let p = 0; p < 8; p++) {
-          const angle = (p * Math.PI) / 4;
-          const r = p % 2 ? size * 0.32 : size;
-          context.lineTo(s.x + Math.cos(angle) * r, s.y + Math.sin(angle) * r);
-        }
-        context.fill();
-      }
-      context.globalAlpha = 1;
+      drawStars(context, stars);
       frame = requestAnimationFrame(draw);
     };
 
