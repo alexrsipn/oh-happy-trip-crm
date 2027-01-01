@@ -1,4 +1,5 @@
-// Esquema de Drizzle para migrations/0001_fase1.sql, 0002_fase2_modo.sql y 0003_fase2_avisos.sql.
+// Esquema de Drizzle para migrations/0001_fase1.sql, 0002_fase2_modo.sql, 0003_fase2_avisos.sql y
+// 0004_fase2_estados.sql.
 //
 // La migración SQL es la fuente de verdad: este archivo la describe para tener consultas
 // tipadas, pero no crea ni altera tablas. test/schema.test.ts comprueba que ambos coinciden.
@@ -185,6 +186,8 @@ export const leads = sqliteTable(
     version: integer('version').notNull().default(1),
     /** Migración 0002: true en los leads que llegan de Tally; los demás cuentan como abiertos. */
     trackUnread: integer('track_unread', { mode: 'boolean' }).notNull().default(false),
+    /** Migración 0004: fecha de reservación, YYYY-MM-DD. */
+    reservedOn: text('reserved_on'),
   },
   (t) => [
     index('leads_status_created').on(t.status, sql`${t.createdAt} desc`),

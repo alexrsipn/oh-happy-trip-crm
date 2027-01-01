@@ -167,8 +167,8 @@ describe('la base arranca en modo hoja', () => {
   });
 });
 
-// Hoy ninguna ruta edita clientes (llegan en las tareas 4 a 7). Esta app de prueba tiene una que
-// sí, para comprobar que la revisión niega por omisión.
+// Esta app de prueba tiene una ruta inventada que edita un cliente, para comprobar que la revisión
+// niega por omisión aunque nadie la haya puesto en una lista.
 describe('requireAppMode con una ruta que edita un cliente', () => {
   const probe = new Hono<AppEnv>().basePath('/api');
   probe.use('*', requireAppMode);

@@ -1,9 +1,9 @@
 // Textos de la lista y el detalle. Las fechas de viaje (YYYY-MM-DD) se leen como texto y nunca
 // pasan por Date, porque se recorrerían un día. Los instantes se muestran en la zona del negocio.
 
-import { leadStatusName, type LeadEventView } from '@oht/shared';
+import { BUSINESS_TIME_ZONE, businessDate, leadStatusName, type LeadEventView } from '@oht/shared';
 
-export const BUSINESS_TIME_ZONE = 'America/Mexico_City';
+export { businessDate };
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -20,24 +20,12 @@ function parts(date: string): DateParts | null {
   return { year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) };
 }
 
-const businessDay = new Intl.DateTimeFormat('en-CA', {
-  timeZone: BUSINESS_TIME_ZONE,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
 const businessTime = new Intl.DateTimeFormat('en-GB', {
   timeZone: BUSINESS_TIME_ZONE,
   hour: '2-digit',
   minute: '2-digit',
   hourCycle: 'h23',
 });
-
-/** Día (YYYY-MM-DD) en la Ciudad de México de un instante. */
-export function businessDate(instant: Date | string): string {
-  return businessDay.format(typeof instant === 'string' ? new Date(instant) : instant);
-}
 
 /** Días entre dos fechas YYYY-MM-DD, por aritmética de calendario. */
 export function daysBetween(from: string, to: string): number {
