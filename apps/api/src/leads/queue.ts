@@ -2,7 +2,12 @@
 // webhook guarda el envío y lo encola, y el consumidor lo interpreta en otra invocación.
 // La cola entrega al menos una vez y sin orden garantizado. Procesar un envío dos veces no cambia
 // nada: el id del lead sale del envío (leadIdFor) y el enlace exige `lead_id IS NULL`.
-// Los mensajes solo llevan el id del envío (regla 5); el cuerpo se lee de submissions.
+// Los mensajes solo llevan ids (regla 5); el cuerpo se lee de submissions.
+//
+// Hay dos tipos de mensaje en la misma cola. `{ submissionId }` crea el lead. Si el lead tiene
+// avisos de cliente nuevo por mandar (fase 2, tarea 3), el consumidor encola `{ noticeLeadId }`
+// y esos avisos salen en otra invocación: en staging, crear el lead y cifrar el aviso en la misma
+// pasaban de 10 ms. Mandar un aviso dos veces no pasa: solo salen los que siguen `pending`.
 
 import { d1Message, logEvent } from '../log';
 import { sendLeadNotices, type PushEnv } from '../push/send';
@@ -10,6 +15,10 @@ import { processSubmission } from './process';
 
 export interface SubmissionMessage {
   submissionId: string;
+}
+
+export interface NoticeMessage {
+  noticeLeadId: string;
 }
 
 /** Cuántos pendientes encola cada corrida del cron. Encolar es barato; procesar va aparte. */
@@ -34,42 +43,72 @@ export async function enqueueSubmission(queue: Queue, submissionId: string): Pro
   }
 }
 
-function readSubmissionId(body: unknown): string | null {
+type Message = { kind: 'submission'; submissionId: string } | { kind: 'notice'; leadId: string };
+
+function readMessage(body: unknown): Message | null {
   if (typeof body !== 'object' || body === null) return null;
-  const id = (body as Record<string, unknown>)['submissionId'];
-  return typeof id === 'string' && id.length > 0 ? id : null;
+  const fields = body as Record<string, unknown>;
+  const submissionId = fields['submissionId'];
+  if (typeof submissionId === 'string' && submissionId.length > 0)
+    return { kind: 'submission', submissionId };
+  const leadId = fields['noticeLeadId'];
+  if (typeof leadId === 'string' && leadId.length > 0) return { kind: 'notice', leadId };
+  return null;
 }
 
 /**
- * Consumidor de la cola: un envío por invocación (`max_batch_size: 1` en wrangler.jsonc).
+ * Encola los avisos del lead que se acaba de crear. Si la cola falla, quedan pendientes en
+ * push_deliveries y el cron los manda (retryNotices), en 10 minutos o menos.
+ */
+async function enqueueNotices(queue: Queue, leadId: string): Promise<void> {
+  const body: NoticeMessage = { noticeLeadId: leadId };
+  try {
+    await queue.send(body);
+  } catch (error) {
+    logEvent('queue_send_failed', { leadId, error: d1Message(error) });
+  }
+}
+
+export type QueueEnv = PushEnv & Pick<Env, 'SUBMISSIONS_QUEUE'>;
+
+/**
+ * Consumidor de la cola: un mensaje por invocación (`max_batch_size: 1` en wrangler.jsonc).
  * processSubmission no lanza: si el envío falla, su error queda en submissions.error y el cron lo
  * reintenta, así que el mensaje se confirma. Si Cloudflare corta la invocación, el mensaje queda
  * sin confirmar y la cola lo entrega otra vez.
- * Si creó el lead, manda sus avisos de cliente nuevo (fase 2, tarea 3). sendLeadNotices tampoco
- * lanza: un aviso que no sale queda pendiente para el cron, y el mensaje se confirma igual.
+ * sendLeadNotices tampoco lanza: un aviso que no sale queda pendiente para el cron, y el mensaje
+ * se confirma igual.
  */
 export async function consumeSubmissions(
   batch: MessageBatch,
-  env: PushEnv,
+  env: QueueEnv,
   now: Date = new Date(),
 ): Promise<void> {
-  const db = env.DB;
   for (const message of batch.messages) {
-    const submissionId = readSubmissionId(message.body);
-    if (!submissionId) {
+    const body = readMessage(message.body);
+    // Cuánto esperó en la cola, desde que se encoló hasta el inicio de esta invocación.
+    const waitedMs = now.getTime() - message.timestamp.getTime();
+    if (!body) {
       logEvent('queue_message', { messageId: message.id, status: 'invalid' });
-      message.ack();
-      continue;
+    } else if (body.kind === 'notice') {
+      logEvent('queue_message', {
+        leadId: body.leadId,
+        status: 'notice',
+        attempts: message.attempts,
+        waitedMs,
+      });
+      await sendLeadNotices(env, body.leadId, now);
+    } else {
+      const result = await processSubmission(env.DB, body.submissionId);
+      logEvent('queue_message', {
+        submissionId: body.submissionId,
+        status: result.status,
+        attempts: message.attempts,
+        waitedMs,
+      });
+      if (result.status === 'created' && result.notices > 0)
+        await enqueueNotices(env.SUBMISSIONS_QUEUE, result.leadId);
     }
-    const result = await processSubmission(db, submissionId);
-    logEvent('queue_message', {
-      submissionId,
-      status: result.status,
-      attempts: message.attempts,
-      // Cuánto esperó en la cola, del envío del webhook o del cron al inicio de esta invocación.
-      waitedMs: now.getTime() - message.timestamp.getTime(),
-    });
-    if (result.status === 'created') await sendLeadNotices(env, result.leadId, now);
     message.ack();
   }
 }

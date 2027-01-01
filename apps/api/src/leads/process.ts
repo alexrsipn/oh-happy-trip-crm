@@ -18,7 +18,8 @@ const ALERTS_PER_STATEMENT = 25;
 const MAX_ERROR_LENGTH = 500;
 
 export type ProcessResult =
-  | { status: 'created'; leadId: string }
+  /** `notices`: cuántos avisos de cliente nuevo quedaron por mandar (uno por dispositivo). */
+  | { status: 'created'; leadId: string; notices: number }
   | { status: 'already_processed' }
   | { status: 'not_found' }
   | { status: 'failed'; error: string };
@@ -182,12 +183,14 @@ async function createLead(
     );
   }
 
+  const noticesAt = statements.length;
   statements.push(
     db.prepare(INSERT_PUSH_DELIVERIES_SQL).bind(leadId, nowIso, nowIso, nowIso),
     db.prepare(LINK_SUBMISSION_SQL).bind(leadId, submission.id),
   );
 
-  await db.batch(statements);
+  const results = await db.batch(statements);
+  const notices = results[noticesAt]?.meta.changes ?? 0;
 
   logEvent('lead_created', {
     submissionId: submission.id,
@@ -195,7 +198,7 @@ async function createLead(
     missingFields: result.missingFields.join(',') || null,
     alerts: result.alerts.length,
   });
-  return { status: 'created', leadId };
+  return { status: 'created', leadId, notices };
 }
 
 interface SubmissionRow {

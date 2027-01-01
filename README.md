@@ -156,7 +156,7 @@ npm run import:sheet -w @oht/api -- --env local --apply    # escribe y comprueba
 
 ## Avisos de cliente nuevo
 
-Cada cliente que llega de Tally avisa a los dispositivos de la dueña (`docs/diseno.md`, Avisos). El aviso sale del consumidor de la cola; si falla, el cron lo reintenta hasta 5 veces en un día y, si no sale, abre el aviso `push_failed` en Campos. Lo que se mandó y lo que no queda en `push_deliveries`, 30 días.
+Cada cliente que llega de Tally avisa a los dispositivos de la dueña (`docs/diseno.md`, Avisos). El consumidor de la cola crea el cliente y encola sus avisos en un mensaje aparte, que los manda en otra invocación; si el aviso falla, el cron lo reintenta hasta 5 veces en un día y, si no sale, abre el aviso `push_failed` en Campos. Lo que se mandó y lo que no queda en `push_deliveries`, 30 días.
 
 - Las llaves VAPID son secretos distintos en cada ambiente y se cargan **antes** de integrar código que los exija. Desde `apps/api`:
 

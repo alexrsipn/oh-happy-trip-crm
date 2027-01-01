@@ -295,6 +295,70 @@ describe('un cliente nuevo de Tally', () => {
   });
 });
 
+describe('el aviso sale en su propio mensaje de la cola', () => {
+  it('crear el lead no manda el aviso: encola uno aparte, que lo manda', async () => {
+    await ownerWithDevice();
+    const service = pushService();
+    const queue = recordingQueue();
+    const submissionId = await store(withId(payload(), 'aparte'));
+    const leadId = leadIdFor(submissionId);
+
+    const [created] = await deliver([{ submissionId }], 1, { follow: false, queue });
+    expect(created?.explicitAcks).toEqual([created?.id]);
+    expect(await count('leads')).toBe(1);
+    expect(service.calls).toHaveLength(0);
+    expect(await deliveries()).toMatchObject([{ status: 'pending', attempts: 0 }]);
+    // Solo ids en el mensaje (regla 5).
+    expect(queue.sent).toEqual([{ noticeLeadId: leadId }]);
+
+    const [notice] = await deliver(queue.sent);
+    expect(notice?.explicitAcks).toEqual([notice?.id]);
+    expect(service.calls).toHaveLength(1);
+    expect(await deliveries()).toMatchObject([{ status: 'sent', attempts: 1 }]);
+    expect(logs).toContainEqual(
+      expect.stringContaining(`"event":"queue_message","leadId":"${leadId}","status":"notice"`),
+    );
+  });
+
+  it('sin dispositivos no encola nada más', async () => {
+    const queue = recordingQueue();
+    const submissionId = await store(withId(payload(), 'sin-dispositivos'));
+    await deliver([{ submissionId }], 1, { follow: false, queue });
+    expect(await count('leads')).toBe(1);
+    expect(queue.sent).toEqual([]);
+  });
+
+  it('si la cola falla al encolar el aviso, el lead queda y el cron manda el aviso', async () => {
+    await ownerWithDevice();
+    const service = pushService();
+    const submissionId = await store(withId(payload(), 'cola-caida'));
+    const [created] = await deliver([{ submissionId }], 1, {
+      queue: recordingQueue({ fail: true }),
+    });
+
+    expect(created?.explicitAcks).toEqual([created?.id]);
+    expect(await count('leads')).toBe(1);
+    expect(service.calls).toHaveLength(0);
+    expect(logs).toContainEqual(expect.stringContaining('"event":"queue_send_failed"'));
+    expect(await deliveries()).toMatchObject([{ status: 'pending', attempts: 0 }]);
+
+    await cronAfter(2);
+    expect(service.calls).toHaveLength(1);
+    expect(await deliveries()).toMatchObject([{ status: 'sent', attempts: 1 }]);
+  });
+
+  it('un mensaje de aviso repetido, o de un lead sin avisos, no manda nada', async () => {
+    await ownerWithDevice();
+    const service = pushService();
+    const leadId = await arrive();
+    expect(service.calls).toHaveLength(1);
+
+    const results = await deliver([{ noticeLeadId: leadId }, { noticeLeadId: 'tally_no-existe' }]);
+    expect(results.map((r) => r.explicitAcks)).toEqual(results.map((r) => [r.id]));
+    expect(service.calls).toHaveLength(1);
+  });
+});
+
 describe('importar o completar datos no avisa', () => {
   it('la importación de la hoja no crea avisos', async () => {
     await ownerWithDevice();
@@ -425,7 +489,20 @@ describe('con el servicio de avisos caído', () => {
     const batch = createMessageBatch('oh-happy-trip-submissions', [
       { id: 'm-1', timestamp: new Date(), body: { submissionId }, attempts: 1 },
     ]);
-    await consumeSubmissions(batch, { DB: env.DB, VAPID_PRIVATE_JWK: '', VAPID_SUBJECT: '' });
+    const queue = recordingQueue();
+    await consumeSubmissions(batch, {
+      DB: env.DB,
+      SUBMISSIONS_QUEUE: queue.queue,
+      VAPID_PRIVATE_JWK: '',
+      VAPID_SUBJECT: '',
+    });
+    expect(queue.sent).toEqual([{ noticeLeadId: leadIdFor(submissionId) }]);
+    await consumeSubmissions(
+      createMessageBatch('oh-happy-trip-submissions', [
+        { id: 'm-2', timestamp: new Date(), body: queue.sent[0], attempts: 1 },
+      ]),
+      { DB: env.DB, SUBMISSIONS_QUEUE: queue.queue, VAPID_PRIVATE_JWK: '', VAPID_SUBJECT: '' },
+    );
 
     expect(await count('leads')).toBe(1);
     expect(service.calls).toHaveLength(0);

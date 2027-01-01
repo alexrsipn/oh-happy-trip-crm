@@ -83,7 +83,7 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 | 1 | Base y modo de trabajo | Opus 5.6 | Alto | A | Terminada |
 | 2 | App instalable | opusplan | Medio | A | Falta el iPhone real |
 | 3a | CPU del webhook (arreglo de producción) | Opus 5.6 | Muy alto (`xhigh`) | A | Terminada: cola de envíos, ≤ 6 ms en staging |
-| 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | Falta medir en staging y probar en el iPhone real |
+| 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | Hecha |
 | 4 | Estados, historial y Deshacer | Opus 5.6 | Alto | B | Pendiente |
 | 5 | WhatsApp con plantillas | opusplan | Medio | B | Pendiente |
 | 6 | Edición y próximo contacto | opusplan | Medio | B | Pendiente |
@@ -177,7 +177,7 @@ Empieza con una medición: cifrar el aviso consume procesador y el plan gratuito
 - [x] Botón “Activar avisos”. iOS solo muestra el permiso [cuando la persona toca un botón](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers) dentro de la app instalada.
   - En la hoja de la cuenta, solo para la dueña y con la app instalada. `subscribe()` es lo primero que espera el toque.
 - [x] El cliente se guarda primero y se avisa después. Si el aviso falla, el cron lo reintenta y Tally recibe 200.
-  - El aviso se crea en el mismo `batch()` que el lead y lo manda el consumidor de la cola. El cron reintenta hasta 5 veces en un día; si no sale, abre `push_failed` en Campos.
+  - El aviso se crea en el mismo `batch()` que el lead y sale en su propio mensaje de la cola. El cron reintenta hasta 5 veces en un día; si no sale, abre `push_failed` en Campos.
 - [x] Un aviso por cliente y dispositivo. Importar o completar datos no avisa.
 - [x] Texto sin nombre ni teléfono: “Cliente nuevo: Disney World”. Al tocarlo abre su detalle.
   - Dice el destino tal como está en el catálogo: “Cliente nuevo: Disney World, FL”.
@@ -187,6 +187,22 @@ Empieza con una medición: cifrar el aviso consume procesador y el plan gratuito
   - `npm run vapid` las genera y las carga. Alex las carga en staging y en producción antes del merge.
 
 **Aceptación:** un envío del formulario copia avisa en menos de 30 segundos con el iPhone bloqueado, una sola vez. Con el servicio de avisos caído, el cliente se guarda. Un dispositivo dado de baja no recibe nada.
+
+**Resultado en staging (1 de enero de 2027, iPhone de Alex):**
+- Sin activar los avisos no llegó ninguno.
+- Con los avisos activos, un envío de la copia del formulario avisó una sola vez en menos de 10 segundos, con el teléfono bloqueado.
+- Con un Enfoque activo, iOS lo entrega en el resumen del Enfoque; al cambiar a un Enfoque que no lo silencia, aparece fuera del resumen.
+- Con el servicio de avisos caído, el cliente se guarda: lo cubren las pruebas (`test/push/notices.test.ts`), no se probó en staging.
+- CPU con `wrangler tail`, 10 envíos de la copia del formulario con 90 s entre cada uno y un dispositivo suscrito. Los 10 avisos salieron (201):
+  - Webhook: 4, 4, 3, 7, 4, 2, 2, 2, 6 y 2 ms.
+  - Consumidor de la cola con el aviso: 6, 12, 8, 10, 6, 13, 11, 13, 6 y 6 ms. Seis pasan de 7 ms y cuatro pasan de 10 ms, aunque ninguna falló. En la tarea 3a, sin aviso, el consumidor gastaba de 1 a 6 ms. **No cumple:** se detiene la tarea hasta decidir qué hacer.
+  - Alex eligió mandar el aviso en su propio mensaje de la cola, en otra invocación.
+- CPU con el aviso en su propio mensaje (rama `phase-2-task-3-notice-message`, versión `0805005f`), 10 envíos más con el mismo método. Los 10 avisos salieron (201), de 6 a 10 segundos después del envío:
+  - Webhook: 8, 4, 4, 4, 3, 3, 8, 4, 2 y 8 ms.
+  - Consumidor que crea el lead: 4, 4, 4, 4, 9, 4, 2, 4, 2 y 2 ms.
+  - Consumidor que manda el aviso: 2, 4, 3, 3, 6, 3, 2, 2, 2 y 2 ms.
+  - **Cumple:** ninguna invocación pasa de 10 ms y el aviso no pasa de 7. El 9 del consumidor que crea el lead es código de la 3a, que no cambió: queda a la vista en la revisión diaria.
+- Alex dio de baja su dispositivo con `npm run revoke` en staging, sin problemas, y después volvió a activar los avisos. Que la baja borra la suscripción y sus avisos lo cubren también las pruebas (`test/push/notices.test.ts`).
 
 Si la medición no cabe en el límite, se detiene la tarea y se decide entre simplificar o activar el plan de 5 USD al mes. El correo de Tally sigue como segundo aviso.
 

@@ -43,17 +43,29 @@ export function recordingQueue(options: { fail?: boolean } = {}): RecordingQueue
 
 let nextMessage = 0;
 
-/** Entrega cada cuerpo al consumidor del Worker, uno por invocación como en wrangler.jsonc. */
-export async function deliver(bodies: readonly unknown[], attempts = 1) {
+/**
+ * Entrega cada cuerpo al consumidor del Worker, uno por invocación como en wrangler.jsonc. Lo que
+ * el consumidor encola (los avisos de un lead nuevo) se entrega después, como haría la cola, salvo
+ * con `follow: false`; con `queue`, el consumidor encola ahí (por ejemplo, una cola caída).
+ */
+export async function deliver(
+  bodies: readonly unknown[],
+  attempts = 1,
+  options: { follow?: boolean; queue?: RecordingQueue } = {},
+) {
   const results = [];
-  for (const body of bodies) {
+  const pending = [...bodies];
+  for (let body = pending.shift(); body !== undefined; body = pending.shift()) {
     const id = `mensaje-${String(nextMessage++)}`;
     const batch = createMessageBatch('oh-happy-trip-submissions', [
       { id, timestamp: new Date(), body, attempts },
     ]);
     const ctx = createExecutionContext();
-    await worker.queue(batch, env);
-    results.push({ id, ...(await getQueueResult(batch, ctx)) });
+    const queue = options.queue ?? recordingQueue();
+    const before = queue.sent.length;
+    await worker.queue(batch, { ...env, SUBMISSIONS_QUEUE: queue.queue });
+    results.push({ id, body, ...(await getQueueResult(batch, ctx)) });
+    if (options.follow !== false) pending.push(...queue.sent.slice(before));
   }
   return results;
 }
