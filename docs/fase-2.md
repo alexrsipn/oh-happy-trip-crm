@@ -215,6 +215,9 @@ Si la medición no cabe en el límite, se detiene la tarea y se decide entre sim
 - [ ] Deshacer durante unos segundos. Agrega un evento; nunca borra historial.
 - [ ] “Ya reservó” pide solo la fecha de reservación, con hoy como valor inicial. La fase 3 la necesita para calcular los 30 días de la comisión.
 - [ ] “Perdido” pide un motivo opcional. “Reabrir” regresa al estado anterior.
+- [ ] El teléfono sube al encabezado, con “Copiar” (decisión 1).
+
+Va en dos PR, porque “Deploy staging (branch)” rechaza migraciones: primero la base y la API, que no se ven; después las pantallas, que se revisan en staging desde su rama.
 
 **Aceptación:** pruebas de cada transición permitida y prohibida, de dos cambios simultáneos y de Deshacer después de un cambio ajeno. Repetir la misma petición no duplica el evento.
 
@@ -230,7 +233,7 @@ Si la medición no cabe en el límite, se detiene la tarea y se decide entre sim
 
 ### 6. Edición y próximo contacto
 
-- [ ] Editar datos principales, notas y prioridad. Las respuestas originales del formulario no cambian.
+- [ ] Editar datos principales, notas, prioridad y fecha de reservación (pasados los 7 s de Deshacer, es la única forma de corregirla). Las respuestas originales del formulario no cambian.
 - [ ] Próximo contacto con opciones rápidas: mañana, en 3 días, en una semana u otra fecha.
 - [ ] Categoría “Volver a escribir” en Hoy, con los de hoy y los atrasados.
 - [ ] Una nota sin guardar no se pierde al salir, recibir una llamada o quedarse sin red.
