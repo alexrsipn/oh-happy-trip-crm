@@ -19,7 +19,6 @@ import { createDb } from '../db/client';
 import { logEvent } from '../log';
 import { loadContext, processSubmission } from '../leads/process';
 import { FIELD_COLUMN, refillLead } from '../leads/refill';
-import { pushBenchmark } from '../push/benchmark';
 
 export const adminRoutes = new Hono<AppEnv>();
 
@@ -28,9 +27,6 @@ adminRoutes.use('*', async (c, next) => {
   await next();
   c.header('cache-control', 'private, no-store');
 });
-
-// TEMPORAL (rama de medición, fase 2, tarea 3).
-adminRoutes.get('/push-benchmark', pushBenchmark);
 
 function fail(c: Context, error: AdminErrorCode, status: 400 | 404 | 409) {
   return c.json({ error }, status);
