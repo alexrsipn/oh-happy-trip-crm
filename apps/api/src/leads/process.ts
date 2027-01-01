@@ -63,15 +63,22 @@ interface DestinationRow {
   form_text: string;
 }
 
-/** Asignaciones vigentes del formulario y catálogo de destinos. */
+/** Asignaciones vigentes del formulario y catálogo de destinos, en un solo viaje a D1. */
 export async function loadContext(
   db: D1Database,
   formId: string | null,
 ): Promise<InterpretContext> {
-  const assigned = formId
-    ? (await single(db.prepare(QUESTION_FIELDS_SQL).bind(formId).all<QuestionFieldRow>())).results
-    : [];
-  const catalog = (await single(db.prepare(DESTINATIONS_SQL).all<DestinationRow>())).results;
+  let assigned: QuestionFieldRow[] = [];
+  let catalog: DestinationRow[];
+  if (formId) {
+    const [questions, places] = await single(
+      db.batch([db.prepare(QUESTION_FIELDS_SQL).bind(formId), db.prepare(DESTINATIONS_SQL)]),
+    );
+    assigned = (questions?.results ?? []) as QuestionFieldRow[];
+    catalog = (places?.results ?? []) as DestinationRow[];
+  } else {
+    catalog = (await single(db.prepare(DESTINATIONS_SQL).all<DestinationRow>())).results;
+  }
   return {
     formId,
     questionFields: new Map(
@@ -186,7 +193,7 @@ interface SubmissionRow {
   lead_id: string | null;
 }
 
-/** Lee el envío de D1 y crea su lead. */
+/** Lee el envío de D1 y crea su lead. Lo usan el cron y el reproceso de Campos. */
 export async function processSubmission(
   db: D1Database,
   submissionId: string,
@@ -208,6 +215,25 @@ export async function processSubmission(
     return await createLead(db, submission, payload, nowIso, progress);
   } catch (error) {
     return recordFailure(db, submissionId, progress.stage, error, nowIso);
+  }
+}
+
+/**
+ * Para el webhook: el envío que acaba de guardar, con el JSON que ya leyó del cuerpo. Es el mismo
+ * texto que quedó en submissions.payload, así que no hace falta volver a leerlo de D1.
+ */
+export async function processNewSubmission(
+  db: D1Database,
+  submission: StoredSubmission,
+  payload: unknown,
+  now: Date = new Date(),
+): Promise<ProcessResult> {
+  const nowIso = now.toISOString();
+  const progress: { stage: Stage } = { stage: 'read' };
+  try {
+    return await createLead(db, submission, payload, nowIso, progress);
+  } catch (error) {
+    return recordFailure(db, submission.id, progress.stage, error, nowIso);
   }
 }
 

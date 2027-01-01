@@ -9,7 +9,7 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { single } from '../db/d1';
-import { processSubmission } from '../leads/process';
+import { processNewSubmission } from '../leads/process';
 import { d1Message, logEvent } from '../log';
 import { verifyTallySignature } from './signature';
 import { parseTallyEnvelope, peekEventId } from './tally-envelope';
@@ -90,7 +90,14 @@ tallyWebhook.post(
 
     // Ya está guardado: pase lo que pase al interpretarlo, Tally recibe 200.
     // Un duplicado no se reprocesa aquí; si quedó pendiente, lo toma el cron.
-    if (status === 'stored') await processSubmission(db, envelope.submissionId);
+    if (status === 'stored') {
+      const submission = {
+        id: envelope.submissionId,
+        formId: envelope.formId,
+        submittedAt: envelope.createdAt,
+      };
+      await processNewSubmission(db, submission, envelope.body);
+    }
     return c.json({ status });
   },
 );
