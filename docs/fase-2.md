@@ -83,7 +83,7 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 | 1 | Base y modo de trabajo | Opus 5.6 | Alto | A | Terminada |
 | 2 | App instalable | opusplan | Medio | A | Falta el iPhone real |
 | 3a | CPU del webhook (arreglo de producción) | Opus 5.6 | Muy alto (`xhigh`) | A | Terminada: cola de envíos, ≤ 6 ms en staging |
-| 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | Falta medir el CPU en staging y probar `npm run revoke` |
+| 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | Detenida: el consumidor con el aviso pasa de 10 ms en staging |
 | 4 | Estados, historial y Deshacer | Opus 5.6 | Alto | B | Pendiente |
 | 5 | WhatsApp con plantillas | opusplan | Medio | B | Pendiente |
 | 6 | Edición y próximo contacto | opusplan | Medio | B | Pendiente |
@@ -193,7 +193,10 @@ Empieza con una medición: cifrar el aviso consume procesador y el plan gratuito
 - Con los avisos activos, un envío de la copia del formulario avisó una sola vez en menos de 10 segundos, con el teléfono bloqueado.
 - Con un Enfoque activo, iOS lo entrega en el resumen del Enfoque; al cambiar a un Enfoque que no lo silencia, aparece fuera del resumen.
 - Con el servicio de avisos caído, el cliente se guarda: lo cubren las pruebas (`test/push/notices.test.ts`), no se probó en staging.
-- Falta: dar de baja el dispositivo con `npm run revoke` y confirmar que ya no recibe nada, y medir el CPU del consumidor con `wrangler tail`.
+- CPU con `wrangler tail`, 10 envíos de la copia del formulario con 90 s entre cada uno y un dispositivo suscrito. Los 10 avisos salieron (201):
+  - Webhook: 4, 4, 3, 7, 4, 2, 2, 2, 6 y 2 ms.
+  - Consumidor de la cola con el aviso: 6, 12, 8, 10, 6, 13, 11, 13, 6 y 6 ms. Seis pasan de 7 ms y cuatro pasan de 10 ms, aunque ninguna falló. En la tarea 3a, sin aviso, el consumidor gastaba de 1 a 6 ms. **No cumple:** se detiene la tarea hasta decidir qué hacer.
+- Falta: dar de baja el dispositivo con `npm run revoke` y confirmar que ya no recibe nada.
 
 Si la medición no cabe en el límite, se detiene la tarea y se decide entre simplificar o activar el plan de 5 USD al mes. El correo de Tally sigue como segundo aviso.
 
