@@ -82,7 +82,8 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 | --- | --- | --- | --- | --- | --- |
 | 1 | Base y modo de trabajo | Opus 5.6 | Alto | A | Terminada |
 | 2 | App instalable | opusplan | Medio | A | Falta el iPhone real |
-| 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | Pendiente |
+| 3a | CPU del webhook (arreglo de producción) | Opus 5.6 | Muy alto (`xhigh`) | A | Pendiente |
+| 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | En pausa: espera la 3a |
 | 4 | Estados, historial y Deshacer | Opus 5.6 | Alto | B | Pendiente |
 | 5 | WhatsApp con plantillas | opusplan | Medio | B | Pendiente |
 | 6 | Edición y próximo contacto | opusplan | Medio | B | Pendiente |
@@ -121,9 +122,36 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 
 La app instalada guarda su sesión aparte de Safari, así que Andy tendrá que entrar una vez más. Usa la misma llave.
 
+### 3a. CPU del webhook (arreglo de producción)
+
+La medición de la tarea 3 encontró que **el webhook de Tally ya rebasa el límite de 10 ms sin ningún aviso**. Es código de la fase 1 y corre igual en producción. Va antes de la tarea 3, en su propia rama, porque los arreglos de producción van primero.
+
+**Medición del 31 de diciembre de 2026 en staging**, CPU por solicitud en ms, leído con `wrangler tail --env staging --format json` (campo `cpuTime`). La exportación de Workers Logs no lo trae porque los registros de invocación están apagados (regla 5).
+
+| Solicitud | CPU (ms) |
+| --- | --- |
+| `GET /api/health` | 2 |
+| Cifrar y firmar 0, 1 y 3 avisos (ruta temporal, rama `phase-2-task-3-push-benchmark`, sin integrar) | 1 a 2 en los tres casos |
+| **`POST /api/webhooks/tally`, 3 envíos de la copia del formulario** | **17, 20, 14** |
+| Cron `*/10 * * * *` | 9, 6 |
+
+- Cada aviso cuesta menos de 0.5 ms. El problema no es el cifrado.
+- Los tres envíos respondieron 200: hoy Cloudflare lo tolera, pero no hay garantía de que siempre lo haga. Si corta el webhook, Tally recibe un error y reintenta. Si el envío ya estaba guardado, el cron lo procesa. No se pierde el lead, pero dependemos de los reintentos.
+- El cron también está cerca del límite, y en la tarea 3 además reintentará los avisos.
+
+- [ ] Perfilar el webhook y el cron con datos inventados (skill `workers-profiling`, o el inspector de `wrangler dev`) y separar el arranque en frío del trabajo de cada solicitud. Por revisar: la verificación de la firma, leer el JSON completo, `interpretSubmission`, `loadContext` y las sentencias que Drizzle arma para el `batch()`, con las preguntas en grupos de 16.
+- [ ] Reducir el costo sin cambiar el comportamiento: primero se guarda, después se interpreta; respuestas 200, 401, 422 y 500 iguales; las mismas filas en `submissions`, `leads`, `lead_events`, `form_questions` y `system_alerts`.
+- [ ] Medir otra vez en staging, igual que arriba, con al menos 5 envíos y 3 corridas del cron.
+
+**Aceptación:** en staging, el webhook y el cron quedan en 7 ms o menos en cada medición, lo que deja espacio para 3 avisos. Pasan todas las pruebas de la API, incluidas las de la regla 1. Se anota en `docs/decisiones.md` qué costaba y qué se cambió.
+
+Si no baja de 7 ms, se detiene y se decide entre mandar el aviso desde otra invocación (una cola, o que el Worker se llame a sí mismo), que no arregla el webhook, o activar el plan de 5 USD al mes, que arregla los dos. El plan de pago lo aprueba Alex.
+
 ### 3. Aviso de cliente nuevo
 
 Empieza con una medición: cifrar el aviso consume procesador y el plan gratuito permite [10 ms por solicitud](https://developers.cloudflare.com/workers/platform/limits/). Se mide en staging antes de construir el resto.
+
+**Medición hecha el 31 de diciembre de 2026:** cada aviso cuesta menos de 0.5 ms, pero el webhook ya gasta de 14 a 20 ms sin avisos. La tarea sigue después de la 3a. El plan aprobado (avisos ligados a la sesión, tabla de entregas, `sw.js` propio) y el cifrado con su prueba del RFC 8291 están en la rama `phase-2-task-3-push-benchmark`: se reusan `src/push/web-push.ts` y su prueba, y la ruta de medición no se integra. El remitente de las llaves (`VAPID_SUBJECT`) ya lo eligió Alex y va solo en el secreto.
 
 - [ ] Botón “Activar avisos”. iOS solo muestra el permiso [cuando la persona toca un botón](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers) dentro de la app instalada.
 - [ ] El cliente se guarda primero y se avisa después. Si el aviso falla, el cron lo reintenta y Tally recibe 200.
@@ -278,6 +306,10 @@ Primero, una rama corta para poner los documentos de acuerdo:
 Después, para la tarea 1, usa `/clear`, `/model opus` y `/effort high`, entra en modo plan y pega:
 
 > Lee CLAUDE.md, docs/fase-2.md, docs/diseno.md y docs/decisiones.md. Haz solo la tarea 1 de la fase 2. Producción ya corre la fase 1 y está en monitoreo: la hoja sigue siendo la oficial y main debe poder publicarse en cualquier momento. La migración solo agrega y la versión publicada hoy debe funcionar con ella. Revisa todas las rutas y scripts que escriben en leads, incluida la importación. Presenta el plan, los riesgos y las pruebas, y espera mi aprobación. No publiques ni toques bases remotas.
+
+Para la tarea 3a, usa `/clear`, `/model opus` y `/effort xhigh`, entra en modo plan y pega:
+
+> Lee CLAUDE.md, docs/fase-2.md (tarea 3a) y docs/decisiones.md. Haz solo la tarea 3a: el webhook de Tally gasta de 14 a 20 ms de CPU y el límite es de 10. Es un arreglo de producción en su propia rama, desde main. Perfila con datos inventados antes de cambiar nada, separa el arranque en frío del trabajo de cada solicitud y no cambies el comportamiento del webhook ni del cron. Presenta lo que encuentres, el plan y cómo medirás en staging, y espera mi aprobación. No publiques ni toques bases remotas sin pedírmelo.
 
 Para cada tarea siguiente, elige el modelo y esfuerzo de la tabla y pega:
 
