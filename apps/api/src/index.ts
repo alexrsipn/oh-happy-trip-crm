@@ -16,6 +16,11 @@ import { requireAppMode } from './mode/work-mode';
 import { workModeRoutes } from './mode/routes';
 import { tallyWebhook } from './webhooks/tally';
 
+// Una línea por isolate nuevo, al arrancar (fase 2, tarea 3a). El primer console.log de cada
+// isolate cuesta unos 2 ms de CPU (medido en local); así lo paga el arranque y no el webhook ni
+// el cron, que casi siempre llegan a un isolate nuevo. De paso cuenta los arranques. Sin datos.
+logEvent('isolate_start');
+
 // TrieRouter desde el arranque (fase 2, tarea 3a). El router por omisión (SmartRouter) prueba
 // RegExpRouter en la primera solicitud de cada isolate, falla con estas rutas y cae en TrieRouter:
 // armar los dos costaba ~1 ms de CPU en cada envío de Tally. Con TrieRouter las rutas se insertan
