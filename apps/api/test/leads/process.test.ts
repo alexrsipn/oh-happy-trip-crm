@@ -11,7 +11,6 @@ import { env, exports } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LeadAnswer } from '../../src/db/schema';
 import worker from '../../src/index';
-import { createDb } from '../../src/db/client';
 import { leadIdFor, PENDING_BATCH_SIZE, processSubmission } from '../../src/leads/process';
 import {
   FORM_ID,
@@ -24,7 +23,7 @@ import {
   type FixturePayload,
 } from './helpers';
 
-const db = createDb(env.DB);
+const db = env.DB;
 
 interface LeadRow {
   id: string;

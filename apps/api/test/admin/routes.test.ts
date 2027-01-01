@@ -11,7 +11,6 @@ import type {
 import { REPROCESS_BATCH_SIZE } from '@oht/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newSession } from '../../src/auth/session';
-import { createDb } from '../../src/db/client';
 import { leadIdFor, processSubmission } from '../../src/leads/process';
 import { api } from '../auth/helpers';
 import {
@@ -24,7 +23,6 @@ import {
   type FixturePayload,
 } from '../leads/helpers';
 
-const db = createDb(env.DB);
 const NEW_PHONE_KEY = 'question_telNuevo';
 const PHONE = '+525500000000';
 
@@ -94,7 +92,7 @@ async function store(p: FixturePayload): Promise<string> {
 
 async function arrive(p: FixturePayload): Promise<string> {
   const id = await store(p);
-  await processSubmission(db, id);
+  await processSubmission(env.DB, id);
   return id;
 }
 

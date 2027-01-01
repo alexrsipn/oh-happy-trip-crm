@@ -1,5 +1,6 @@
 import { exports } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
+import { app } from '../src/index';
 
 describe('GET /api/health', () => {
   it('responde 200 con status ok', async () => {
@@ -34,5 +35,14 @@ describe('errores no previstos', () => {
     } finally {
       await env.DB.prepare('ALTER TABLE sessions_fuera RENAME TO sessions').run();
     }
+  });
+});
+
+describe('router', () => {
+  // src/index.ts: SmartRouter construye dos routers en la primera solicitud de cada isolate.
+  it('es TrieRouter desde el arranque, no SmartRouter', async () => {
+    expect(app.router.name).toBe('TrieRouter');
+    await exports.default.fetch('http://localhost/api/health');
+    expect(app.router.name).toBe('TrieRouter');
   });
 });

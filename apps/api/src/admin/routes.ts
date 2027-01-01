@@ -19,7 +19,6 @@ import { createDb } from '../db/client';
 import { logEvent } from '../log';
 import { loadContext, processSubmission } from '../leads/process';
 import { FIELD_COLUMN, refillLead } from '../leads/refill';
-import { pushBenchmark } from '../push/benchmark';
 
 export const adminRoutes = new Hono<AppEnv>();
 
@@ -28,9 +27,6 @@ adminRoutes.use('*', async (c, next) => {
   await next();
   c.header('cache-control', 'private, no-store');
 });
-
-// TEMPORAL (rama de medición, fase 2, tarea 3).
-adminRoutes.get('/push-benchmark', pushBenchmark);
 
 function fail(c: Context, error: AdminErrorCode, status: 400 | 404 | 409) {
   return c.json({ error }, status);
@@ -179,7 +175,7 @@ adminRoutes.post('/reprocess', async (c) => {
     .all<PendingRow>();
 
   const db = createDb(c.env.DB);
-  const context = await loadContext(db, formId);
+  const context = await loadContext(c.env.DB, formId);
   const now = new Date();
   const result: ReprocessResponse = {
     processed: results.length,
@@ -190,7 +186,7 @@ adminRoutes.post('/reprocess', async (c) => {
   };
   for (const row of results) {
     if (row.lead_id === null) {
-      const outcome = await processSubmission(db, row.id, now);
+      const outcome = await processSubmission(c.env.DB, row.id, now);
       if (outcome.status === 'created') result.created++;
       if (outcome.status === 'failed') result.failed++;
       continue;

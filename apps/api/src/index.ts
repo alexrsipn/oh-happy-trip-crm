@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { TrieRouter } from 'hono/router/trie-router';
 import { secureHeaders } from 'hono/secure-headers';
 import type { HealthResponse } from '@oht/shared';
 import { deleteExpiredAuthRows } from './auth/cleanup';
@@ -7,7 +8,6 @@ import { requireSameOrigin } from './auth/origin';
 import { adminRoutes } from './admin/routes';
 import { authRoutes } from './auth/routes';
 import { requireSession } from './auth/session';
-import { createDb } from './db/client';
 import { d1Message, logEvent } from './log';
 import { processPendingSubmissions } from './leads/process';
 import { leadRoutes } from './leads/routes';
@@ -15,7 +15,16 @@ import { requireAppMode } from './mode/work-mode';
 import { workModeRoutes } from './mode/routes';
 import { tallyWebhook } from './webhooks/tally';
 
-export const app = new Hono<AppEnv>().basePath('/api');
+// Una línea por isolate nuevo, al arrancar (fase 2, tarea 3a). El primer console.log de cada
+// isolate cuesta unos 2 ms de CPU (medido en local); así lo paga el arranque y no el webhook ni
+// el cron, que casi siempre llegan a un isolate nuevo. De paso cuenta los arranques. Sin datos.
+logEvent('isolate_start');
+
+// TrieRouter desde el arranque (fase 2, tarea 3a). El router por omisión (SmartRouter) prueba
+// RegExpRouter en la primera solicitud de cada isolate, falla con estas rutas y cae en TrieRouter:
+// armar los dos costaba ~1 ms de CPU en cada envío de Tally. Con TrieRouter las rutas se insertan
+// al arrancar (que, según lo medido, no cuenta en el CPU de la solicitud) y coinciden igual.
+export const app = new Hono<AppEnv>({ router: new TrieRouter() }).basePath('/api');
 
 // Encabezados de seguridad en toda respuesta de la API, también en 401, 404 y 500. Las páginas
 // los reciben de apps/web/public/_headers, que Cloudflare no aplica a lo que responde el Worker.
@@ -65,10 +74,9 @@ export default {
   // Cron (wrangler.jsonc): vuelve a procesar envíos sin lead y limpia retos y sesiones vencidos.
   scheduled(_controller, env, ctx) {
     ctx.waitUntil(
-      Promise.allSettled([
-        processPendingSubmissions(createDb(env.DB)),
-        deleteExpiredAuthRows(env.DB),
-      ]).then(() => undefined),
+      Promise.allSettled([processPendingSubmissions(env.DB), deleteExpiredAuthRows(env.DB)]).then(
+        () => undefined,
+      ),
     );
   },
 } satisfies ExportedHandler<Env>;

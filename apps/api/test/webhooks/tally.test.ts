@@ -225,6 +225,36 @@ describe('POST /api/webhooks/tally', () => {
     expect(await res.json()).toEqual({ error: 'storage_failed' });
   });
 
+  it('interpreta el cuerpo que recibió, sin volver a leer el envío de D1 (tarea 3a)', async () => {
+    const queries: string[] = [];
+    const recordingDb = new Proxy(env.DB, {
+      get(target, prop) {
+        if (prop === 'prepare') {
+          return (query: string) => {
+            queries.push(query.replace(/\s+/g, ' ').trim());
+            return target.prepare(query);
+          };
+        }
+        const value: unknown = Reflect.get(target, prop);
+        return typeof value === 'function' ? (value as () => unknown).bind(target) : value;
+      },
+    });
+
+    const res = await app.request(
+      URL_WEBHOOK,
+      { method: 'POST', headers: { 'tally-signature': await sign(body) }, body },
+      { ...env, DB: recordingDb },
+    );
+
+    expect(await res.json()).toEqual({ status: 'stored' });
+    expect(await env.DB.prepare('SELECT count(*) AS n FROM leads').first('n')).toBe(1);
+    // Solo el contexto: asignaciones del formulario y catálogo de destinos.
+    expect(queries.filter((query) => query.startsWith('SELECT'))).toEqual([
+      'SELECT question_key, field FROM form_questions WHERE form_id = ? AND field IS NOT NULL',
+      'SELECT id, form_text FROM destinations',
+    ]);
+  });
+
   it('GET al webhook responde JSON, no la página de Angular; sin sesión, 401', async () => {
     const res = await exports.default.fetch(URL_WEBHOOK);
 

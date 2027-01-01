@@ -7,7 +7,6 @@ import type { AppEnv } from '../../src/auth/context';
 import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../../fixtures/tally-ejemplo.json';
-import { createDb } from '../../src/db/client';
 import { app } from '../../src/index';
 import { leadIdFor, processPendingSubmissions } from '../../src/leads/process';
 import { readWorkMode, requireAppMode, SHEET_MODE_WRITES } from '../../src/mode/work-mode';
@@ -120,7 +119,7 @@ describe('modo hoja: cada ruta que escribe', () => {
         JSON.stringify(fixture),
       )
       .run();
-    await processPendingSubmissions(createDb(env.DB));
+    await processPendingSubmissions(env.DB);
     const lead = await env.DB.prepare('SELECT track_unread FROM leads WHERE id = ?')
       .bind(leadIdFor(fixture.data.submissionId))
       .first();
