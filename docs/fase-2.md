@@ -82,8 +82,8 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 | --- | --- | --- | --- | --- | --- |
 | 1 | Base y modo de trabajo | Opus 5.6 | Alto | A | Terminada |
 | 2 | App instalable | opusplan | Medio | A | Falta el iPhone real |
-| 3a | CPU del webhook (arreglo de producción) | Opus 5.6 | Muy alto (`xhigh`) | A | Falta medir en staging |
-| 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | En pausa: espera la 3a |
+| 3a | CPU del webhook (arreglo de producción) | Opus 5.6 | Muy alto (`xhigh`) | A | Terminada sin llegar a 7 ms: se sigue en el plan gratuito |
+| 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | Pendiente |
 | 4 | Estados, historial y Deshacer | Opus 5.6 | Alto | B | Pendiente |
 | 5 | WhatsApp con plantillas | opusplan | Medio | B | Pendiente |
 | 6 | Edición y próximo contacto | opusplan | Medio | B | Pendiente |
@@ -144,8 +144,10 @@ La medición de la tarea 3 encontró que **el webhook de Tally ya rebasa el lím
 - [x] Reducir el costo sin cambiar el comportamiento: primero se guarda, después se interpreta; respuestas 200, 401, 422 y 500 iguales; las mismas filas en `submissions`, `leads`, `lead_events`, `form_questions` y `system_alerts`.
   - `test/leads/golden.test.ts` fija respuestas, filas y logs desde antes del cambio y sigue pasando igual.
   - En local, el webhook en frío bajó de 8.7–9.3 ms a 2.7–3.0 ms y el cron en frío de 4.9–5.3 ms a 1.5–1.6 ms.
-- [ ] Medir otra vez en staging, igual que arriba, con al menos 5 envíos y 3 corridas del cron.
+- [x] Medir otra vez en staging, igual que arriba, con al menos 5 envíos y 3 corridas del cron.
   - Línea base del 1 de enero de 2027, con el código de `main` de ese día: webhook 21 y 23 ms en frío, 8 en caliente; cron 9 y 7 en frío, 1 en caliente; `health` 2.
+  - Después, con la versión `f1c5f3f5` (PR #27), de 11:39 a 12:10 UTC del mismo día: 10 envíos con 6, 6, 3, 3, 11, 12, 6, 8, 10 y 4 ms; 4 crons con 3, 3, 1 y 2 ms; `health` 1 y 0. Todos respondieron 200 y crearon su lead.
+  - El cron cumple y el webhook no: 4 de 10 envíos pasan de 7 ms. Alex decidió seguir en el plan gratuito y vigilar. Si Cloudflare avisa o un envío no aparece en la app, se activa el plan de 5 USD (`docs/decisiones.md`, 1 de enero de 2027).
 
 **Aceptación:** en staging, el webhook y el cron quedan en 7 ms o menos en cada medición, lo que deja espacio para 3 avisos. Pasan todas las pruebas de la API, incluidas las de la regla 1. Se anota en `docs/decisiones.md` qué costaba y qué se cambió.
 
