@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../../fixtures/tally-ejemplo.json';
 import { app } from '../../src/index';
 import { MAX_TALLY_BODY_BYTES } from '../../src/webhooks/tally';
+import { recordingQueue } from '../queue-helpers';
 
 const URL_WEBHOOK = 'http://localhost/api/webhooks/tally';
 const encoder = new TextEncoder();
@@ -69,8 +70,8 @@ describe('POST /api/webhooks/tally', () => {
       form_id: fixture.data.formId,
       submitted_at: fixture.data.createdAt,
       payload: body,
-      // Se interpreta al llegar (tarea 5).
-      lead_id: `tally_${submissionId}`,
+      // Lo interpreta el consumidor de la cola, en otra invocación (tarea 3a).
+      lead_id: null,
       error: null,
     });
     expect(row?.['received_at']).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
@@ -225,34 +226,61 @@ describe('POST /api/webhooks/tally', () => {
     expect(await res.json()).toEqual({ error: 'storage_failed' });
   });
 
-  it('interpreta el cuerpo que recibió, sin volver a leer el envío de D1 (tarea 3a)', async () => {
-    const queries: string[] = [];
-    const recordingDb = new Proxy(env.DB, {
-      get(target, prop) {
-        if (prop === 'prepare') {
-          return (query: string) => {
-            queries.push(query.replace(/\s+/g, ' ').trim());
-            return target.prepare(query);
-          };
-        }
-        const value: unknown = Reflect.get(target, prop);
-        return typeof value === 'function' ? (value as () => unknown).bind(target) : value;
-      },
+  describe('cola de envíos (tarea 3a)', () => {
+    async function postWith(queue: Queue, text: string = body) {
+      return app.request(
+        URL_WEBHOOK,
+        { method: 'POST', headers: { 'tally-signature': await sign(text) }, body: text },
+        { ...env, SUBMISSIONS_QUEUE: queue },
+      );
+    }
+
+    it('guarda, encola solo el id y responde sin interpretar', async () => {
+      const { queue, sent } = recordingQueue();
+
+      const res = await postWith(queue);
+
+      expect(await res.json()).toEqual({ status: 'stored' });
+      expect(sent).toEqual([{ submissionId }]);
+      expect(await env.DB.prepare('SELECT count(*) AS n FROM leads').first('n')).toBe(0);
     });
 
-    const res = await app.request(
-      URL_WEBHOOK,
-      { method: 'POST', headers: { 'tally-signature': await sign(body) }, body },
-      { ...env, DB: recordingDb },
-    );
+    it('un duplicado no se vuelve a encolar', async () => {
+      const { queue, sent } = recordingQueue();
 
-    expect(await res.json()).toEqual({ status: 'stored' });
-    expect(await env.DB.prepare('SELECT count(*) AS n FROM leads').first('n')).toBe(1);
-    // Solo el contexto: asignaciones del formulario y catálogo de destinos.
-    expect(queries.filter((query) => query.startsWith('SELECT'))).toEqual([
-      'SELECT question_key, field FROM form_questions WHERE form_id = ? AND field IS NOT NULL',
-      'SELECT id, form_text FROM destinations',
-    ]);
+      await postWith(queue);
+      const res = await postWith(queue);
+
+      expect(await res.json()).toEqual({ status: 'duplicate' });
+      expect(sent).toHaveLength(1);
+    });
+
+    it('si no se puede encolar, responde 200 y el envío queda pendiente para el cron', async () => {
+      const { queue } = recordingQueue({ fail: true });
+
+      const res = await postWith(queue);
+
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ status: 'stored' });
+      const row = await env.DB.prepare('SELECT lead_id FROM submissions WHERE id = ?')
+        .bind(submissionId)
+        .first();
+      expect(row).toEqual({ lead_id: null });
+      expect(logs).toContainEqual(
+        JSON.stringify({
+          event: 'queue_send_failed',
+          submissionIds: submissionId,
+          error: 'Error',
+        }),
+      );
+    });
+
+    it('con el binding real, encolar no falla', async () => {
+      const res = await post(body, await sign(body));
+
+      expect(await res.json()).toEqual({ status: 'stored' });
+      expect(logs.some((line) => line.includes('queue_send_failed'))).toBe(false);
+    });
   });
 
   it('GET al webhook responde JSON, no la página de Angular; sin sesión, 401', async () => {

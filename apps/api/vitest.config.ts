@@ -16,6 +16,9 @@ export default defineConfig({
           // Secreto exclusivo de las pruebas; nunca el de staging ni el de producción.
           TALLY_SIGNING_SECRET: 'secreto-solo-para-pruebas',
         },
+        // El webhook y el cron encolan en una cola sin consumidor: ningún mensaje se procesa por
+        // su cuenta a media prueba. Las pruebas corren el consumidor a mano (createMessageBatch).
+        queueProducers: { SUBMISSIONS_QUEUE: { queueName: 'oh-happy-trip-submissions-pruebas' } },
       },
     }),
   ],

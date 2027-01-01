@@ -82,8 +82,8 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 | --- | --- | --- | --- | --- | --- |
 | 1 | Base y modo de trabajo | Opus 5.6 | Alto | A | Terminada |
 | 2 | App instalable | opusplan | Medio | A | Falta el iPhone real |
-| 3a | CPU del webhook (arreglo de producción) | Opus 5.6 | Muy alto (`xhigh`) | A | Terminada sin llegar a 7 ms: se sigue en el plan gratuito |
-| 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | Pendiente |
+| 3a | CPU del webhook (arreglo de producción) | Opus 5.6 | Muy alto (`xhigh`) | A | En curso: cola de envíos, falta medir en staging |
+| 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | En pausa: espera la cola de la 3a |
 | 4 | Estados, historial y Deshacer | Opus 5.6 | Alto | B | Pendiente |
 | 5 | WhatsApp con plantillas | opusplan | Medio | B | Pendiente |
 | 6 | Edición y próximo contacto | opusplan | Medio | B | Pendiente |
@@ -152,6 +152,17 @@ La medición de la tarea 3 encontró que **el webhook de Tally ya rebasa el lím
 **Aceptación:** en staging, el webhook y el cron quedan en 7 ms o menos en cada medición, lo que deja espacio para 3 avisos. Pasan todas las pruebas de la API, incluidas las de la regla 1. Se anota en `docs/decisiones.md` qué costaba y qué se cambió.
 
 Si no baja de 7 ms, se detiene y se decide entre mandar el aviso desde otra invocación (una cola, o que el Worker se llame a sí mismo), que no arregla el webhook, o activar el plan de 5 USD al mes, que arregla los dos. El plan de pago lo aprueba Alex.
+
+**Segunda parte: cola de envíos.** Alex eligió probar una cola antes que el plan de pago: no importa que el lead tarde unos segundos, sino que llegue completo. El webhook guarda el envío, encola su id y responde. El consumidor de la cola lo interpreta en otra invocación, con sus propios 10 ms.
+
+- [x] Cola por ambiente en `wrangler.jsonc`, un envío por invocación. Las colas de staging y producción se crearon el 1 de enero de 2027 con aprobación de Alex.
+- [x] El webhook guarda y encola; si encolar falla, responde 200 y el envío queda pendiente. El consumidor interpreta y confirma el mensaje; uno repetido no cambia nada.
+- [x] El cron vuelve a encolar los pendientes de más de 2 minutos y, si la cola falla, procesa uno directamente.
+  - La prueba de referencia pasa por la cola con las mismas respuestas y filas; solo cambian los logs.
+  - En local, en frío: webhook 1.8–1.9 ms y consumidor 1.2–1.5 ms (antes, 2.7–3.0 ms en una sola invocación). El cron con 5 pendientes gasta ~1.9 ms y cada consumidor ~0.7 ms (antes, 12.4 ms en una).
+- [ ] Medir en staging después del merge, porque Deploy staging (branch) no acepta cambios en `wrangler.jsonc`: al menos 10 envíos, espaciados y seguidos, y 3 crons. Por cada envío, CPU del webhook, CPU del consumidor y cuánto tarda en aparecer el lead (`waitedMs` en el log `queue_message`).
+
+**Aceptación de la segunda parte:** el webhook, el consumidor y el cron quedan en 7 ms o menos en cada medición, y cada envío crea su lead. Si no, se decide entre el plan de 5 USD y quitar la cola con otro PR.
 
 ### 3. Aviso de cliente nuevo
 

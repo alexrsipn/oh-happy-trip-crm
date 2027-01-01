@@ -8,7 +8,8 @@ import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../../fixtures/tally-ejemplo.json';
 import { app } from '../../src/index';
-import { leadIdFor, processPendingSubmissions } from '../../src/leads/process';
+import { leadIdFor } from '../../src/leads/process';
+import { deliver } from '../queue-helpers';
 import { readWorkMode, requireAppMode, SHEET_MODE_WRITES } from '../../src/mode/work-mode';
 import { api } from '../auth/helpers';
 import { insertLead, sessionFor, setMode, snapshot } from './helpers';
@@ -92,7 +93,7 @@ describe('modo hoja: cada ruta que escribe', () => {
     }
   });
 
-  it('el webhook guarda e interpreta el envío', async () => {
+  it('el webhook guarda y encola el envío, y el consumidor lo interpreta', async () => {
     const body = JSON.stringify(fixture);
     const res = await exports.default.fetch('http://localhost/api/webhooks/tally', {
       method: 'POST',
@@ -100,6 +101,7 @@ describe('modo hoja: cada ruta que escribe', () => {
       body,
     });
     expect(res.status).toBe(200);
+    await deliver([{ submissionId: fixture.data.submissionId }]);
     const lead = await env.DB.prepare('SELECT track_unread FROM leads WHERE id = ?')
       .bind(leadIdFor(fixture.data.submissionId))
       .first();
@@ -107,7 +109,7 @@ describe('modo hoja: cada ruta que escribe', () => {
     expect(lead).toEqual({ track_unread: 1 });
   });
 
-  it('el cron interpreta un envío pendiente', async () => {
+  it('el consumidor de la cola interpreta un envío pendiente', async () => {
     await env.DB.prepare(
       `INSERT INTO submissions (id, source, form_id, submitted_at, received_at, payload)
        VALUES (?, 'tally', ?, ?, '2026-12-30T12:00:00.000Z', ?)`,
@@ -119,7 +121,7 @@ describe('modo hoja: cada ruta que escribe', () => {
         JSON.stringify(fixture),
       )
       .run();
-    await processPendingSubmissions(env.DB);
+    await deliver([{ submissionId: fixture.data.submissionId }]);
     const lead = await env.DB.prepare('SELECT track_unread FROM leads WHERE id = ?')
       .bind(leadIdFor(fixture.data.submissionId))
       .first();

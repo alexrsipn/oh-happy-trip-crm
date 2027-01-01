@@ -389,3 +389,28 @@ describe('la revisión de Deploy staging (branch) detiene una rama que cambia la
     });
   }
 });
+
+describe('cola de envíos (fase 2, tarea 3a)', () => {
+  const read = (env?: string) =>
+    unstable_readConfig(
+      { config: join(ROOT, CONFIG), ...(env ? { env } : {}) },
+      { hideWarnings: true },
+    );
+  const expected = {
+    local: 'oh-happy-trip-submissions',
+    staging: 'oh-happy-trip-submissions-staging',
+    production: 'oh-happy-trip-submissions-production',
+  };
+
+  test('cada ambiente encola y consume su propia cola, un envío por invocación', () => {
+    for (const [env, queue] of Object.entries(expected)) {
+      const config = read(env === 'local' ? undefined : env);
+      assert.deepEqual(config.queues.producers, [{ binding: 'SUBMISSIONS_QUEUE', queue }], env);
+      const consumers = config.queues.consumers ?? [];
+      assert.equal(consumers.length, 1, env);
+      // Más de uno por invocación podría rebasar los 10 ms de CPU del plan gratuito.
+      assert.equal(consumers[0]?.queue, queue, env);
+      assert.equal(consumers[0]?.max_batch_size, 1, env);
+    }
+  });
+});
