@@ -83,7 +83,7 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 | 1 | Base y modo de trabajo | Opus 5.6 | Alto | A | Terminada |
 | 2 | App instalable | opusplan | Medio | A | Falta el iPhone real |
 | 3a | CPU del webhook (arreglo de producción) | Opus 5.6 | Muy alto (`xhigh`) | A | Terminada: cola de envíos, ≤ 6 ms en staging |
-| 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | Falta medir en staging y probar en el iPhone real |
+| 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | Falta medir el CPU en staging y probar `npm run revoke` |
 | 4 | Estados, historial y Deshacer | Opus 5.6 | Alto | B | Pendiente |
 | 5 | WhatsApp con plantillas | opusplan | Medio | B | Pendiente |
 | 6 | Edición y próximo contacto | opusplan | Medio | B | Pendiente |
@@ -187,6 +187,13 @@ Empieza con una medición: cifrar el aviso consume procesador y el plan gratuito
   - `npm run vapid` las genera y las carga. Alex las carga en staging y en producción antes del merge.
 
 **Aceptación:** un envío del formulario copia avisa en menos de 30 segundos con el iPhone bloqueado, una sola vez. Con el servicio de avisos caído, el cliente se guarda. Un dispositivo dado de baja no recibe nada.
+
+**Resultado en staging (1 de enero de 2027, iPhone de Alex):**
+- Sin activar los avisos no llegó ninguno.
+- Con los avisos activos, un envío de la copia del formulario avisó una sola vez en menos de 10 segundos, con el teléfono bloqueado.
+- Con un Enfoque activo, iOS lo entrega en el resumen del Enfoque; al cambiar a un Enfoque que no lo silencia, aparece fuera del resumen.
+- Con el servicio de avisos caído, el cliente se guarda: lo cubren las pruebas (`test/push/notices.test.ts`), no se probó en staging.
+- Falta: dar de baja el dispositivo con `npm run revoke` y confirmar que ya no recibe nada, y medir el CPU del consumidor con `wrangler tail`.
 
 Si la medición no cabe en el límite, se detiene la tarea y se decide entre simplificar o activar el plan de 5 USD al mes. El correo de Tally sigue como segundo aviso.
 
