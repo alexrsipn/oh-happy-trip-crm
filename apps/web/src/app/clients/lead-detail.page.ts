@@ -25,6 +25,7 @@ import {
 } from '@oht/shared';
 import {
   ageLabel,
+  answerGroups,
   answerText,
   arrivedLabel,
   businessDate,
@@ -176,6 +177,8 @@ export class LeadDetailPage {
     const d = this.full();
     return d?.status === 'reservado' && d.reservedOn ? shortDate(d.reservedOn, this.year) : null;
   });
+
+  protected readonly answers = computed(() => answerGroups(this.full()?.answers ?? []));
 
   protected readonly answerText = answerText;
   protected readonly eventText = eventText;

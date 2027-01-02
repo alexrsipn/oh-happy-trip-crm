@@ -1,5 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
 import {
   isLeadField,
   LEAD_FIELD_NAMES,
@@ -11,6 +19,7 @@ import {
 import { ageLabel, businessDate, daysBetween, shortDate } from '../leads/format';
 import { onReturnToApp } from '../ui/on-return';
 import { FieldsApi } from './fields.api';
+import { NameEditor } from './name-editor';
 
 /** Una pregunta que no llega en este tiempo probablemente se borró de Tally. */
 const STALE_DAYS = 30;
@@ -31,6 +40,10 @@ const TYPE_NAMES: Record<string, string> = {
   HIDDEN_FIELDS: 'Oculto',
 };
 
+/** Opciones del selector que no son un campo. */
+const NAMED = ':nombre';
+const WRITE_NAME = ':escribir';
+
 /** Lo que pasa con la pregunta que se acaba de cambiar; se lee debajo de su selector. */
 interface Progress {
   key: string;
@@ -44,6 +57,7 @@ interface Progress {
 
 @Component({
   selector: 'oht-fields-page',
+  imports: [NameEditor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="vista">
@@ -51,8 +65,12 @@ interface Progress {
         <h1>Campos</h1>
         <p class="tenue entrada">
           Qué dato del cliente llena cada pregunta del formulario. Al asignar una, se completan los
-          clientes que ya llegaron sin ese dato.
+          clientes que ya llegaron sin ese dato. A las demás puedes ponerles un nombre propio, que
+          se ve en las respuestas de cada cliente.
         </p>
+        @if (pendingText(); as text) {
+          <p class="contador">{{ text }}</p>
+        }
 
         @if (loadFailed()) {
           <div class="aviso en-linea" role="alert">
@@ -94,7 +112,9 @@ interface Progress {
             <ul class="preguntas">
               @for (q of group.questions; track q.key) {
                 <li class="pregunta" [class.vieja]="stale(q)">
-                  <label [for]="selectId(q)">{{ q.label || 'Pregunta sin texto' }}</label>
+                  <label [for]="selectId(q)" [id]="selectId(q) + '-texto'">{{
+                    q.label || 'Pregunta sin texto'
+                  }}</label>
                   <p class="meta" [id]="selectId(q) + '-meta'">
                     {{ typeName(q.type) }} · {{ seenText(q) }}
                   </p>
@@ -102,13 +122,32 @@ interface Progress {
                     [id]="selectId(q)"
                     [attr.aria-describedby]="selectId(q) + '-meta'"
                     [disabled]="busy()"
-                    (change)="assign(q, $event)"
+                    (change)="choose(q, $event)"
                   >
-                    <option value="" [selected]="!q.field">Sin campo</option>
+                    <option value="" [selected]="option(q) === ''">Sin campo</option>
                     @for (f of fields; track f) {
-                      <option [value]="f" [selected]="f === q.field">{{ fieldName(f) }}</option>
+                      <option [value]="f" [selected]="option(q) === f">{{ fieldName(f) }}</option>
                     }
+                    @if (q.customName) {
+                      <option [value]="named" [selected]="option(q) === named">
+                        {{ q.customName }}
+                      </option>
+                    }
+                    <option [value]="writeName" [selected]="option(q) === writeName">
+                      Nombre propio…
+                    </option>
                   </select>
+                  @if (editing() === selectId(q)) {
+                    <oht-name-editor
+                      [inputId]="selectId(q) + '-nombre'"
+                      [questionId]="selectId(q) + '-texto'"
+                      [current]="q.customName"
+                      [used]="usedNames()"
+                      [saving]="busy()"
+                      (saved)="assign(q, null, $event)"
+                      (cancelled)="cancelName(q)"
+                    />
+                  }
                   @if (progress(); as p) {
                     @if (p.key === q.key && p.formId === q.formId) {
                       <div class="estado" [class.aviso]="p.error" [class.en-linea]="p.error">
@@ -137,8 +176,11 @@ interface Progress {
 })
 export class FieldsPage {
   private readonly api = inject(FieldsApi);
+  private readonly injector = inject(Injector);
 
   protected readonly fields = LEAD_FIELDS;
+  protected readonly named = NAMED;
+  protected readonly writeName = WRITE_NAME;
   protected readonly questions = signal<FormQuestionView[]>([]);
   protected readonly alerts = signal<AlertView[]>([]);
   protected readonly loaded = signal(false);
@@ -146,6 +188,8 @@ export class FieldsPage {
   protected readonly progress = signal<Progress | null>(null);
   /** Mientras se guarda o se completan clientes, no se cambia otra pregunta. */
   protected readonly busy = signal(false);
+  /** La pregunta (el id de su selector) a la que se le está escribiendo un nombre. */
+  protected readonly editing = signal<string | null>(null);
   protected readonly resolving = signal<string | null>(null);
   protected readonly resolveFailed = signal(false);
 
@@ -156,6 +200,19 @@ export class FieldsPage {
       byForm.set(q.formId, [...(byForm.get(q.formId) ?? []), q]);
     }
     return [...byForm].map(([formId, questions]) => ({ formId, questions }));
+  });
+
+  protected readonly usedNames = computed(() =>
+    this.questions().flatMap((q) => (q.customName ? [q.customName] : [])),
+  );
+
+  /** Cuenta también las que ya no llegan: siguen en las respuestas de clientes anteriores. */
+  protected readonly pendingText = computed(() => {
+    const n = this.questions().filter((q) => !q.field && !q.customName).length;
+    if (n === 0) return null;
+    return n === 1
+      ? '1 pregunta sin campo ni nombre'
+      : `${String(n)} preguntas sin campo ni nombre`;
   });
 
   constructor() {
@@ -207,17 +264,54 @@ export class FieldsPage {
     return /^\d/.test(age) ? `recibida el ${age}` : `recibida ${age}`;
   }
 
-  protected async assign(q: FormQuestionView, event: Event): Promise<void> {
-    const select = event.target as HTMLSelectElement;
-    const value = select.value;
-    const field: LeadField | null = isLeadField(value) ? value : null;
-    if (field === q.field) return;
+  /** La opción elegida en el selector de una pregunta. */
+  protected option(q: FormQuestionView): string {
+    if (this.editing() === this.selectId(q)) return WRITE_NAME;
+    return q.field ?? (q.customName ? NAMED : '');
+  }
 
+  protected choose(q: FormQuestionView, event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    if (value === WRITE_NAME) {
+      this.progress.set(null);
+      this.editing.set(this.selectId(q));
+      return;
+    }
+    this.editing.set(null);
+    const field = isLeadField(value) ? value : null;
+    // Volver a lo que ya tenía no guarda nada.
+    if (value === NAMED || (field === q.field && !q.customName)) return;
+    void this.assign(q, field, null);
+  }
+
+  protected cancelName(q: FormQuestionView): void {
+    this.progress.set(null);
+    this.stopEditing(q);
+  }
+
+  /** Cierra el texto; el foco vuelve al selector de esa pregunta. */
+  private stopEditing(q: FormQuestionView): void {
+    this.editing.set(null);
+    afterNextRender(() => document.getElementById(this.selectId(q))?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  protected async assign(
+    q: FormQuestionView,
+    field: LeadField | null,
+    customName: string | null,
+  ): Promise<void> {
     const base = { key: q.key, formId: q.formId, field, retry: null, error: false };
     this.busy.set(true);
     this.progress.set({ ...base, text: 'Guardando…' });
     try {
-      const saved = await this.api.assign(q.formId, q.key, { field, previous: q.field });
+      const saved = await this.api.assign(q.formId, q.key, {
+        field,
+        customName,
+        previous: q.field,
+        previousName: q.customName,
+      });
       this.questions.update((list) =>
         list.map((item) =>
           item.formId === q.formId && item.key === q.key ? saved.question : item,
@@ -231,22 +325,37 @@ export class FieldsPage {
           text: field ? 'Guardado. No hay clientes por completar.' : 'Guardado.',
         });
         this.busy.set(false);
+        if (customName) this.stopEditing(q);
       }
       // El aviso de «campo sin pregunta» se cierra en el servidor al asignar.
       void this.refreshAlerts();
     } catch (error) {
-      select.value = q.field ?? '';
       const conflict = error instanceof HttpErrorResponse && error.status === 409;
       this.progress.set({
         ...base,
         error: true,
         text: conflict
           ? 'Otra sesión cambió esta pregunta. Ya se muestra como quedó.'
-          : 'No se pudo guardar. Revisa tu conexión y vuelve a elegir el campo.',
+          : customName
+            ? 'No se pudo guardar. Revisa tu conexión y vuelve a tocar Guardar.'
+            : 'No se pudo guardar. Revisa tu conexión y vuelve a elegir.',
       });
       this.busy.set(false);
-      if (conflict) void this.load();
+      if (conflict) {
+        this.editing.set(null);
+        void this.load();
+      }
+      this.showSaved(q);
     }
+  }
+
+  /**
+   * Después de un error, el selector regresa a lo guardado. Hace falta aquí porque lo eligió la
+   * persona: para Angular la opción guardada nunca dejó de estar elegida.
+   */
+  private showSaved(q: FormQuestionView): void {
+    const select = document.getElementById(this.selectId(q));
+    if (select instanceof HTMLSelectElement) select.value = this.option(q);
   }
 
   /** Sigue desde donde se quedó el lote que falló. */

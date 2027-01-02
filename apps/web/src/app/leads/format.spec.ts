@@ -1,6 +1,7 @@
 import type { LeadEditField } from '@oht/shared';
 import {
   ageLabel,
+  answerGroups,
   arrivedLabel,
   answerText,
   businessDate,
@@ -12,6 +13,24 @@ import {
   shortDate,
   tripDates,
 } from './format';
+
+describe('respuestas por nombre', () => {
+  it('junta las del mismo nombre donde estaba la primera; sin nombre va el texto original', () => {
+    expect(
+      answerGroups([
+        { label: 'parquesDisneyland', name: 'Parques', value: ['Disneyland'] },
+        { label: '¿Algo más?', name: null, value: 'No' },
+        { label: 'parquesUniversal', name: 'parques', value: ['Epic Universe'] },
+        // Dos preguntas con el mismo texto y sin nombre no son la misma.
+        { label: '¿Algo más?', name: null, value: 'Sí' },
+      ]),
+    ).toEqual([
+      { title: 'Parques', values: [['Disneyland'], ['Epic Universe']] },
+      { title: '¿Algo más?', values: ['No'] },
+      { title: '¿Algo más?', values: ['Sí'] },
+    ]);
+  });
+});
 
 describe('fechas de viaje', () => {
   it('no se recorren un día: se leen como texto', () => {

@@ -350,7 +350,11 @@ describe('rutas', () => {
       lostReason: null,
       missingFields: ['email'],
       samePhone: [],
-      answers: [{ label: 'Edades de los viajeros', value: '41, 39, 15, 9 y 6 años' }],
+      answers: [
+        { label: 'edadesViajeros', name: 'Edades', value: '41, 39 y 15 años' },
+        { label: '¿Algo más?', name: null, value: 'Con alberca' },
+        { label: 'edadesCrucero', name: 'Edades', value: '9 y 6 años' },
+      ],
       events: [],
     });
     await settle();
@@ -371,7 +375,13 @@ describe('rutas', () => {
 
     one(detail, '#pestana-respuestas').click();
     harness.detectChanges();
-    expect(detail.textContent).toContain('Edades de los viajeros');
+    const answers = [...detail.querySelectorAll('#panel-respuestas dl > div')].map((g) =>
+      [...g.querySelectorAll('dt, dd')].map((e) => e.textContent.trim()),
+    );
+    expect(answers).toEqual([
+      ['Edades', '41, 39 y 15 años', '9 y 6 años'],
+      ['¿Algo más?', 'Con alberca'],
+    ]);
   });
 
   it('el cliente abierto queda marcado en la lista y las flechas recorren los renglones', async () => {

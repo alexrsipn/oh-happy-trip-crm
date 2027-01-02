@@ -177,4 +177,27 @@ describe('modo demo', () => {
     const { alerts } = await firstValueFrom(client.get<AlertsResponse>('/api/admin/alerts'));
     expect(alerts.map((a) => a.id)).toEqual(['demo_alerta_destino']);
   });
+
+  it('«Campos»: un nombre propio se ve en las respuestas de un cliente', async () => {
+    const client = http();
+    const { questions } = await firstValueFrom(
+      client.get<FormQuestionsResponse>('/api/admin/questions'),
+    );
+    const visa = questions.find((q) => q.label.includes('visa'));
+    const { items } = await firstValueFrom(client.get<LeadListResponse>('/api/leads'));
+    const names = async () =>
+      (
+        await firstValueFrom(client.get<LeadDetail>(`/api/leads/${items[0]?.id ?? ''}`))
+      ).answers.map((a) => a.name);
+    expect(await names()).toEqual([null, 'Edades', null]);
+    await firstValueFrom(
+      client.put(`/api/admin/questions/${visa?.formId ?? ''}/${visa?.key ?? ''}`, {
+        field: null,
+        customName: 'Tiene visa',
+        previous: null,
+        previousName: null,
+      }),
+    );
+    expect(await names()).toEqual(['Tiene visa', 'Edades', null]);
+  });
 });

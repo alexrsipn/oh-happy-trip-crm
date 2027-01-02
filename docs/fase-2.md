@@ -89,7 +89,7 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 | 6 | Edición y próximo contacto | opusplan | Medio | B | Terminada |
 | 7 | Alta rápida y duplicados | opusplan | Medio | B | En revisión |
 | 8 | Filtros y en espera | opusplan | Medio | B | En revisión |
-| 9 | Campos propios | Opus 5.6 | Alto | B | En curso: falta el PR de pantallas |
+| 9 | Campos propios | Opus 5.6 | Alto | B | En revisión |
 | 10 | Diseño y seguridad | Opus 5.6 | Muy alto (`xhigh`) | B | Pendiente |
 | 11 | Respaldo y cambio de la hoja | Opus 5.6 | Alto | B | Pendiente |
 
@@ -276,18 +276,20 @@ Falta medir en staging el segundo con 4G; en local, cada consulta de la API con 
 
 Hoy una pregunta solo puede asignarse a nueve campos fijos. Las demás se conservan en Respuestas, pero Campos las muestra “Sin campo”.
 
-- [ ] En Campos, cada pregunta puede ir a uno de los nueve campos de la app **o** a un nombre que Alex escribe, como “Edades” o “Tiene visa”. Al escribir, sugiere los nombres ya usados.
-- [ ] Varias preguntas pueden compartir un nombre, porque cada destino tiene las suyas.
-- [ ] El detalle muestra ese nombre y su respuesta. Si varias preguntas del mismo nombre tienen respuesta, se muestran todas.
-- [ ] Un contador indica cuántas preguntas siguen sin nombre. Una pregunta nueva no bloquea ni pierde al cliente: aparece con su texto original.
-- [ ] Renombrar actualiza a todos los clientes de ese formulario sin reprocesar ni cambiar sus respuestas guardadas.
-- [ ] Los nueve campos siguen fijos: de ellos dependen WhatsApp, filtros, fechas y duplicados.
+- [x] En Campos, cada pregunta puede ir a uno de los nueve campos de la app **o** a un nombre que Alex escribe, como “Edades” o “Tiene visa”. Al escribir, sugiere los nombres ya usados.
+- [x] Varias preguntas pueden compartir un nombre, porque cada destino tiene las suyas.
+- [x] El detalle muestra ese nombre y su respuesta. Si varias preguntas del mismo nombre tienen respuesta, se muestran todas.
+- [x] Un contador indica cuántas preguntas siguen sin nombre. Una pregunta nueva no bloquea ni pierde al cliente: aparece con su texto original.
+- [x] Renombrar actualiza a todos los clientes de ese formulario sin reprocesar ni cambiar sus respuestas guardadas.
+- [x] Los nueve campos siguen fijos: de ellos dependen WhatsApp, filtros, fechas y duplicados.
 
 La columna actual solo acepta los nueve valores. El nombre propio va en una columna o tabla nueva, para no rehacer la que usa producción. Los clientes importados de la hoja conservan sus encabezados, porque no traen la clave de cada pregunta.
 
 Va en dos PR por la migración, igual que la tarea 4: primero la base y la API, que no se ven; después las pantallas, en una rama que sale de `main`.
 
 **Aceptación:** todas las preguntas de la copia quedan con campo o nombre. Agregar una pregunta en Tally, nombrarla y renombrarla se refleja en el detalle sin cambiar código. Una prueba confirma que ningún dato guardado se modificó.
+
+Falta la aceptación en staging: nombrar las 17 preguntas de la copia, y agregar una en Tally, nombrarla y renombrarla. Hasta entonces la tarea sigue en revisión.
 
 ### 10. Diseño y seguridad
 

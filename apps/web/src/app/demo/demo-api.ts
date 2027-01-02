@@ -24,6 +24,7 @@ import {
   type LeadEventView,
   type FormQuestionView,
   isLeadField,
+  LEAD_FIELD_NAMES,
   REPROCESS_BATCH_SIZE,
   isLeadStatus,
   LEAD_STATUSES,
@@ -124,7 +125,16 @@ function listItem(lead: DemoLead, unread: ReadonlySet<string> = new Set()): Lead
   };
 }
 
-function detail(lead: DemoLead, unread: ReadonlySet<string>, all: readonly DemoLead[]): LeadDetail {
+function detail(
+  lead: DemoLead,
+  unread: ReadonlySet<string>,
+  all: readonly DemoLead[],
+  questions: readonly FormQuestionView[],
+): LeadDetail {
+  // Las respuestas del demo no traen llave: aquí la pregunta se reconoce por su texto inventado.
+  const names = new Map(
+    questions.map((q) => [q.label, q.field ? LEAD_FIELD_NAMES[q.field] : q.customName]),
+  );
   return {
     ...listItem(lead, unread),
     phone: lead.phone,
@@ -138,7 +148,11 @@ function detail(lead: DemoLead, unread: ReadonlySet<string>, all: readonly DemoL
     reservedOn: lead.reservedOn,
     version: lead.version,
     missingFields: lead.missingFields,
-    answers: lead.answers.map(({ label, value }) => ({ label, name: null, value })),
+    answers: lead.answers.map(({ label, value }) => ({
+      label,
+      name: names.get(label) ?? null,
+      value,
+    })),
     samePhone: samePhone(all, lead.phoneE164)
       .filter((other) => other !== lead)
       .map((other) => listItem(other, unread)),
@@ -438,13 +452,14 @@ function demoQuestions(now: Date): FormQuestionView[] {
     type: string,
     field: FormQuestionView['field'],
     days: number,
+    customName: string | null = null,
   ): FormQuestionView => ({
     formId: DEMO_FORM,
     key: `question_${key}`,
     label,
     type,
     field,
-    customName: null,
+    customName,
     firstSeenAt: ago(days + 90),
     lastSeenAt: ago(days),
   });
@@ -458,6 +473,9 @@ function demoQuestions(now: Date): FormQuestionView[] {
     q('correo', 'Correo electrónico', 'INPUT_EMAIL', 'email', 0),
     q('presupuesto', 'Presupuesto aproximado', 'DROPDOWN', 'budget', 0),
     q('canal', '¿Cómo te enteraste de nosotros?', 'MULTIPLE_CHOICE', 'channel', 0),
+    q('visa', '¿Cuenta con visa y pasaporte vigentes?', 'MULTIPLE_CHOICE', null, 0),
+    q('edades', 'Edades de los viajeros', 'TEXTAREA', null, 0, 'Edades'),
+    q('servicios', 'Servicios adicionales', 'CHECKBOXES', null, 1),
     q('parques', '¿Qué parques quieres visitar?', 'CHECKBOXES', null, 1),
     q('comentarios', '¿Algo más que debamos saber?', 'TEXTAREA', null, 2),
     q('telViejo', 'Teléfono de contacto', 'INPUT_PHONE_NUMBER', 'phone', 41),
@@ -537,7 +555,7 @@ export function demoApi(source: FakeLead[] = demoLeads()): HttpInterceptorFn {
       }
       const id = `manual_${requestId}`;
       const known = byId.get(id);
-      if (known) return reply({ lead: detail(known, unread, leads) });
+      if (known) return reply({ lead: detail(known, unread, leads, questions) });
       const now = new Date().toISOString();
       const added: DemoLead = {
         id,
@@ -576,7 +594,7 @@ export function demoApi(source: FakeLead[] = demoLeads()): HttpInterceptorFn {
       addEvent(added, requestId, 'created', null);
       leads.unshift(added);
       byId.set(id, added);
-      return reply({ lead: detail(added, unread, leads) }, 201);
+      return reply({ lead: detail(added, unread, leads, questions) }, 201);
     }
     if (req.method === 'POST' && path === '/leads/waiting/opened') {
       const { requestId, groups, expected } = bodyOf(req);
@@ -612,7 +630,9 @@ export function demoApi(source: FakeLead[] = demoLeads()): HttpInterceptorFn {
     const one = /^\/leads\/([^/]+)$/.exec(path);
     if (req.method === 'GET' && one) {
       const found = byId.get(decodeURIComponent(one[1] ?? ''));
-      return found ? reply(detail(found, unread, leads)) : fail(req.url, 404, 'not_found');
+      return found
+        ? reply(detail(found, unread, leads, questions))
+        : fail(req.url, 404, 'not_found');
     }
     if (req.method === 'PATCH' && one) {
       const found = byId.get(decodeURIComponent(one[1] ?? ''));
@@ -620,7 +640,7 @@ export function demoApi(source: FakeLead[] = demoLeads()): HttpInterceptorFn {
       const error = editLead(found, bodyOf(req));
       return error
         ? fail(req.url, error === 'invalid_phone' ? 422 : 400, error)
-        : reply({ lead: detail(found, unread, leads) });
+        : reply({ lead: detail(found, unread, leads, questions) });
     }
     const change = /^\/leads\/([^/]+)\/(actions|undo)$/.exec(path);
     if (req.method === 'POST' && change) {
@@ -628,7 +648,7 @@ export function demoApi(source: FakeLead[] = demoLeads()): HttpInterceptorFn {
       if (!found) return fail(req.url, 404, 'not_found');
       const apply = change[2] === 'undo' ? undoChange : changeLead;
       return apply(found, bodyOf(req), undoable)
-        ? reply({ lead: detail(found, unread, leads) })
+        ? reply({ lead: detail(found, unread, leads, questions) })
         : fail(req.url, 422, 'not_allowed');
     }
     const contact = /^\/leads\/([^/]+)\/(whatsapp|phone)$/.exec(path);
@@ -641,7 +661,7 @@ export function demoApi(source: FakeLead[] = demoLeads()): HttpInterceptorFn {
           : openChat(found, bodyOf(req), templates, undoable);
       return error
         ? fail(req.url, error === 'invalid_phone' ? 422 : 400, error)
-        : reply({ lead: detail(found, unread, leads) });
+        : reply({ lead: detail(found, unread, leads, questions) });
     }
     if (req.method === 'GET' && path === '/templates') return reply({ templates });
     const template = /^\/templates\/([^/]+)$/.exec(path);
@@ -668,17 +688,19 @@ export function demoApi(source: FakeLead[] = demoLeads()): HttpInterceptorFn {
     const question = /^\/admin\/questions\/([^/]+)\/([^/]+)$/.exec(path);
     if (req.method === 'PUT' && question) {
       const [formId, key] = [question[1], question[2]].map((v) => decodeURIComponent(v ?? ''));
-      const { field, previous } = bodyOf(req);
+      const { field, previous, customName = null, previousName = null } = bodyOf(req);
       const found = questions.find((q) => q.formId === formId && q.key === key);
       if (!found) return fail(req.url, 404, 'not_found');
       if (
         (field !== null && !isLeadField(field)) ||
-        (previous !== null && !isLeadField(previous))
+        (previous !== null && !isLeadField(previous)) ||
+        (customName !== null && typeof customName !== 'string')
       ) {
         return fail(req.url, 400, 'invalid_request');
       }
-      if (found.field !== previous) return fail(req.url, 409, 'conflict');
-      const saved = { ...found, field };
+      if (found.field !== previous || found.customName !== previousName)
+        return fail(req.url, 409, 'conflict');
+      const saved = { ...found, field, customName };
       questions = questions.map((q) => (q === found ? saved : q));
       // Como la API: asignar el teléfono cierra el aviso de «campo sin pregunta».
       if (field === 'phone') alerts = alerts.filter((a) => a.id !== 'demo_alerta_telefono');

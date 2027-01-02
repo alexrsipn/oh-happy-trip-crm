@@ -201,11 +201,11 @@ Cada tarea automática tiene dos fechas: el día en que abre la compra o vence l
 
 ### Campos propios (fase 2, tarea 9)
 
-- El selector ofrece "Sin campo", los nueve campos de la app y "Nombre propio…", que abre un texto y sugiere, mientras se escribe, los nombres ya usados. Una pregunta lleva un campo o un nombre, no los dos.
+- El selector ofrece "Sin campo", los nueve campos de la app y "Nombre propio…", que abre un texto y sugiere, mientras se escribe, hasta cinco nombres ya usados. Si la pregunta ya tiene nombre, el selector lo muestra elegido y "Nombre propio…" sirve para cambiarlo. Una pregunta lleva un campo o un nombre, no los dos.
 - Varias preguntas pueden compartir un nombre, porque cada destino tiene las suyas. No se acepta un nombre igual al de un campo de la app, como "Teléfono": en ese caso se sugiere elegir el campo.
-- Arriba, junto a los avisos, se lee "N preguntas sin campo ni nombre".
+- Arriba, junto a los avisos, se lee "N preguntas sin campo ni nombre". Cuenta también las que ya no llegan, porque siguen en clientes anteriores. Si no falta ninguna, no aparece.
 - Guardar o cambiar un nombre es inmediato: no reprocesa clientes ni cambia respuestas guardadas, porque el detalle lee el nombre al mostrarse. Renombrar una pregunta cambia lo que se ve en todos los clientes de ese formulario.
-- **Detalle, pestaña Respuestas:** cada respuesta lleva el nombre propio de su pregunta; si la pregunta llena un campo de la app, el nombre del campo ("Fecha de inicio"); y si no tiene ninguno, el texto original. Las respuestas con el mismo nombre van juntas bajo ese nombre, donde estaba la primera. Una pregunta nueva aparece con su texto hasta que se nombra; nunca bloquea ni pierde al cliente. Los clientes importados muestran los encabezados de la hoja.
+- **Detalle, pestaña Respuestas:** cada respuesta lleva el nombre propio de su pregunta; si la pregunta llena un campo de la app, el nombre del campo ("Fecha de inicio"); y si no tiene ninguno, el texto original. Las respuestas con el mismo nombre, sin distinguir acentos ni mayúsculas, van juntas bajo ese nombre, donde estaba la primera. Una pregunta nueva aparece con su texto hasta que se nombra; nunca bloquea ni pierde al cliente. Los clientes importados muestran los encabezados de la hoja.
 - Los nueve campos siguen fijos: de ellos dependen WhatsApp, los filtros, las fechas y los duplicados.
 
 ## Modo de trabajo (fase 2, tarea 1)

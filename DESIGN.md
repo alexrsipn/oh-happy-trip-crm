@@ -486,6 +486,7 @@ Círculo con las iniciales en blanco, 700, sobre el tono oscuro del estado: 42 p
 - **Notas:** 96 px de alto como mínimo; crece con el texto hasta la mitad de la pantalla. Con algo sin guardar, debajo van "Nota sin guardar" en 14 px `ink-soft`, "Descartar" (secundario) y "Guardar nota" (principal), de 44 px y del mismo ancho.
 - **Próximo contacto:** la fecha en 600 y las opciones en píldoras `neutral-fill` de 44 px, como las del editor de plantillas.
 - **Editar datos:** píldora `neutral-fill` de 44 px con el lápiz de 18 px y texto `blue-deep`, a la derecha del título.
+- **Nombre propio (Campos):** campo de texto debajo del selector, con sugerencias en píldoras de 44 px, blancas porque el renglón ya es `neutral-fill`, y los botones "Cancelar" (secundario) y "Guardar" (principal), de 44 px y del mismo ancho. El contador va en Body 600, `ink`, debajo de la introducción. En Respuestas, varias respuestas con el mismo nombre van una debajo de otra, con 6 px entre ellas.
 - **Focus:** el mismo anillo `sun` de los botones.
 - **Error:** texto en `urgent` debajo del campo.
 
