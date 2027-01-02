@@ -26,7 +26,7 @@ import { isUuid, isVersion, record, repeated, type ChangeResult, type EventRow }
 import { KEY_FIELDS, parseEmail, parseTripDate } from './interpret';
 import { normalizePhone } from './phone';
 
-const INVALID = Symbol('invalid');
+export const INVALID = Symbol('invalid');
 type Parsed = string | number | null | typeof INVALID;
 
 /** Texto sin espacios a los lados; vacío cuenta como borrado. */
@@ -41,7 +41,7 @@ function day(value: unknown): string | null | typeof INVALID {
   return typeof value === 'string' && parseTripDate(value) === value ? value : INVALID;
 }
 
-function parseField(field: LeadEditField, value: unknown, today: string): Parsed {
+export function parseField(field: LeadEditField, value: unknown, today: string): Parsed {
   switch (field) {
     case 'name':
     case 'destination':
@@ -103,7 +103,7 @@ export function parseEdit(value: unknown, now: Date): LeadEditRequest | null {
 }
 
 /** Columna de cada valor. El teléfono y el destino escriben además su versión normalizada. */
-const COLUMN: Record<LeadEditField, string> = {
+export const COLUMN: Record<LeadEditField, string> = {
   name: 'name',
   phone: 'phone_raw',
   email: 'email',

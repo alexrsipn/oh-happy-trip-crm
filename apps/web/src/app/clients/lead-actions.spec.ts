@@ -60,6 +60,7 @@ function lead(status: LeadStatusId, more: Partial<LeadDetail> = {}): LeadDetail 
     reservedOn: null,
     version: 1,
     missingFields: [],
+    samePhone: [],
     answers: [],
     events: [],
     ...more,

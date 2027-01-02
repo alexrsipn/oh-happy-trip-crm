@@ -94,6 +94,8 @@ export interface LeadDetail extends LeadListItem {
   version: number;
   missingFields: string[];
   answers: LeadAnswerView[];
+  /** Otros clientes con el mismo teléfono, del más reciente al más antiguo. No se fusionan. */
+  samePhone: LeadListItem[];
   /** Del más reciente al más antiguo. */
   events: LeadEventView[];
 }
@@ -101,9 +103,15 @@ export interface LeadDetail extends LeadListItem {
 /**
  * `conflict`: otra persona cambió al cliente antes. `not_allowed`: la acción no existe desde el
  * estado en que está. `invalid_phone`: no es un teléfono al que se pueda escribir.
+ * `duplicate_phone`: al agregar a mano, otro cliente ya lo tiene (LeadDuplicateResponse).
  */
 export type LeadErrorCode =
-  'invalid_request' | 'not_found' | 'conflict' | 'not_allowed' | 'invalid_phone';
+  | 'invalid_request'
+  | 'not_found'
+  | 'conflict'
+  | 'not_allowed'
+  | 'invalid_phone'
+  | 'duplicate_phone';
 
 /** Página de la lista: 50 por omisión y nunca más de 200. */
 export const LEADS_PAGE_SIZE = 50;

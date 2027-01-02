@@ -175,7 +175,17 @@ Cada tarea automática tiene dos fechas: el día en que abre la compra o vence l
 - Hoy (castillo), Clientes, "+", Viajes y Ganancias. Solo íconos, sin texto; el activo lleva relleno y un punto. Todos con `aria-label`.
 - 20 px de aire debajo, además de `env(safe-area-inset-bottom)`.
 - El "+" gira y despliega Cliente, Reservación y Tarea, que salen desde el botón con 45 ms entre cada una.
-- Agregar cliente pide nombre y teléfono; lo demás está en "Agregar más detalles".
+- En la fase 2 la barra lleva Hoy, Clientes, "+" y la cuenta, en ese orden. El "+" solo agrega clientes, así que abre la hoja directo; el menú llega en la fase 3, con Reservación. En modo hoja no aparece.
+
+### Agregar cliente (fase 2, tarea 7)
+
+- Pide nombre y teléfono; lo demás (destino, fechas, presupuesto, personas, correo y cómo se enteró) está en "Agregar más detalles".
+- El cliente queda en Nuevo y se abre su detalle. Cuenta como abierto y no manda aviso. Su historial dice "Se agregó a mano" y quién.
+- El teléfono debe servir para WhatsApp. `55…`, `+52 55…` y `521 55…` son el mismo.
+- **Teléfono repetido:** al tocar "Agregar" no se guarda. La hoja muestra a los clientes que lo tienen, cada uno con su estado, para abrirlos, y el botón cambia a "Agregar de todos modos", porque puede ser otro viaje. Un segundo toque seguido no lo confirma.
+- Dos toques o un reintento sin señal crean un solo cliente. Si algo se corrige antes de reintentar, queda lo último que se escribió.
+- Cerrar la hoja con algo escrito pide confirmar. Nada de lo escrito se guarda en el dispositivo.
+- **En el detalle:** la pestaña Viaje muestra "Otros registros con este teléfono", si los hay, con los renglones de Clientes. No se fusionan. En modo hoja no aparece.
 
 ## Campos (solo admin)
 

@@ -138,7 +138,7 @@ export function eventText(event: LeadEventView): string {
     : null;
   switch (event.type) {
     case 'created':
-      return 'Llegó del formulario';
+      return event.userName ? 'Se agregó a mano' : 'Llegó del formulario';
     case 'imported':
       return 'Se importó de la hoja';
     case 'fields_filled':

@@ -348,6 +348,7 @@ describe('rutas', () => {
       notes: '',
       lostReason: null,
       missingFields: ['email'],
+      samePhone: [],
       answers: [{ label: 'Edades de los viajeros', value: '41, 39, 15, 9 y 6 años' }],
       events: [],
     });
@@ -388,6 +389,7 @@ describe('rutas', () => {
       notes: '',
       lostReason: null,
       missingFields: [],
+      samePhone: [],
       answers: [],
       events: [],
     });
@@ -459,6 +461,7 @@ describe('rutas', () => {
       notes: '',
       lostReason: null,
       missingFields: [],
+      samePhone: [],
       answers: [],
       events: [],
     };

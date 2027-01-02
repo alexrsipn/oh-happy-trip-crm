@@ -29,7 +29,7 @@ import { LeadsApi } from '../leads/leads.api';
       [class.abierto]="current()"
       [class.sin-abrir]="unread()"
       [attr.aria-current]="current() ? 'true' : null"
-      [routerLink]="from() ? ['/clientes', lead().id] : lead().id"
+      [routerLink]="['/clientes', lead().id]"
       [queryParams]="from() ? { estado: from() } : null"
       [queryParamsHandling]="from() ? 'replace' : 'preserve'"
     >

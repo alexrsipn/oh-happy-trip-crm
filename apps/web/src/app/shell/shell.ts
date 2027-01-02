@@ -13,6 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { SwPush } from '@angular/service-worker';
 import { AuthService } from '../auth/auth.service';
+import { AddClient } from '../clients/add-client';
 import { ClientsMemory } from '../clients/clients-memory';
 import { DetailState } from '../clients/detail-state';
 import { Icon } from '../ui/icon';
@@ -26,13 +27,13 @@ import { onReturnToApp } from '../ui/on-return';
 import { AccountSheet } from './account-sheet';
 
 /**
- * Marco de las pantallas con sesión. docs/diseno.md: en la fase 1 la barra lleva solo Hoy y
- * Clientes, más las iniciales de la cuenta; «+», Viajes y Ganancias llegan en su fase.
+ * Marco de las pantallas con sesión. docs/diseno.md: en la fase 2 la barra lleva Hoy, Clientes y
+ * «+», más las iniciales de la cuenta; Viajes y Ganancias llegan en su fase.
  * Con menos de 700 px va abajo y el detalle la tapa; desde 700 px va al costado y queda a la vista.
  */
 @Component({
   selector: 'oht-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, AccountSheet],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, AddClient, Icon, AccountSheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="contenido"><router-outlet /></div>
@@ -53,6 +54,7 @@ import { AccountSheet } from './account-sheet';
         aria-label="Clientes"
         ><oht-icon name="people"
       /></a>
+      <oht-add-client />
       <oht-account-sheet class="cuenta" />
     </nav>
   `,
@@ -74,7 +76,9 @@ import { AccountSheet } from './account-sheet';
     }
     nav {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      /* Una columna por elemento: «+» solo está en modo app. */
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
       background: var(--blanco);
       border-top: 1px solid var(--linea);
       padding: 0.375rem 0.375rem calc(20px + env(safe-area-inset-bottom));

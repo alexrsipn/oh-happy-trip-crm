@@ -109,6 +109,8 @@ function answerView(value: unknown): LeadAnswerView | null {
 
 /** El historial de un lead es corto; el tope solo evita una respuesta desmedida. */
 const MAX_EVENTS = 200;
+/** Alguien con más viajes que estos se busca por teléfono en Clientes. */
+const MAX_SAME_PHONE = 20;
 
 /** El detalle para `userId` (la marca de no leído es por persona), o null si no existe. */
 export async function readDetail(
@@ -116,7 +118,7 @@ export async function readDetail(
   userId: string,
   id: string,
 ): Promise<LeadDetail | null> {
-  const [lead, events] = await db.batch<DetailRow | EventRow>([
+  const [lead, events, others] = await db.batch<DetailRow | EventRow | ListRow>([
     db
       .prepare(
         `SELECT ${LIST_COLUMNS}, l.phone_raw, l.phone_e164, l.email, l.budget_raw, l.channel,
@@ -138,6 +140,15 @@ export async function readDetail(
         LIMIT ${String(MAX_EVENTS)}`,
       )
       .bind(id),
+    // Sin teléfono normalizado no coincide con nadie: NULL no es igual a NULL.
+    db
+      .prepare(
+        `SELECT ${LIST_COLUMNS} FROM leads l
+          WHERE l.phone_e164 = (SELECT phone_e164 FROM leads WHERE id = ?) AND l.id <> ?
+          ORDER BY l.created_at DESC, l.id DESC
+          LIMIT ${String(MAX_SAME_PHONE)}`,
+      )
+      .bind(userId, id, id),
   ]);
   const row = lead?.results[0] as DetailRow | undefined;
   if (!row) return null;
@@ -159,6 +170,7 @@ export async function readDetail(
     answers: parseArray(row.answers)
       .map(answerView)
       .filter((a): a is LeadAnswerView => a !== null),
+    samePhone: ((others?.results ?? []) as ListRow[]).map(listItem),
     events: eventRows.map((e): LeadEventView => ({
       id: e.id,
       type: e.type,

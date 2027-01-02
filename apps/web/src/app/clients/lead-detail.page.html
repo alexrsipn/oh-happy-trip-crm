@@ -158,6 +158,14 @@
               <button type="button" class="boton secundario" (click)="retry()">Reintentar</button>
             </div>
           }
+          @if (workMode.canEdit() && full()?.samePhone?.length) {
+            <h2>Otros registros con este teléfono</h2>
+            <ul class="grupo-clientes">
+              @for (other of full()?.samePhone; track other.id) {
+                <li><oht-lead-row [lead]="other" [now]="now" /></li>
+              }
+            </ul>
+          }
           <h2>Contacto y origen</h2>
           <dl>
             @if (full(); as d) {

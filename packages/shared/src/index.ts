@@ -1,5 +1,6 @@
 export { addDays, BUSINESS_TIME_ZONE, businessDate } from './business-date';
 export { destinationId, DESTINATIONS } from './destinations';
+export type { LeadCreateRequest, LeadDuplicateResponse } from './lead-create';
 export type { LeadEditField, LeadEditRequest, LeadEdits } from './lead-edit';
 export {
   editableValues,

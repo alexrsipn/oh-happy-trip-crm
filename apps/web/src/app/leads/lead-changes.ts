@@ -3,6 +3,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import {
   editableValues,
   LEAD_EDIT_FIELDS,
+  LEAD_FIELDS,
   type LeadEditField,
   type LeadEdits,
   leadStatusName,
@@ -10,7 +11,11 @@ import {
   type LeadActionRequest,
   type LeadChangeResponse,
   type LeadConflictResponse,
+  type LeadCreateRequest,
+  type LeadDuplicateResponse,
+  type LeadField,
   type LeadDetail,
+  type LeadListItem,
   type LeadStatusId,
   type LeadWhatsappRequest,
   type TemplateId,
@@ -94,7 +99,18 @@ export type EditOutcome =
   | Exclude<ChangeOutcome, { kind: 'conflict' }>
   | { kind: 'conflict'; lead: LeadDetail; fields: LeadEditField[] };
 
-/** Cambios de estado, Deshacer, WhatsApp y edición (docs/diseno.md, Detalle, WhatsApp y Edición). */
+/** `duplicate`: no se guardó; otros clientes ya tienen ese teléfono. */
+export type CreateOutcome =
+  | { kind: 'applied'; lead: LeadDetail }
+  | { kind: 'duplicate'; matches: LeadListItem[] }
+  | { kind: 'invalid_phone' | 'sheet_mode' | 'failed' | 'rejected' | 'ignored' };
+
+/** El código de error de la API, si lo trae. */
+function errorBody(error: unknown): { error?: unknown } | null {
+  return error instanceof HttpErrorResponse ? (error.error as { error?: unknown } | null) : null;
+}
+
+/** Cambios de estado, Deshacer, WhatsApp, edición y alta (docs/diseno.md, Detalle a Agregar cliente). */
 @Injectable({ providedIn: 'root' })
 export class LeadChanges {
   private readonly api = inject(LeadsApi);
@@ -181,6 +197,42 @@ export class LeadChanges {
       now = outcome.lead;
     }
     return { kind: 'failed' };
+  }
+
+  /**
+   * Agrega a un cliente. Si un intento anterior sí llegó y después se corrigió algo, la API
+   * responde con el que ya existe y aquí se le pone lo último que se escribió.
+   */
+  async create(body: LeadCreateRequest): Promise<CreateOutcome> {
+    if (this.busy()) return { kind: 'ignored' };
+    this.busy.set(true);
+    try {
+      let { lead } = await this.api.create(body);
+      const now = editableValues(lead);
+      const late = LEAD_FIELDS.filter((f: LeadField) => (body.lead[f] ?? null) !== now[f]);
+      if (late.length) {
+        const changes = Object.fromEntries(
+          late.map((f) => [f, body.lead[f] ?? null]),
+        ) as Partial<LeadEdits>;
+        const edit = { requestId: crypto.randomUUID(), version: lead.version, changes };
+        ({ lead } = await this.api.edit(lead.id, edit));
+      }
+      // Debajo del dedo queda la barra de acciones del cliente nuevo.
+      this.settledAt = performance.now() + SETTLE_MS;
+      this.publish({ lead, from: lead.status, action: null });
+      this.toast.show({ message: 'Cliente agregado' });
+      return { kind: 'applied', lead };
+    } catch (error) {
+      if (isSheetModeError(error)) return { kind: 'sheet_mode' };
+      const answer = errorBody(error);
+      if (answer?.error === 'duplicate_phone') {
+        return { kind: 'duplicate', matches: (answer as LeadDuplicateResponse).matches };
+      }
+      if (answer?.error === 'invalid_phone') return { kind: 'invalid_phone' };
+      return { kind: isRejected(error) ? 'rejected' : 'failed' };
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   /** `rejected`: no es un teléfono al que se pueda escribir. */

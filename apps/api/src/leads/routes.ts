@@ -1,5 +1,5 @@
 // /api/leads/*: lista, conteos, detalle, marca de abierto, número del ícono, cambios de
-// estado, WhatsApp, teléfono y edición.
+// estado, WhatsApp, teléfono, edición y alta a mano.
 // Todas exigen sesión (requireSession en src/index.ts); ninguna está en PUBLIC_ROUTES. Marcar como
 // abierto funciona también en modo hoja (SHEET_MODE_WRITES); lo demás que escribe, solo en modo app.
 
@@ -13,6 +13,7 @@ import {
   type LeadChangeResponse,
   type LeadConflictResponse,
   type LeadDetail,
+  type LeadDuplicateResponse,
   type LeadErrorCode,
   type LeadListResponse,
   type LeadStatusId,
@@ -23,6 +24,7 @@ import { Hono, type Context } from 'hono';
 import type { AppEnv } from '../auth/context';
 import { applyAction, parseAction, parseUndo, undoAction, type ChangeResult } from './actions';
 import { correctPhone, parsePhoneChange, parseWhatsapp, whatsappOpened } from './contact';
+import { createManualLead, manualLeadId, parseCreate } from './create';
 import { editLead, parseEdit } from './edit';
 import { LIST_COLUMNS, listItem, readDetail, type ListRow } from './detail';
 import { searchClause } from './search';
@@ -220,6 +222,27 @@ async function changeResponse(c: Context<AppEnv>, id: string, result: ChangeResu
     ? c.json<LeadConflictResponse>({ error: 'conflict', lead }, 409)
     : c.json<LeadChangeResponse>({ lead });
 }
+
+// Agregar a mano (docs/diseno.md, Agregar cliente). 201 si lo creó; 200 si la petición se repitió,
+// con el cliente como está ahora. El teléfono nunca va en la dirección, que queda en los logs.
+leadRoutes.post('/', async (c) => {
+  const now = new Date();
+  const request = parseCreate(await c.req.json().catch(() => null), now);
+  if (!request) return fail(c, 'invalid_request', 400);
+  const userId = c.get('user').id;
+  const result = await createManualLead(c.env.DB, userId, request, now.toISOString());
+  if (result.kind === 'invalid_request') return fail(c, result.kind, 400);
+  if (result.kind === 'invalid_phone') return fail(c, result.kind, 422);
+  if (result.kind === 'duplicate') {
+    return c.json<LeadDuplicateResponse>(
+      { error: 'duplicate_phone', matches: result.matches },
+      409,
+    );
+  }
+  const lead = await readDetail(c.env.DB, userId, manualLeadId(request.requestId));
+  if (!lead) return fail(c, 'not_found', 404);
+  return c.json<LeadChangeResponse>({ lead }, result.kind === 'created' ? 201 : 200);
+});
 
 // Cambiar de estado (docs/diseno.md, Detalle). Repetir la misma petición no repite el cambio.
 leadRoutes.post('/:id/actions', async (c) => {
