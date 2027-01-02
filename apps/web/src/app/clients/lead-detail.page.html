@@ -196,10 +196,12 @@
           @if (full(); as d) {
             @if (d.answers.length) {
               <dl>
-                @for (a of d.answers; track $index) {
+                @for (group of answers(); track $index) {
                   <div>
-                    <dt>{{ a.label }}</dt>
-                    <dd>{{ answerText(a.value) }}</dd>
+                    <dt>{{ group.title }}</dt>
+                    @for (value of group.values; track $index) {
+                      <dd>{{ answerText(value) }}</dd>
+                    }
                   </div>
                 }
               </dl>

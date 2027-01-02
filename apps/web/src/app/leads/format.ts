@@ -5,9 +5,11 @@ import {
   BUSINESS_TIME_ZONE,
   businessDate,
   LEAD_FIELD_NAMES,
+  type LeadAnswerView,
   type LeadEditField,
   type LeadEventView,
   leadStatusName,
+  normalizeSearch,
   type WaitingGroup,
 } from '@oht/shared';
 
@@ -131,6 +133,33 @@ export function answerText(value: string | number | boolean | string[] | null): 
   if (Array.isArray(value)) return value.length ? value.join(', ') : 'Sin respuesta';
   if (typeof value === 'boolean') return value ? 'Sí' : 'No';
   return String(value);
+}
+
+/** Un título de la pestaña Respuestas con lo que se contestó debajo de él. */
+export interface AnswerGroup {
+  title: string;
+  values: LeadAnswerView['value'][];
+}
+
+/**
+ * Las respuestas con el mismo nombre van juntas, donde estaba la primera; «edades» y «Edades» son
+ * el mismo. Sin nombre, cada una lleva su texto original y no se junta con otra.
+ */
+export function answerGroups(answers: readonly LeadAnswerView[]): AnswerGroup[] {
+  const groups: AnswerGroup[] = [];
+  const byName = new Map<string, AnswerGroup>();
+  for (const { name, label, value } of answers) {
+    const key = name ? normalizeSearch(name) : null;
+    const known = key === null ? undefined : byName.get(key);
+    if (known) {
+      known.values.push(value);
+      continue;
+    }
+    const group = { title: name ?? label, values: [value] };
+    groups.push(group);
+    if (key !== null) byName.set(key, group);
+  }
+  return groups;
 }
 
 export function eventText(event: LeadEventView): string {

@@ -24,6 +24,12 @@ h1 {
   max-width: 60ch;
 }
 
+/* DESIGN.md, Nombre propio (Campos). */
+.contador {
+  margin: 0.75rem 0 0;
+  font-weight: 600;
+}
+
 /* Los títulos de sección dejan 26 px arriba y 8 px abajo. */
 h2 {
   margin: 1.625rem 0 0.5rem;
@@ -108,7 +114,9 @@ ul {
   font-weight: 400;
 }
 
-.estado {
+.estado,
+oht-name-editor {
+  display: block;
   margin-top: 0.625rem;
 }
 
@@ -146,7 +154,8 @@ ul {
     grid-column: 2;
     grid-row: 1 / 3;
   }
-  .estado {
+  .estado,
+  oht-name-editor {
     grid-column: 1 / -1;
   }
 }

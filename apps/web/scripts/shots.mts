@@ -516,6 +516,45 @@ async function main(): Promise<void> {
       check(closed, `${label} Campos: el aviso del teléfono se cierra al asignar`);
       await shot('campos-completado');
 
+      // Nombre propio: se escribe debajo del selector, con los nombres ya usados como píldoras.
+      const visa = page.locator('oht-fields-page .pregunta').filter({ hasText: 'visa' });
+      await visa.locator('select').selectOption(':escribir');
+      await page.waitForSelector('oht-name-editor .sugerencias button');
+      await visa.scrollIntoViewIfNeeded();
+      await shot('campos-nombre');
+      check(
+        (await horizontalOverflow(page)).length === 0,
+        `${label} Campos: el nombre propio se recorre de lado`,
+      );
+      const small = await page
+        .locator('oht-name-editor input, oht-name-editor button')
+        .evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().height < 44).length);
+      check(small === 0, `${label} Campos: un control del nombre propio mide menos de 44 px`);
+      await page.keyboard.type('Edades');
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(
+        () =>
+          !document.querySelector('oht-name-editor') && document.activeElement?.matches('select'),
+      );
+      check(
+        (await visa.locator('select option:checked').innerText()).trim() === 'Edades',
+        `${label} Campos: el nombre no quedó elegido`,
+      );
+      // En Respuestas, las dos preguntas con el mismo nombre van juntas. Sin recargar, para que el
+      // demo conserve el nombre.
+      await page.locator('oht-shell nav a[href*="clientes"]').first().click();
+      await page.locator('oht-lead-row a').first().click();
+      await page.waitForSelector('.telefono button');
+      await page.waitForTimeout(500);
+      await page.locator('#pestana-respuestas').click();
+      await shot('respuestas-nombre');
+      const first = page.locator('#panel-respuestas dl > div').first();
+      check(
+        (await first.locator('dt').innerText()) === 'Edades' &&
+          (await first.locator('dd').count()) === 2,
+        `${label} Respuestas: las del mismo nombre no van juntas`,
+      );
+
       check(errors.length === 0, `${label}: errores en consola: ${errors.join(' | ')}`);
       await context.close();
       console.log(`✓ ${label}`);

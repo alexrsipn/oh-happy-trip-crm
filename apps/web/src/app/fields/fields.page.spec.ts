@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { FormQuestionView } from '@oht/shared';
 import { FieldsPage } from './fields.page';
+import { suggestNames } from './name-editor';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -40,13 +41,13 @@ describe('Campos', () => {
 
   const el = () => fixture.nativeElement as HTMLElement;
 
-  async function open() {
+  async function open(questions = QUESTIONS) {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(FieldsPage);
-    http.expectOne('/api/admin/questions').flush({ questions: QUESTIONS });
+    http.expectOne('/api/admin/questions').flush({ questions });
     http.expectOne('/api/admin/alerts').flush({ alerts: [ALERT] });
     await settle();
     fixture.detectChanges();
@@ -90,7 +91,12 @@ describe('Campos', () => {
 
     const put = http.expectOne('/api/admin/questions/form_prueba/question_telNuevo');
     expect(put.request.method).toBe('PUT');
-    expect(put.request.body).toEqual({ field: 'phone', previous: null });
+    expect(put.request.body).toEqual({
+      field: 'phone',
+      customName: null,
+      previous: null,
+      previousName: null,
+    });
     put.flush({ question: { ...QUESTIONS[0], field: 'phone' }, pending: 25 });
     await settle();
 
@@ -172,5 +178,190 @@ describe('Campos', () => {
     await settle();
     fixture.detectChanges();
     expect(el().querySelector('.avisos')).toBeNull();
+  });
+
+  describe('nombres propios (fase 2, tarea 9)', () => {
+    const question = (key: string, customName: string | null): FormQuestionView => ({
+      formId: 'form_prueba',
+      key: `question_${key}`,
+      label: key,
+      type: 'TEXTAREA',
+      field: null,
+      customName,
+      firstSeenAt: NOW,
+      lastSeenAt: NOW,
+    });
+    const NAMED = [
+      question('edadesViajeros', 'Edades'),
+      question('edadesCrucero', null),
+      question('parques', 'Parques'),
+      ...QUESTIONS,
+    ];
+    const WRITE = ':escribir';
+
+    const counter = () => el().querySelector('.contador')?.textContent.trim();
+    const editor = () => el().querySelector('oht-name-editor');
+    const select = (i: number) => el().querySelectorAll('select')[i];
+    const shown = (i: number) => select(i)?.selectedOptions[0]?.textContent.trim();
+    const pills = () =>
+      [...el().querySelectorAll('.sugerencias button')].map((b) => b.textContent.trim());
+    const fieldError = () => editor()?.querySelector('.error-campo')?.textContent.trim();
+
+    function write(text: string) {
+      const input = editor()?.querySelector('input');
+      if (!input) throw new Error('Sin texto');
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    }
+    async function save() {
+      editor()?.querySelector<HTMLButtonElement>('button[type=submit]')?.click();
+      await settle();
+      fixture.detectChanges();
+    }
+    async function startNaming(i: number) {
+      await choose(i, WRITE);
+      fixture.detectChanges();
+    }
+
+    it('cuenta las preguntas sin campo ni nombre', async () => {
+      await open(NAMED);
+      expect(counter()).toBe('2 preguntas sin campo ni nombre');
+      expect(shown(0)).toBe('Edades');
+    });
+
+    it('con todas resueltas, el contador no aparece', async () => {
+      await open([question('edadesViajeros', 'Edades')]);
+      expect(counter()).toBeUndefined();
+    });
+
+    it('sugiere nombres usados, guarda el elegido y actualiza el contador', async () => {
+      await open(NAMED);
+      await startNaming(1);
+      expect(shown(1)).toBe('Nombre propio…');
+      expect(pills()).toEqual(['Edades', 'Parques']);
+      write('ÉDA');
+      expect(pills()).toEqual(['Edades']);
+      el().querySelector<HTMLButtonElement>('.sugerencias button')?.click();
+      fixture.detectChanges();
+      await save();
+
+      const put = http.expectOne('/api/admin/questions/form_prueba/question_edadesCrucero');
+      expect(put.request.body).toEqual({
+        field: null,
+        customName: 'Edades',
+        previous: null,
+        previousName: null,
+      });
+      put.flush({ question: question('edadesCrucero', 'Edades'), pending: 0 });
+      await settle();
+      // Un nombre no reprocesa clientes: http.verify() confirma que no hay otra petición.
+      http.expectOne('/api/admin/alerts').flush({ alerts: [ALERT] });
+      await settle();
+      fixture.detectChanges();
+      expect(editor()).toBeNull();
+      expect(shown(1)).toBe('Edades');
+      expect(status()).toBe('Guardado.');
+      expect(counter()).toBe('1 pregunta sin campo ni nombre');
+    });
+
+    it('renombrar empieza con el nombre actual y lo manda como anterior', async () => {
+      await open(NAMED);
+      await startNaming(0);
+      expect(editor()?.querySelector('input')?.value).toBe('Edades');
+      write('  Edades   de viajeros ');
+      await save();
+      const put = http.expectOne('/api/admin/questions/form_prueba/question_edadesViajeros');
+      expect(put.request.body).toMatchObject({
+        customName: 'Edades de viajeros',
+        previousName: 'Edades',
+      });
+      put.flush({ question: question('edadesViajeros', 'Edades de viajeros'), pending: 0 });
+      await settle();
+      http.expectOne('/api/admin/alerts').flush({ alerts: [ALERT] });
+      await settle();
+      fixture.detectChanges();
+      expect(shown(0)).toBe('Edades de viajeros');
+    });
+
+    it('no acepta el nombre de un campo, uno vacío ni uno sin letras', async () => {
+      await open(NAMED);
+      await startNaming(1);
+      write('telefono');
+      await save();
+      expect(fieldError()).toBe('«Teléfono» es un campo de la app. Elígelo en la lista de arriba.');
+      write('   ');
+      await save();
+      expect(fieldError()).toBe('Escribe un nombre.');
+      write('¿?');
+      await save();
+      expect(fieldError()).toBe('Usa al menos una letra o un número.');
+    });
+
+    it('cancelar regresa el selector a lo que tenía y no guarda', async () => {
+      await open(NAMED);
+      await startNaming(0);
+      write('Otra cosa');
+      editor()?.querySelector<HTMLButtonElement>('button.secundario')?.click();
+      fixture.detectChanges();
+      expect(editor()).toBeNull();
+      expect(shown(0)).toBe('Edades');
+      // Y guardar el mismo nombre tampoco manda nada.
+      await startNaming(0);
+      await save();
+      expect(editor()).toBeNull();
+      expect(shown(0)).toBe('Edades');
+    });
+
+    it('sin red conserva lo escrito; con 409 cierra y muestra como quedó', async () => {
+      await open(NAMED);
+      await startNaming(1);
+      write('Edades del crucero');
+      await save();
+      const path = '/api/admin/questions/form_prueba/question_edadesCrucero';
+      http.expectOne(path).error(new ProgressEvent('error'));
+      await settle();
+      fixture.detectChanges();
+      expect(status()).toContain('vuelve a tocar Guardar');
+      expect(editor()?.querySelector('input')?.value).toBe('Edades del crucero');
+
+      await save();
+      http.expectOne(path).flush({ error: 'conflict' }, { status: 409, statusText: 'Conflict' });
+      await settle();
+      http
+        .expectOne('/api/admin/questions')
+        .flush({ questions: NAMED.map((q, i) => (i === 1 ? { ...q, customName: 'Niños' } : q)) });
+      http.expectOne('/api/admin/alerts').flush({ alerts: [ALERT] });
+      await settle();
+      fixture.detectChanges();
+      expect(editor()).toBeNull();
+      expect(shown(1)).toBe('Niños');
+    });
+
+    it('pasar de nombre a un campo que falla regresa al nombre', async () => {
+      await open(NAMED);
+      await choose(0, 'email');
+      const put = http.expectOne('/api/admin/questions/form_prueba/question_edadesViajeros');
+      expect(put.request.body).toMatchObject({
+        field: 'email',
+        customName: null,
+        previousName: 'Edades',
+      });
+      put.error(new ProgressEvent('error'));
+      await settle();
+      fixture.detectChanges();
+      expect(shown(0)).toBe('Edades');
+    });
+  });
+});
+
+describe('suggestNames', () => {
+  it('primero los que empiezan igual, sin repetir por acentos ni pasar de cinco', () => {
+    expect(
+      suggestNames(['Hotel preferido', 'Tipo de hotel', 'HOTEL PREFERIDO', 'Visa'], 'hot'),
+    ).toEqual(['Hotel preferido', 'Tipo de hotel']);
+    expect(suggestNames(['a1', 'a2', 'a3', 'a4', 'a5', 'a6'], 'a')).toHaveLength(5);
+    // Lo que ya está escrito completo no se sugiere.
+    expect(suggestNames(['Edades'], 'edades')).toEqual([]);
   });
 });
