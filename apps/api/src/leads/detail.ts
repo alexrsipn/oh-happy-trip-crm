@@ -3,6 +3,8 @@
 
 import {
   isLeadEditField,
+  isLeadField,
+  LEAD_FIELD_NAMES,
   type LeadAnswerView,
   type LeadDetail,
   type LeadEventView,
@@ -83,6 +85,13 @@ interface EventRow {
   next_contact_on: string | null;
 }
 
+/** Una pregunta del formulario por el que llegó el cliente, con campo o nombre propio. */
+interface QuestionNameRow {
+  question_key: string;
+  field: string | null;
+  custom_name: string | null;
+}
+
 function parseArray(json: string): unknown[] {
   try {
     const value: unknown = JSON.parse(json);
@@ -102,11 +111,25 @@ function isAnswerValue(v: unknown): v is LeadAnswerView['value'] {
   );
 }
 
-function answerView(value: unknown): LeadAnswerView | null {
+/** Cómo se llama hoy cada pregunta. Se lee al mostrar: nada de esto se guarda en el cliente. */
+function questionNames(rows: readonly QuestionNameRow[]): Map<string, string> {
+  return new Map(
+    rows.flatMap((row): [string, string][] => {
+      const name = isLeadField(row.field) ? LEAD_FIELD_NAMES[row.field] : row.custom_name;
+      return name === null ? [] : [[row.question_key, name]];
+    }),
+  );
+}
+
+function answerView(value: unknown, names: ReadonlyMap<string, string>): LeadAnswerView | null {
   if (!value || typeof value !== 'object') return null;
-  const answer = value as { label?: unknown; value?: unknown };
+  const answer = value as { key?: unknown; label?: unknown; value?: unknown };
   if (typeof answer.label !== 'string') return null;
-  return { label: answer.label, value: isAnswerValue(answer.value) ? answer.value : null };
+  return {
+    label: answer.label,
+    name: typeof answer.key === 'string' ? (names.get(answer.key) ?? null) : null,
+    value: isAnswerValue(answer.value) ? answer.value : null,
+  };
 }
 
 /** El historial de un lead es corto; el tope solo evita una respuesta desmedida. */
@@ -120,7 +143,9 @@ export async function readDetail(
   userId: string,
   id: string,
 ): Promise<LeadDetail | null> {
-  const [lead, events, others] = await db.batch<DetailRow | EventRow | ListRow>([
+  const [lead, events, others, questions] = await db.batch<
+    DetailRow | EventRow | ListRow | QuestionNameRow
+  >([
     db
       .prepare(
         `SELECT ${LIST_COLUMNS}, l.phone_raw, l.phone_e164, l.email, l.budget_raw, l.channel,
@@ -151,11 +176,21 @@ export async function readDetail(
           LIMIT ${String(MAX_SAME_PHONE)}`,
       )
       .bind(userId, id, id),
+    // El formulario sale del envío: dos formularios pueden repetir la llave de una pregunta. Un
+    // cliente de la hoja o agregado a mano no tiene formulario y no trae ninguna.
+    db
+      .prepare(
+        `SELECT q.question_key, q.field, q.custom_name
+           FROM submissions s JOIN form_questions q ON q.form_id = s.form_id
+          WHERE s.lead_id = ? AND (q.field IS NOT NULL OR q.custom_name IS NOT NULL)`,
+      )
+      .bind(id),
   ]);
   const row = lead?.results[0] as DetailRow | undefined;
   if (!row) return null;
 
   const eventRows = (events?.results ?? []) as EventRow[];
+  const names = questionNames((questions?.results ?? []) as QuestionNameRow[]);
   return {
     ...listItem(row),
     phone: row.phone_raw ?? row.phone_e164,
@@ -170,7 +205,7 @@ export async function readDetail(
     version: row.version,
     missingFields: parseArray(row.missing_fields).filter((f): f is string => typeof f === 'string'),
     answers: parseArray(row.answers)
-      .map(answerView)
+      .map((answer) => answerView(answer, names))
       .filter((a): a is LeadAnswerView => a !== null),
     samePhone: ((others?.results ?? []) as ListRow[]).map(listItem),
     events: eventRows.map((e): LeadEventView => ({
