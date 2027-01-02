@@ -14,7 +14,8 @@ export type IconName =
   | 'dots'
   | 'no'
   | 'copy'
-  | 'check';
+  | 'check'
+  | 'whatsapp';
 
 @Component({
   selector: 'oht-icon',
@@ -65,6 +66,10 @@ export type IconName =
         }
         @case ('check') {
           <path d="m4.5 12.5 5 5 10-11" />
+        }
+        @case ('whatsapp') {
+          <path d="m4 20 1.3-4A8 8 0 1 1 8.5 19z" />
+          <path d="M9 9.5c.5 2.5 3 5 5.5 5.5" />
         }
         @case ('search') {
           <circle cx="11" cy="11" r="6.5" />

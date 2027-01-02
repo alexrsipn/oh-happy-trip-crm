@@ -19,11 +19,12 @@ import { AppBadge } from '../pwa/app-badge.service';
 import { isStandalone } from '../pwa/display-mode';
 import { InstallGuide } from '../pwa/install-guide';
 import { PushService, pushSupported } from '../pwa/push.service';
+import { TemplatesService } from '../templates/templates.service';
 
 /**
  * Botón de cuenta (docs/diseno.md): las iniciales de quien entró, en la navegación. Abre una
  * hoja con Cerrar sesión, «Activar avisos» para la dueña con la app instalada (docs/diseno.md,
- * Avisos) y, solo para admin, Campos.
+ * Avisos), las plantillas de WhatsApp en modo app y, solo para admin, Campos.
  */
 @Component({
   selector: 'oht-account-sheet',
@@ -83,6 +84,11 @@ import { PushService, pushSupported } from '../pwa/push.service';
                 }
               }
             }
+          }
+          @if (workMode.canEdit()) {
+            <a class="boton secundario enlace" routerLink="/plantillas" (click)="close()"
+              >Plantillas de WhatsApp</a
+            >
           }
           @if (isAdmin()) {
             <a class="boton secundario enlace" routerLink="/campos" (click)="close()">Campos</a>
@@ -190,6 +196,7 @@ export class AccountSheet {
   protected readonly auth = inject(AuthService);
   private readonly leads = inject(LeadsApi);
   private readonly changes = inject(LeadChanges);
+  private readonly templates = inject(TemplatesService);
   protected readonly workMode = inject(WorkModeService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
@@ -284,6 +291,7 @@ export class AccountSheet {
     }
     this.leads.clear();
     this.changes.clear();
+    this.templates.clear();
     this.workMode.clear();
     // El servidor ya borró la suscripción con la sesión; el dispositivo también la suelta.
     void this.push.unsubscribe();

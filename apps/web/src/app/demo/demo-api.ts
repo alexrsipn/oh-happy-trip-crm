@@ -27,6 +27,10 @@ import {
   type LeadListResponse,
   type LeadStatusId,
   type LeadSummary,
+  type MessageTemplate,
+  isTemplateId,
+  type TemplateId,
+  unknownVariables,
   type WorkModeResponse,
   LEADS_MAX_PAGE_SIZE,
   LEADS_PAGE_SIZE,
@@ -55,7 +59,8 @@ export function demoLeads(count = DEMO_LEAD_COUNT): FakeLead[] {
 }
 
 /** Un lead inventado que sí cambia: cada pestaña tiene los suyos y se pierden al recargar. */
-interface DemoLead extends Omit<FakeLead, 'events'> {
+interface DemoLead extends Omit<FakeLead, 'events' | 'phoneE164'> {
+  phoneE164: string | null;
   reservedOn: string | null;
   version: number;
   /** Del más reciente al más antiguo. */
@@ -138,6 +143,58 @@ function changeLead(
   return true;
 }
 
+/** Textos cortos: los de verdad están en la base (migrations/0005_fase2_plantillas.sql). */
+function demoTemplates(): MessageTemplate[] {
+  const t = (id: TemplateId, name: string, body: string) => ({ id, name, body, version: 1 });
+  return [
+    t(
+      'confirmar',
+      'Confirmar datos',
+      'Hola 👋🏻\n\nEstamos trabajando en tu cotización.\n\nSolo para confirmar:\n\nDestino: {destino}\nFechas: {fechas}\nCantidad de personas: {personas}\nPresupuesto: {presupuesto}\n\n¿Es correcto?',
+    ),
+    t('seguimiento', 'Dar seguimiento', 'Hola, {nombre}. ¿Pudiste revisar tu cotización?'),
+    t('antes_viaje', 'Antes del viaje', 'Hola, {nombre}. Ya casi es tu viaje a {destino}.'),
+    t('apertura', 'Ya abrieron las fechas', 'Hola, {nombre}. Ya abrieron las fechas.'),
+  ];
+}
+
+/** Como apps/api/src/leads/contact.ts. Devuelve el error, o null si se guardó. */
+function openChat(
+  lead: DemoLead,
+  body: Record<string, unknown>,
+  templates: readonly MessageTemplate[],
+  undoable: Map<string, Undoable>,
+): string | null {
+  const { requestId, template, edited } = body;
+  const found = isTemplateId(template) ? templates.find((t) => t.id === template) : undefined;
+  if (typeof requestId !== 'string' || !found || typeof edited !== 'boolean') {
+    return 'invalid_request';
+  }
+  const whatsapp = { template: found.name, edited };
+  const { status, reservedOn, lostReason } = lead;
+  if (status === 'nuevo') {
+    lead.status = 'contactado';
+    lead.version += 1;
+    undoable.set(requestId, { status, reservedOn, lostReason, version: lead.version });
+    addEvent(lead, requestId, 'status_changed', status);
+  } else {
+    addEvent(lead, requestId, 'whatsapp_opened', null);
+  }
+  lead.events = lead.events.map((e, i) => (i === 0 ? { ...e, whatsapp } : e));
+  return null;
+}
+
+/** Solo México: la API acepta también otros países (apps/api/src/leads/phone.ts). */
+function correctPhone(lead: DemoLead, body: Record<string, unknown>): string | null {
+  const { requestId, phone } = body;
+  if (typeof requestId !== 'string' || typeof phone !== 'string') return 'invalid_request';
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length !== 10) return 'invalid_phone';
+  Object.assign(lead, { phone, phoneE164: `+52${digits}`, version: lead.version + 1 });
+  addEvent(lead, requestId, 'phone_corrected', null);
+  return null;
+}
+
 function undoChange(
   lead: DemoLead,
   body: Record<string, unknown>,
@@ -152,13 +209,13 @@ function undoChange(
   return true;
 }
 
-function addEvent(lead: DemoLead, id: string, type: string, fromStatus: LeadStatusId): void {
+function addEvent(lead: DemoLead, id: string, type: string, fromStatus: LeadStatusId | null): void {
   lead.events = [
     {
       id,
       type,
       fromStatus,
-      toStatus: lead.status,
+      toStatus: fromStatus === null ? null : lead.status,
       userName: DEMO_USER.name,
       createdAt: new Date().toISOString(),
     },
@@ -169,7 +226,7 @@ function addEvent(lead: DemoLead, id: string, type: string, fromStatus: LeadStat
 /** Igual que la API (apps/api/src/leads/search.ts): cada palabra en nombre, destino o teléfono. */
 function matches(lead: DemoLead, words: string[]): boolean {
   const text = normalizeSearch(`${lead.name} ${lead.destination}`);
-  const phone = `${lead.phoneE164} ${lead.phone}`.replace(/\D/g, '');
+  const phone = `${lead.phoneE164 ?? ''} ${lead.phone}`.replace(/\D/g, '');
   return words.every((word) => {
     const digits = word.replace(/\D/g, '');
     const phoneWord = digits.length >= 3 && /^[\d\-().+]+$/.test(word);
@@ -288,6 +345,10 @@ function bodyOf(req: HttpRequest<unknown>): Record<string, unknown> {
 export function demoApi(source: FakeLead[] = demoLeads()): HttpInterceptorFn {
   const leads = source.map(demoLead);
   const undoable = new Map<string, Undoable>();
+  // Uno con un teléfono al que no se le puede escribir, para probar la corrección.
+  const unreachable = leads.find((l) => l.status === 'contactado');
+  if (unreachable) Object.assign(unreachable, { phone: '55-123 (casa)', phoneE164: null });
+  let templates = demoTemplates();
   const byId = new Map(leads.map((lead, index) => [lead.id, { lead, index }]));
   const unread = new Set(
     leads
@@ -331,6 +392,31 @@ export function demoApi(source: FakeLead[] = demoLeads()): HttpInterceptorFn {
       return apply(found.lead, bodyOf(req), undoable)
         ? reply({ lead: detail(found.lead, found.index, unread) })
         : fail(req.url, 422, 'not_allowed');
+    }
+    const contact = /^\/leads\/([^/]+)\/(whatsapp|phone)$/.exec(path);
+    if (contact && req.method === (contact[2] === 'phone' ? 'PUT' : 'POST')) {
+      const found = byId.get(decodeURIComponent(contact[1] ?? ''));
+      if (!found) return fail(req.url, 404, 'not_found');
+      const error =
+        contact[2] === 'phone'
+          ? correctPhone(found.lead, bodyOf(req))
+          : openChat(found.lead, bodyOf(req), templates, undoable);
+      return error
+        ? fail(req.url, error === 'invalid_phone' ? 422 : 400, error)
+        : reply({ lead: detail(found.lead, found.index, unread) });
+    }
+    if (req.method === 'GET' && path === '/templates') return reply({ templates });
+    const template = /^\/templates\/([^/]+)$/.exec(path);
+    if (req.method === 'PUT' && template) {
+      const found = templates.find((t) => t.id === template[1]);
+      const { name, body } = bodyOf(req);
+      if (!found) return fail(req.url, 404, 'not_found');
+      if (typeof name !== 'string' || typeof body !== 'string' || unknownVariables(body).length) {
+        return fail(req.url, 400, 'invalid_request');
+      }
+      const saved = { ...found, name, body, version: found.version + 1 };
+      templates = templates.map((t) => (t === found ? saved : t));
+      return reply({ template: saved });
     }
     const opened = /^\/leads\/([^/]+)\/read$/.exec(path);
     if (req.method === 'POST' && opened) {

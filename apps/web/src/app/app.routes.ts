@@ -8,6 +8,7 @@ import { LoginPage } from './pages/login.page';
 import { OfflinePage } from './pages/offline.page';
 import { RegisterPage } from './pages/register.page';
 import { Shell } from './shell/shell';
+import { TemplatesPage, templatesGuard } from './templates/templates.page';
 import { TodayPage } from './today/today.page';
 
 export const routes: Routes = [
@@ -23,6 +24,13 @@ export const routes: Routes = [
         title: 'Clientes · Oh Happy Trip',
         // El detalle es una ruta hija: se pone encima y la lista no se destruye.
         children: [{ path: ':id', component: LeadDetailPage, title: 'Cliente · Oh Happy Trip' }],
+      },
+      // Se abre desde la cuenta; para los dos roles.
+      {
+        path: 'plantillas',
+        component: TemplatesPage,
+        canDeactivate: [templatesGuard],
+        title: 'Plantillas · Oh Happy Trip',
       },
       // Solo admin (docs/diseno.md): se abre desde la cuenta.
       {

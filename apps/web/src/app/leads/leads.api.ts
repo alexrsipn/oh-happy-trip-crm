@@ -8,7 +8,9 @@ import type {
   LeadListResponse,
   LeadStatusId,
   LeadSummary,
+  LeadPhoneRequest,
   LeadUndoRequest,
+  LeadWhatsappRequest,
 } from '@oht/shared';
 import { firstValueFrom } from 'rxjs';
 
@@ -62,6 +64,25 @@ export class LeadsApi {
   undo(id: string, body: LeadUndoRequest): Promise<LeadChangeResponse> {
     return firstValueFrom(
       this.http.post<LeadChangeResponse>(`/api/leads/${encodeURIComponent(id)}/undo`, body),
+    );
+  }
+
+  /**
+   * Se abrió WhatsApp. `keepalive`: la petición sigue aunque el teléfono ya esté en la otra app.
+   * Con límite de tiempo, para que una que quedó colgada se pueda repetir al volver.
+   */
+  whatsappOpened(id: string, body: LeadWhatsappRequest): Promise<LeadChangeResponse> {
+    return firstValueFrom(
+      this.http.post<LeadChangeResponse>(`/api/leads/${encodeURIComponent(id)}/whatsapp`, body, {
+        keepalive: true,
+        timeout: 10_000,
+      }),
+    );
+  }
+
+  correctPhone(id: string, body: LeadPhoneRequest): Promise<LeadChangeResponse> {
+    return firstValueFrom(
+      this.http.put<LeadChangeResponse>(`/api/leads/${encodeURIComponent(id)}/phone`, body),
     );
   }
 

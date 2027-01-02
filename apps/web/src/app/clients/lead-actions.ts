@@ -1,9 +1,11 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   Injector,
@@ -29,7 +31,9 @@ import { LeadChanges, SHEET_MODE_MESSAGE } from '../leads/lead-changes';
 import { WorkModeService } from '../mode/work-mode.service';
 import { NoticeLayout } from '../pwa/notice-layout';
 import { Icon, type IconName } from '../ui/icon';
+import { TemplatesService } from '../templates/templates.service';
 import { Sheet } from '../ui/sheet';
+import { WhatsappSheet } from './whatsapp-sheet';
 
 /** La acción siguiente de cada estado (docs/diseno.md, Detalle). Reservado no tiene en la fase 2. */
 const NEXT: readonly { action: LeadAction; label: string }[] = [
@@ -67,7 +71,7 @@ interface Notice {
  */
 @Component({
   selector: 'oht-lead-actions',
-  imports: [Icon, Sheet],
+  imports: [Icon, NgTemplateOutlet, Sheet, WhatsappSheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (shownNotice(); as n) {
@@ -80,16 +84,23 @@ interface Notice {
     }
     @if (workMode.canEdit()) {
       <div #bar class="acciones" role="group" aria-label="Acciones">
+        <!-- En Nuevo lo primero es escribirle; en los demás estados, la acción siguiente. -->
+        @if (status() === 'nuevo') {
+          <ng-container [ngTemplateOutlet]="chat" />
+        }
         @if (next(); as n) {
           <button
             type="button"
-            class="accion"
+            class="accion siguiente"
             [class.principal]="status() !== 'nuevo'"
             [attr.aria-disabled]="!lead() || changes.busy()"
             (click)="run(n.action)"
           >
             {{ n.label }}
           </button>
+        }
+        @if (status() !== 'nuevo') {
+          <ng-container [ngTemplateOutlet]="chat" />
         }
         @if (more().length) {
           <button
@@ -105,6 +116,21 @@ interface Notice {
         }
       </div>
     }
+
+    <ng-template #chat>
+      <button
+        type="button"
+        class="accion whatsapp"
+        aria-haspopup="dialog"
+        [class.ancho]="status() === 'nuevo' || !next()"
+        [attr.aria-disabled]="!lead() || changes.busy()"
+        (click)="openWhatsapp()"
+      >
+        <oht-icon name="whatsapp" />WhatsApp
+      </button>
+    </ng-template>
+
+    <oht-whatsapp-sheet #whatsapp [lead]="lead()" />
 
     <oht-sheet #menu [heading]="name()">
       <div class="menu">
@@ -196,6 +222,7 @@ interface Notice {
     /* DESIGN.md, Action Bar: píldoras de 50 px, 8 px entre ellas y 20 px de aire debajo. */
     .acciones {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       padding: 10px 14px calc(20px + env(safe-area-inset-bottom));
       border-top: 1px solid var(--linea);
@@ -223,6 +250,19 @@ interface Notice {
     .principal {
       background: var(--azul);
       color: var(--blanco);
+    }
+    /* DESIGN.md: el ancho libre es de la acción siguiente; en Nuevo, WhatsApp va más ancho. */
+    .whatsapp {
+      flex-grow: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: var(--whatsapp);
+      color: var(--blanco);
+    }
+    .ancho {
+      flex-grow: 3;
     }
     .mas {
       flex: 0 0 50px;
@@ -297,6 +337,7 @@ export class LeadActions {
 
   private readonly bar = viewChild<ElementRef<HTMLElement>>('bar');
   private readonly menuSheet = viewChild.required<Sheet>('menu');
+  private readonly whatsappSheet = viewChild.required<WhatsappSheet>('whatsapp');
   private readonly reserveSheet = viewChild.required<Sheet>('reserve');
   private readonly lostSheet = viewChild.required<Sheet>('lost');
 
@@ -322,6 +363,11 @@ export class LeadActions {
   protected readonly sheetError = signal<string | null>(null);
 
   constructor() {
+    // Antes de que toque «WhatsApp»: la hoja abre sin esperar y también sin red.
+    const templates = inject(TemplatesService);
+    effect(() => {
+      if (this.workMode.canEdit()) void templates.load();
+    });
     // Los avisos de abajo flotan encima de la barra (DESIGN.md, Toast).
     const layout = inject(NoticeLayout);
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -338,6 +384,10 @@ export class LeadActions {
     destroyRef.onDestroy(() => {
       layout.actionsInset.set(0);
     });
+  }
+
+  protected openWhatsapp(): void {
+    if (this.lead() && this.changes.ready()) this.whatsappSheet().open();
   }
 
   protected openMenu(): void {

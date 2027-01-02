@@ -12,9 +12,11 @@ import { By } from '@angular/platform-browser';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { SwUpdate } from '@angular/service-worker';
-import type { LeadDetail, LeadStatusId } from '@oht/shared';
+import type { LeadDetail, LeadStatusId, MessageTemplate } from '@oht/shared';
 import { routes } from '../app.routes';
 import { EMPTY } from 'rxjs';
+import { AuthService } from '../auth/auth.service';
+import { LeadChanges } from '../leads/lead-changes';
 import { workModeInterceptor } from '../mode/work-mode.service';
 import { BottomNotices } from '../pwa/bottom-notices';
 import { NoticeLayout } from '../pwa/notice-layout';
@@ -62,6 +64,18 @@ function lead(status: LeadStatusId, more: Partial<LeadDetail> = {}): LeadDetail 
     ...more,
   };
 }
+
+const TEMPLATES: MessageTemplate[] = [
+  {
+    id: 'confirmar',
+    name: 'Confirmar datos',
+    body: 'Hola 👋🏻\n\nDestino: {destino}\nPresupuesto: {presupuesto}\n\n¿Es correcto?',
+    version: 1,
+  },
+  { id: 'seguimiento', name: 'Dar seguimiento', body: 'Hola, {nombre}. ¿Dudas?', version: 1 },
+  { id: 'antes_viaje', name: 'Antes del viaje', body: 'Ya casi, {nombre}.', version: 1 },
+  { id: 'apertura', name: 'Ya abrieron las fechas', body: 'Ya abrieron.', version: 1 },
+];
 
 /** El mismo cliente después de un cambio de `userName`. */
 function changed(
@@ -162,6 +176,10 @@ describe('acciones del detalle (fase 2, tarea 4)', () => {
     flushList([l]);
     http.expectOne('/api/leads/tally_prueba').flush(l);
     await render();
+    if (mode === 'hoja') return;
+    // Las plantillas se piden con el cliente, para que la hoja de WhatsApp abra sin esperar.
+    http.expectOne('/api/templates').flush({ templates: TEMPLATES });
+    await render();
   }
 
   const expectChange = () => http.expectOne('/api/leads/tally_prueba/actions');
@@ -170,24 +188,24 @@ describe('acciones del detalle (fase 2, tarea 4)', () => {
   it('cada estado muestra su acción y lo que va en «Más»', async () => {
     const expected: Record<LeadStatusId, [string[], string[]]> = {
       nuevo: [
-        ['Ya confirmó', 'Más opciones'],
+        ['WhatsApp', 'Ya confirmó', 'Más opciones'],
         ['En espera de apertura', 'Marcar como perdido'],
       ],
       contactado: [
-        ['Ya confirmó', 'Más opciones'],
+        ['Ya confirmó', 'WhatsApp', 'Más opciones'],
         ['En espera de apertura', 'Marcar como perdido'],
       ],
       por_cotizar: [
-        ['Ya coticé', 'Más opciones'],
+        ['Ya coticé', 'WhatsApp', 'Más opciones'],
         ['En espera de apertura', 'Marcar como perdido'],
       ],
       cotizacion_enviada: [
-        ['Ya reservó', 'Más opciones'],
+        ['Ya reservó', 'WhatsApp', 'Más opciones'],
         ['En espera de apertura', 'Marcar como perdido'],
       ],
-      reservado: [['Más opciones'], ['Canceló la reservación']],
-      en_espera: [['Ya abrió', 'Más opciones'], ['Marcar como perdido']],
-      perdido: [['Reabrir'], []],
+      reservado: [['WhatsApp', 'Más opciones'], ['Canceló la reservación']],
+      en_espera: [['Ya abrió', 'WhatsApp', 'Más opciones'], ['Marcar como perdido']],
+      perdido: [['Reabrir', 'WhatsApp'], []],
     };
     await open(lead('nuevo'));
     const page = harness.fixture.debugElement.query(By.directive(LeadDetailPage))
@@ -222,7 +240,7 @@ describe('acciones del detalle (fase 2, tarea 4)', () => {
     expect(root().querySelectorAll('oht-lead-row')).toHaveLength(0);
     flushList();
     expect(root().querySelector('.cabeza strong')?.textContent).toBe('Por cotizar');
-    expect(buttons(bar())).toEqual(['Ya coticé', 'Más opciones']);
+    expect(buttons(bar())).toEqual(['Ya coticé', 'WhatsApp', 'Más opciones']);
     expect(toast()).toMatchObject({
       message: 'Pasó a Por cotizar',
       action: { label: 'Deshacer' },
@@ -278,7 +296,7 @@ describe('acciones del detalle (fase 2, tarea 4)', () => {
       undo.flush({ lead: lead('nuevo', { version: 3 }) });
       await render();
       flushList();
-      expect(buttons(bar())).toEqual(['Ya confirmó', 'Más opciones']);
+      expect(buttons(bar())).toEqual(['WhatsApp', 'Ya confirmó', 'Más opciones']);
       expect(toast()).toEqual({ message: 'Regresó a Nuevo' });
     });
 
@@ -291,7 +309,7 @@ describe('acciones del detalle (fase 2, tarea 4)', () => {
       expect(toast()).toEqual({
         message: 'Otra Persona lo cambió después. Ahora su estado es Perdido.',
       });
-      expect(buttons(bar())).toEqual(['Reabrir']);
+      expect(buttons(bar())).toEqual(['Reabrir', 'WhatsApp']);
     });
 
     it('sin red se queda con «Reintentar», que manda el mismo id', async () => {
@@ -322,7 +340,7 @@ describe('acciones del detalle (fase 2, tarea 4)', () => {
     expect(root().querySelector('oht-lead-actions [role=alert]')?.textContent).toContain(
       'Otra Persona lo cambió antes. Ahora su estado es En espera de apertura.',
     );
-    expect(buttons(bar())).toEqual(['Ya abrió', 'Más opciones']);
+    expect(buttons(bar())).toEqual(['Ya abrió', 'WhatsApp', 'Más opciones']);
     expect(toast()).toBeNull();
   });
 
@@ -486,6 +504,278 @@ describe('acciones del detalle (fase 2, tarea 4)', () => {
     late.flush(lead('nuevo'));
     await render();
     expect(root().querySelector('.cabeza strong')?.textContent).toBe('Por cotizar');
+  });
+
+  describe('WhatsApp', () => {
+    const link = () => sheet()?.querySelector<HTMLAnchorElement>('a.whatsapp') ?? null;
+    const sent = () => new URL(link()?.href ?? '').searchParams.get('text');
+    const expectOpened = () => http.expectOne('/api/leads/tally_prueba/whatsapp');
+    // jsdom no navega: evita su aviso de «no implementado».
+    const stay = (event: Event) => {
+      if (event.target instanceof Element && event.target.closest('a')) event.preventDefault();
+    };
+    let visibility: DocumentVisibilityState = 'visible';
+    const look = (state: DocumentVisibilityState) => {
+      visibility = state;
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    beforeEach(() => {
+      visibility = 'visible';
+      vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
+      document.addEventListener('click', stay);
+    });
+    afterEach(() => {
+      document.removeEventListener('click', stay);
+    });
+
+    /** Lo que deja el servidor al abrir WhatsApp. */
+    function after(request: TestRequest, from: LeadStatusId): LeadDetail {
+      const moved = from === 'nuevo';
+      return lead(moved ? 'contactado' : from, {
+        version: moved ? 2 : 1,
+        events: [
+          {
+            id: String(body(request)['requestId']),
+            type: moved ? 'status_changed' : 'whatsapp_opened',
+            fromStatus: moved ? 'nuevo' : null,
+            toStatus: moved ? 'contactado' : null,
+            userName: 'Persona de Prueba',
+            createdAt: NOW.toISOString(),
+            whatsapp: { template: 'Confirmar datos', edited: false },
+          },
+        ],
+      });
+    }
+
+    async function openChat() {
+      link()?.click();
+      await render();
+    }
+
+    it('muestra el mensaje con los datos, resalta lo que falta y arma el enlace', async () => {
+      await open(lead('nuevo'));
+      tap('WhatsApp');
+      expect(sheet()?.querySelector('h2')?.textContent).toBe('Mensaje para Mariana');
+      const text =
+        'Hola 👋🏻\n\nDestino: Disney World, FL\nPresupuesto: por confirmar\n\n¿Es correcto?';
+      expect(sheet()?.querySelector('.burbuja')?.textContent).toBe(text);
+      expect([...(sheet()?.querySelectorAll('mark') ?? [])].map((m) => m.textContent)).toEqual([
+        'por confirmar',
+      ]);
+      expect(sheet()?.textContent).toContain('Falta: presupuesto.');
+      expect(link()?.href).toMatch(/^https:\/\/wa\.me\/525555550101\?text=/);
+      expect(link()?.rel).toBe('noopener noreferrer');
+      expect(sent()).toBe(text);
+    });
+
+    it('propone la plantilla del estado y se puede elegir otra', async () => {
+      await open(lead('cotizacion_enviada'));
+      tap('WhatsApp');
+      const select = sheet()?.querySelector('select');
+      if (!select) throw new Error('No hay plantillas');
+      expect(select.value).toBe('seguimiento');
+      expect(sent()).toBe('Hola, Mariana. ¿Dudas?');
+      select.value = 'antes_viaje';
+      select.dispatchEvent(new Event('change'));
+      harness.detectChanges();
+      expect(sent()).toBe('Ya casi, Mariana.');
+    });
+
+    it('desde Nuevo pasa a Contactado y ofrece Deshacer durante 7 s contados al volver', async () => {
+      await open(lead('nuevo'));
+      tap('WhatsApp');
+      await openChat();
+      const request = expectOpened();
+      expect(body(request)).toMatchObject({ template: 'confirmar', edited: false });
+      expect(request.request.keepalive).toBe(true);
+      expect(sheet()).toBeNull();
+
+      look('hidden');
+      request.flush({ lead: after(request, 'nuevo') });
+      await render();
+      flushList();
+      expect(root().querySelector('.cabeza strong')?.textContent).toBe('Contactado');
+
+      // Diez minutos en WhatsApp: al volver, «Deshacer» sigue ahí y dura 7 s.
+      vi.useFakeTimers();
+      vi.advanceTimersByTime(600_000);
+      expect(toast()).toMatchObject({ message: 'Pasó a Contactado' });
+      visibility = 'visible';
+      document.dispatchEvent(new Event('visibilitychange'));
+      vi.advanceTimersByTime(6_999);
+      expect(toast()?.action?.label).toBe('Deshacer');
+      vi.advanceTimersByTime(1);
+      expect(toast()).toBeNull();
+      vi.useRealTimers();
+      http.match(() => true);
+    });
+
+    it('en otro estado solo queda en el historial, sin Deshacer', async () => {
+      await open(lead('por_cotizar'));
+      tap('WhatsApp');
+      await openChat();
+      const request = expectOpened();
+      request.flush({ lead: after(request, 'por_cotizar') });
+      await render();
+      flushList();
+      expect(toast()).toEqual({ message: 'Quedó en el historial' });
+      tap('Historial');
+      expect(text()).toContain('Abrió WhatsApp: Confirmar datos');
+    });
+
+    it('si la red se corta al salir, lo manda al volver con el mismo id', async () => {
+      await open(lead('nuevo'));
+      tap('WhatsApp');
+      await openChat();
+      const first = expectOpened();
+      look('hidden');
+      first.error(new ProgressEvent('error'));
+      await render();
+      http.expectNone('/api/leads/tally_prueba/whatsapp');
+
+      look('visible');
+      await settle();
+      const second = expectOpened();
+      expect(body(second)).toEqual(body(first));
+      http.match((r) => r.method === 'GET');
+      second.flush({ lead: after(second, 'nuevo') });
+      await render();
+      http.match((r) => r.method === 'GET');
+      expect(toast()).toMatchObject({ message: 'Pasó a Contactado' });
+    });
+
+    it('si el servidor falla tres veces, pide reintentar con el mismo id', async () => {
+      await open(lead('nuevo'));
+      tap('WhatsApp');
+      await openChat();
+      vi.useFakeTimers();
+      const ids = new Set<unknown>();
+      for (let i = 0; i < 3; i++) {
+        const failed = expectOpened();
+        ids.add(body(failed)['requestId']);
+        failed.flush({ error: 'internal' }, { status: 500, statusText: 'Error' });
+        await vi.advanceTimersByTimeAsync(1500);
+      }
+      http.expectNone('/api/leads/tally_prueba/whatsapp');
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(toast()?.message).toBe('Falta anotar que abriste WhatsApp.');
+      vi.useRealTimers();
+      toast()?.action?.run();
+      const last = expectOpened();
+      ids.add(body(last)['requestId']);
+      expect(ids.size).toBe(1);
+      last.flush({ lead: after(last, 'nuevo') });
+      await render();
+      flushList();
+      expect(toast()?.message).toBe('Pasó a Contactado');
+    });
+
+    it('si se cierra la sesión, lo pendiente no se manda con la de otra persona', async () => {
+      await open(lead('nuevo'));
+      tap('WhatsApp');
+      await openChat();
+      look('hidden');
+      expectOpened().error(new ProgressEvent('error'));
+      await render();
+      TestBed.inject(LeadChanges).clear();
+      look('visible');
+      await settle();
+      http.expectNone('/api/leads/tally_prueba/whatsapp');
+      http.match((r) => r.method === 'GET');
+    });
+
+    it('si la sesión vence y entra otra persona, no se anota a su nombre', async () => {
+      await open(lead('nuevo'));
+      const { user } = TestBed.inject(AuthService);
+      tap('WhatsApp');
+      await openChat();
+      look('hidden');
+      expectOpened().flush({}, { status: 401, statusText: 'Unauthorized' });
+      await render();
+      for (const next of [null, { name: 'Persona Dos', role: 'admin' } as const]) {
+        user.set(next);
+        look('visible');
+        await settle();
+        http.expectNone('/api/leads/tally_prueba/whatsapp');
+        http.match((r) => r.method === 'GET');
+        look('hidden');
+      }
+    });
+
+    it('«Editar» cambia solo ese envío, y cerrar la hoja sin querer no lo borra', async () => {
+      await open(lead('en_espera'));
+      tap('WhatsApp');
+      tap('Editar', sheet() ?? root());
+      await render();
+      const field = () => sheet()?.querySelector('textarea') ?? null;
+      const write = (value: string) => {
+        const f = field();
+        if (!f) throw new Error('No hay campo');
+        f.value = value;
+        f.dispatchEvent(new Event('input'));
+        harness.detectChanges();
+      };
+      expect(field()?.value).toBe('Ya abrieron.');
+      write('  ');
+      expect(link()).toBeNull();
+      write('¡Ya abrieron! 🏝️\n50% & más');
+      tap('Cancelar', sheet() ?? root());
+      tap('WhatsApp');
+      expect(field()?.value).toBe('¡Ya abrieron! 🏝️\n50% & más');
+      expect(sent()).toBe('¡Ya abrieron! 🏝️\n50% & más');
+      await openChat();
+      const request = expectOpened();
+      expect(body(request)).toMatchObject({ template: 'apertura', edited: true });
+      // El texto no sale hacia la API.
+      expect(JSON.stringify(body(request))).not.toContain('abrieron');
+      request.flush({ lead: after(request, 'en_espera') });
+      await render();
+      flushList();
+      tap('WhatsApp');
+      expect(sheet()?.querySelector('.burbuja')?.textContent).toBe('Ya abrieron.');
+    });
+
+    it('con un teléfono que no sirve, lo corrige ahí mismo y sigue con el mensaje', async () => {
+      await open(lead('contactado', { phone: '55-123 (casa)', phoneE164: null }));
+      tap('WhatsApp');
+      expect(link()).toBeNull();
+      const field = () => sheet()?.querySelector<HTMLInputElement>('input[type=tel]');
+      expect(field()?.value).toBe('55-123 (casa)');
+      const write = (value: string) => {
+        const f = field();
+        if (!f) throw new Error('No hay campo');
+        f.value = value;
+        f.dispatchEvent(new Event('input'));
+        harness.detectChanges();
+      };
+      const expectPhone = () => http.expectOne('/api/leads/tally_prueba/phone');
+
+      tap('Guardar teléfono', sheet() ?? root());
+      expectPhone().flush({ error: 'invalid_phone' }, { status: 422, statusText: 'Unprocessable' });
+      await render();
+      expect(sheet()?.textContent).toContain('Escribe los 10 dígitos');
+
+      write('55 5555 0199');
+      tap('Guardar teléfono', sheet() ?? root());
+      const lost = expectPhone();
+      lost.error(new ProgressEvent('error'));
+      await render();
+      expect(field()?.value).toBe('55 5555 0199');
+      tap('Reintentar', sheet() ?? root());
+      const again = expectPhone();
+      expect(body(again)).toEqual(body(lost));
+      again.flush({
+        lead: lead('contactado', {
+          phone: '55 5555 0199',
+          phoneE164: '+525555550199',
+          version: 2,
+        }),
+      });
+      await render();
+      flushList();
+      expect(link()?.href).toContain('https://wa.me/525555550199?');
+      expect(root().querySelector('.cabeza .telefono')?.textContent).toContain('55 5555 0199');
+    });
   });
 
   describe('teléfono', () => {

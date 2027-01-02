@@ -7,6 +7,8 @@
   --tinta: #12303f;
   --tinta-suave: #4a6472;
   --linea: #d5e1e8;
+  --whatsapp: #087f5b;
+  --whatsapp-burbuja: #e3f7e8;
   --urgente: #b3261e;
   --urgente-fondo: #ffe1dd;
   /* Neutros y rellenos de DESIGN.md (Colors, Neutral). */
@@ -307,6 +309,17 @@ input[type='text'] {
   color: var(--tinta);
   letter-spacing: 0.05em;
   text-transform: uppercase;
+}
+
+input[type='tel'] {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5625rem 0.75rem;
+  border: 1.5px solid var(--borde-campo);
+  border-radius: var(--radio-campo);
+  background: var(--blanco);
+  font-size: var(--tipo-cuerpo);
 }
 
 input[type='date'] {
