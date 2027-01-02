@@ -120,6 +120,9 @@ export function answerText(value: string | number | boolean | string[] | null): 
 }
 
 export function eventText(event: LeadEventView): string {
+  const opened = event.whatsapp
+    ? `Abrió WhatsApp: ${event.whatsapp.template}${event.whatsapp.edited ? ' (editado)' : ''}`
+    : null;
   switch (event.type) {
     case 'created':
       return 'Llegó del formulario';
@@ -128,9 +131,18 @@ export function eventText(event: LeadEventView): string {
     case 'fields_filled':
       return 'Se completaron datos del formulario';
     case 'status_changed':
-      return event.fromStatus && event.toStatus
-        ? `Pasó de ${leadStatusName(event.fromStatus)} a ${leadStatusName(event.toStatus)}`
-        : 'Cambió de estado';
+      return [
+        opened,
+        event.fromStatus && event.toStatus
+          ? `Pasó de ${leadStatusName(event.fromStatus)} a ${leadStatusName(event.toStatus)}`
+          : 'Cambió de estado',
+      ]
+        .filter((text) => text !== null)
+        .join('. ');
+    case 'whatsapp_opened':
+      return opened ?? 'Abrió WhatsApp';
+    case 'phone_corrected':
+      return 'Corrigió el teléfono';
     case 'status_undone':
       return event.toStatus
         ? `Se deshizo: volvió a ${leadStatusName(event.toStatus)}`

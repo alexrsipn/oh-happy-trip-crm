@@ -443,7 +443,7 @@ Llenos, redondos y seguros, hechos para el pulgar.
 ### Action Bar (detalle)
 Máximo tres botones en píldora de 50 px, con 8 px entre ellos, sobre blanco con una línea superior. La acción siguiente va en `blue` con texto blanco, WhatsApp en `whatsapp` y las demás en `status-por-cotizar` con texto `blue-deep`. "Más" es un botón circular de 50 px con tres puntos.
 
-Relleno de 10 px arriba, 14 px a los lados y 20 px abajo más el área segura. En el teléfono la acción siguiente ocupa el ancho libre; desde 900 px los botones van a la izquierda, sin estirarse.
+Relleno de 10 px arriba, 14 px a los lados y 20 px abajo más el área segura. En el teléfono la acción siguiente ocupa el ancho libre, salvo en Nuevo, donde WhatsApp va primero y más ancho, y en Reservado, donde WhatsApp lo ocupa porque no hay acción siguiente; desde 900 px los botones van a la izquierda, sin estirarse.
 
 **Teléfono y copiar (`button-copy`):** en el encabezado, debajo del resumen, el número en 600 y a su lado un ícono de 18 px en `blue-deep`, sin fondo, subido 4 px sobre el renglón. El área que se toca mide 44 px sin ocupar ese espacio. Al copiar, el ícono pasa a palomita y a su derecha se lee "Copiado" durante 2 s.
 
@@ -475,7 +475,9 @@ Círculo con las iniciales en blanco, 700, sobre el tono oscuro del estado: 42 p
 ### Inputs / Fields
 - **Style:** blanco, borde `field-stroke` de 1.5 px, esquinas de 11 px, 48 px de alto, texto de 16 px en 400. La etiqueta va encima, en 15 px y 600, con 5 px de separación.
 - **Buscador:** píldora `search-fill` de 50 px, sin borde, con 20 px de relleno lateral.
-- **Mensaje de WhatsApp editable:** borde `whatsapp` de 2 px y 270 px de alto como mínimo.
+- **Mensaje de WhatsApp editable:** borde `whatsapp` de 2 px y 270 px de alto como mínimo. Crece con el texto hasta la mitad de la pantalla.
+- **Dato que falta (vista previa):** texto `ink` en 700 sobre `sun`, con esquinas de 3 px, y debajo de la burbuja "Falta: …" en `ink-soft`.
+- **Editor de plantillas:** una sección por plantilla, con borde `line` de 1.5 px y esquinas de 18 px. Los datos se insertan con píldoras `neutral-fill` de 44 px.
 - **Focus:** el mismo anillo `sun` de los botones.
 - **Error:** texto en `urgent` debajo del campo.
 

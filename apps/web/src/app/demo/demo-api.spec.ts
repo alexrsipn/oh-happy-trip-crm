@@ -10,6 +10,7 @@ import type {
   LeadListResponse,
   LeadSummary,
   ReprocessResponse,
+  TemplatesResponse,
 } from '@oht/shared';
 import { firstValueFrom } from 'rxjs';
 import { DEMO_USER, demoApi, demoLeads } from './demo-api';
@@ -101,6 +102,38 @@ describe('modo demo', () => {
     await expect(
       post('actions', { requestId: 'r5', version: 5, action: 'quoted' }),
     ).rejects.toMatchObject({ status: 422 });
+  });
+
+  it('abre WhatsApp, corrige el teléfono y guarda plantillas, como la API', async () => {
+    const client = http();
+    const nuevo = LEADS.find((l) => l.status === 'nuevo')?.id ?? '';
+    const opened = await firstValueFrom(
+      client.post<LeadChangeResponse>(`/api/leads/${nuevo}/whatsapp`, {
+        requestId: 'w1',
+        template: 'confirmar',
+        edited: true,
+      }),
+    );
+    expect(opened.lead.status).toBe('contactado');
+    expect(opened.lead.events[0]?.whatsapp).toEqual({ template: 'Confirmar datos', edited: true });
+
+    const id = LEADS.find((l) => l.status === 'contactado')?.id ?? '';
+    const before = await firstValueFrom(client.get<LeadDetail>(`/api/leads/${id}`));
+    expect(before.phoneE164).toBeNull();
+    const fixed = await firstValueFrom(
+      client.put<LeadChangeResponse>(`/api/leads/${id}/phone`, {
+        requestId: 'w2',
+        version: 1,
+        phone: '55 5555 0199',
+      }),
+    );
+    expect(fixed.lead.phoneE164).toBe('+525555550199');
+
+    await firstValueFrom(
+      client.put('/api/templates/apertura', { version: 1, name: 'Otra', body: 'Hola' }),
+    );
+    const { templates } = await firstValueFrom(client.get<TemplatesResponse>('/api/templates'));
+    expect(templates.at(-1)).toEqual({ id: 'apertura', name: 'Otra', body: 'Hola', version: 2 });
   });
 
   it('no deja salir nada más de /api', async () => {

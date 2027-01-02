@@ -165,6 +165,16 @@ async function checkSplit(page: Page, label: string, width: number, height: numb
   }
 }
 
+/** La hoja cabe en la pantalla o se desplaza por dentro, sin recortarse de lado. */
+async function checkSheet(page: Page, label: string, height: number): Promise<void> {
+  const sheet = await box(page, 'oht-whatsapp-sheet dialog[open]');
+  check(
+    sheet !== null && sheet.top >= 0 && sheet.bottom <= height + 1,
+    `${label}: la hoja de WhatsApp se sale de la pantalla`,
+  );
+  check((await horizontalOverflow(page)).length === 0, `${label}: la hoja se recorre de lado`);
+}
+
 /**
  * Barra de acciones (fase 2, tarea 4): abajo del detalle, con botones de 50 px. En el teléfono la
  * acción siguiente se estira; desde 900 px va a la izquierda sin estirarse. Recorre «Ya confirmó»,
@@ -186,9 +196,10 @@ async function checkActions(
   await open('nuevo');
   const bar = await box(page, 'oht-lead-actions .acciones');
   const detail = await box(page, 'oht-lead-detail-page');
-  const main = await box(page, 'oht-lead-actions .accion:not(.mas)');
+  const main = await box(page, 'oht-lead-actions .siguiente');
+  const chat = await box(page, 'oht-lead-actions .whatsapp');
   const more = await box(page, 'oht-lead-actions .mas');
-  if (!bar || !detail || !main || !more) {
+  if (!bar || !detail || !main || !chat || !more) {
     check(false, `${label}: falta la barra de acciones`);
     return;
   }
@@ -199,10 +210,14 @@ async function checkActions(
   );
   check(near(main.height, 50) && near(more.width, 50), `${label}: los botones no miden 50 px`);
   check(
-    width >= 900 ? main.width < 200 && main.left - bar.left < 40 : more.right > bar.right - 20,
+    width >= 900 ? main.width < 200 && chat.left - bar.left < 40 : more.right > bar.right - 20,
     `${label}: los botones de la barra no están en su lugar`,
   );
   // El ícono mide 18 px, pero responde en 44 px alrededor de su centro.
+  check(
+    near(chat.top, main.top) && near(chat.top, more.top) && chat.right < main.left,
+    `${label}: los botones de la barra no caben en una línea, con WhatsApp primero en Nuevo`,
+  );
   const copyArea = await page.locator('.telefono button').evaluate((el) => {
     const r = el.getBoundingClientRect();
     const x = r.left + r.width / 2;
@@ -216,7 +231,7 @@ async function checkActions(
   });
   check(copyArea, `${label}: «Copiar» responde en menos de 44 px`);
 
-  await page.locator('oht-lead-actions .accion:not(.mas)').click();
+  await page.locator('oht-lead-actions .siguiente').click();
   await page.waitForSelector('oht-bottom-notices .toast');
   await page.waitForTimeout(300);
   await shot('accion-deshacer');
@@ -252,8 +267,57 @@ async function checkActions(
     `${label}: Escape en la hoja cerró también el detalle`,
   );
 
+  await open('nuevo');
+  await page.locator('oht-lead-actions .accion.whatsapp').click();
+  await page.waitForSelector('oht-whatsapp-sheet .burbuja');
+  await page.waitForTimeout(300);
+  await shot('whatsapp');
+  await checkSheet(page, label, height);
+  await page.locator('oht-whatsapp-sheet .editar').click();
+  await page.waitForTimeout(200);
+  await shot('whatsapp-editar');
+  await checkSheet(page, label, height);
+  await page.locator('oht-whatsapp-sheet a.whatsapp').click();
+  await page.waitForFunction(
+    () => document.querySelector('.cabeza strong')?.textContent === 'Contactado',
+  );
+  check(
+    (await page.locator('oht-bottom-notices .toast').innerText()).includes('Deshacer'),
+    `${label}: abrir WhatsApp desde Nuevo no ofrece Deshacer`,
+  );
+
+  // Lo que falta se resalta.
+  await page.goto(`${base}/clientes?estado=nuevo`);
+  await page
+    .locator('oht-lead-row .resumen')
+    .filter({ hasNotText: /\d (ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)/ })
+    .first()
+    .click();
+  await page.waitForSelector('.telefono button');
+  await page.waitForTimeout(500);
+  await page.locator('oht-lead-actions .accion.whatsapp').click();
+  await page.waitForTimeout(300);
+  await shot('whatsapp-falta');
+  check(
+    (await page.locator('oht-whatsapp-sheet mark').count()) > 0,
+    `${label}: el dato que falta no se resalta`,
+  );
+
+  // Un teléfono al que no se le puede escribir: el demo trae uno en Contactado.
+  await page.goto(`${base}/clientes?estado=contactado`);
+  await page.locator('oht-lead-row a').first().click();
+  await page.waitForSelector('.telefono button');
+  await page.waitForTimeout(500);
+  await page.locator('oht-lead-actions .accion.whatsapp').click();
+  await page.waitForTimeout(300);
+  await shot('whatsapp-telefono');
+  check(
+    await page.locator('oht-whatsapp-sheet input[type=tel]').isVisible(),
+    `${label}: un teléfono que no sirve no se puede corregir`,
+  );
+
   await open('cotizacion_enviada');
-  await page.locator('oht-lead-actions .accion:not(.mas)').click();
+  await page.locator('oht-lead-actions .siguiente').click();
   await page.waitForTimeout(300);
   await shot('accion-reservar');
   await page.locator('oht-lead-actions dialog[open] button[type=submit]').click();
@@ -404,6 +468,18 @@ async function main(): Promise<void> {
       if (size.name === 'ipad-air') await checkRotation(page);
 
       await checkActions(page, `${label} acciones`, size.width, size.height, shot);
+
+      // Plantillas de WhatsApp: se abren desde la cuenta.
+      await page.goto(`${base}/`);
+      await page.locator('oht-account-sheet .cuenta').click();
+      await page.getByRole('link', { name: 'Plantillas de WhatsApp' }).click();
+      await page.waitForSelector('oht-template-editor');
+      await page.waitForTimeout(300);
+      await shot('plantillas');
+      check(
+        (await horizontalOverflow(page)).length === 0,
+        `${label} Plantillas: desplazamiento horizontal`,
+      );
 
       // Campos (solo admin; el demo entra como admin).
       await page.goto(`${base}/campos`);
