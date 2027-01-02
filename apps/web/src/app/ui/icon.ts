@@ -2,7 +2,17 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 // Íconos propios de trazo, de docs/prototipo.html. Decorativos: el botón lleva el nombre.
 export type IconName =
-  'castle' | 'people' | 'inbox' | 'pen' | 'chat' | 'hourglass' | 'back' | 'refresh' | 'search';
+  | 'castle'
+  | 'people'
+  | 'inbox'
+  | 'pen'
+  | 'chat'
+  | 'hourglass'
+  | 'back'
+  | 'refresh'
+  | 'search'
+  | 'dots'
+  | 'no';
 
 @Component({
   selector: 'oht-icon',
@@ -40,6 +50,13 @@ export type IconName =
         @case ('refresh') {
           <path d="M20 11a8 8 0 1 0-2.3 5.7" />
           <path d="M20 5v6h-6" />
+        }
+        @case ('dots') {
+          <path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5" />
+        }
+        @case ('no') {
+          <circle cx="12" cy="12" r="9" />
+          <path d="m6 6 12 12" />
         }
         @case ('search') {
           <circle cx="11" cy="11" r="6.5" />

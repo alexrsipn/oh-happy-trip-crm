@@ -58,12 +58,67 @@
   padding-bottom: calc(1.75rem + env(safe-area-inset-bottom));
 }
 
+/* Con la barra de acciones debajo, el área segura ya la deja ella. */
+.vista.con-acciones {
+  padding-bottom: 1.75rem;
+}
+
 .cabeza {
+  position: relative;
+  overflow: hidden;
   display: flex;
   gap: 0.8rem;
   align-items: center;
   padding: 0.25rem 1rem 1.25rem;
   background: var(--st-fondo);
+}
+
+/* DESIGN.md, Cambio de estado: un círculo desde abajo a la izquierda, solo con transform. */
+.mancha {
+  position: absolute;
+  top: 110%;
+  left: 30%;
+  width: 200%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--st-fondo);
+  transform: translate(-50%, -50%);
+  animation: extender 0.6s ease-out;
+}
+
+@keyframes extender {
+  from {
+    transform: translate(-50%, -50%) scale(0);
+  }
+}
+
+.cabeza > :not(.mancha) {
+  position: relative;
+}
+
+.telefono {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+  min-height: 2.75rem;
+  margin-top: 0.25rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* DESIGN.md, button-copy. */
+.copiar {
+  min-width: 5.75rem;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: var(--radio-pildora);
+  background: rgb(255 255 255 / 79%);
+  color: var(--tinta);
+  font-size: var(--tipo-secundario);
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .avatar.grande {

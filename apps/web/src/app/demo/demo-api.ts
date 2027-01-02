@@ -11,7 +11,12 @@ import {
 } from '@angular/common/http';
 import {
   type AlertView,
+  canApply,
   type CurrentUser,
+  isLeadAction,
+  LEAD_ACTIONS,
+  REOPEN_FALLBACK,
+  type LeadEventView,
   type FormQuestionView,
   isLeadField,
   REPROCESS_BATCH_SIZE,
@@ -37,11 +42,8 @@ export const DEMO_LEAD_COUNT = 1000;
 export const DEMO_USER: CurrentUser = { name: 'Andy Demo', role: 'admin' };
 
 const PRIORITIES = ['alta', 'media', 'baja', null] as const;
-/**
- * Hoja, como producción en la entrega A, para ver la línea de la cuenta (docs/decisiones.md).
- * La tarea 4 lo pasa a app cuando haya acciones que mostrar.
- */
-export const DEMO_WORK_MODE: WorkModeResponse = { mode: 'hoja' };
+/** App desde la fase 2, tarea 4: para probar las acciones (docs/decisiones.md). */
+export const DEMO_WORK_MODE: WorkModeResponse = { mode: 'app' };
 /** Cuántos de los Nuevo más recientes llegan sin abrir, para revisar cómo se ven. */
 export const DEMO_UNREAD = 3;
 
@@ -52,7 +54,29 @@ export function demoLeads(count = DEMO_LEAD_COUNT): FakeLead[] {
   );
 }
 
-function listItem(lead: FakeLead, unread: ReadonlySet<string> = new Set()): LeadListItem {
+/** Un lead inventado que sí cambia: cada pestaña tiene los suyos y se pierden al recargar. */
+interface DemoLead extends Omit<FakeLead, 'events'> {
+  reservedOn: string | null;
+  version: number;
+  /** Del más reciente al más antiguo. */
+  events: LeadEventView[];
+}
+
+function demoLead(lead: FakeLead): DemoLead {
+  return {
+    ...lead,
+    reservedOn: null,
+    version: 1,
+    events: lead.events
+      .map((e) => ({ ...e, userName: e.type === 'created' ? null : DEMO_USER.name }))
+      .reverse(),
+  };
+}
+
+/** Lo que Deshacer restaura, por id de evento. */
+type Undoable = Pick<DemoLead, 'status' | 'reservedOn' | 'lostReason' | 'version'>;
+
+function listItem(lead: DemoLead, unread: ReadonlySet<string> = new Set()): LeadListItem {
   return {
     id: lead.id,
     name: lead.name,
@@ -66,7 +90,7 @@ function listItem(lead: FakeLead, unread: ReadonlySet<string> = new Set()): Lead
   };
 }
 
-function detail(lead: FakeLead, index: number, unread: ReadonlySet<string>): LeadDetail {
+function detail(lead: DemoLead, index: number, unread: ReadonlySet<string>): LeadDetail {
   return {
     ...listItem(lead, unread),
     phone: lead.phone,
@@ -76,18 +100,73 @@ function detail(lead: FakeLead, index: number, unread: ReadonlySet<string>): Lea
     priority: PRIORITIES[index % PRIORITIES.length] ?? null,
     notes: lead.notes,
     lostReason: lead.lostReason,
-    reservedOn: null,
-    version: 1,
+    reservedOn: lead.reservedOn,
+    version: lead.version,
     missingFields: lead.missingFields,
     answers: lead.answers.map(({ label, value }) => ({ label, value })),
-    events: lead.events
-      .map((e) => ({ ...e, userName: e.type === 'created' ? null : DEMO_USER.name }))
-      .reverse(),
+    events: lead.events,
   };
 }
 
+/**
+ * Cambios de estado como la API (apps/api/src/leads/actions.ts), con la misma tabla de acciones.
+ * El demo tiene una sola persona: no hay conflictos que simular.
+ */
+function changeLead(
+  lead: DemoLead,
+  body: Record<string, unknown>,
+  undoable: Map<string, Undoable>,
+): boolean {
+  const { requestId, action, reservedOn, lostReason } = body;
+  if (typeof requestId !== 'string' || !isLeadAction(action) || !canApply(action, lead.status))
+    return false;
+  const before = lead.events.find((e) => e.toStatus === 'perdido')?.fromStatus;
+  const to = LEAD_ACTIONS[action].to ?? before ?? REOPEN_FALLBACK;
+  const { status: fromStatus, reservedOn: wasReservedOn, lostReason: wasLostReason } = lead;
+  lead.status = to;
+  lead.lostReason = typeof lostReason === 'string' ? lostReason : null;
+  if (typeof reservedOn === 'string') lead.reservedOn = reservedOn;
+  lead.version += 1;
+  addEvent(lead, requestId, 'status_changed', fromStatus);
+  undoable.set(requestId, {
+    status: fromStatus,
+    reservedOn: wasReservedOn,
+    lostReason: wasLostReason,
+    version: lead.version,
+  });
+  return true;
+}
+
+function undoChange(
+  lead: DemoLead,
+  body: Record<string, unknown>,
+  undoable: Map<string, Undoable>,
+): boolean {
+  const { requestId, eventId } = body;
+  const previous = typeof eventId === 'string' ? undoable.get(eventId) : undefined;
+  if (typeof requestId !== 'string' || previous?.version !== lead.version) return false;
+  const from = lead.status;
+  Object.assign(lead, previous, { version: lead.version + 1 });
+  addEvent(lead, requestId, 'status_undone', from);
+  return true;
+}
+
+function addEvent(lead: DemoLead, id: string, type: string, fromStatus: LeadStatusId): void {
+  lead.events = [
+    {
+      id,
+      type,
+      fromStatus,
+      toStatus: lead.status,
+      userName: DEMO_USER.name,
+      createdAt: new Date().toISOString(),
+    },
+    ...lead.events,
+  ];
+}
+
 /** Igual que la API (apps/api/src/leads/search.ts): cada palabra en nombre, destino o teléfono. */
-function matches(lead: FakeLead, words: string[]): boolean {
+function matches(lead: DemoLead, words: string[]): boolean {
   const text = normalizeSearch(`${lead.name} ${lead.destination}`);
   const phone = `${lead.phoneE164} ${lead.phone}`.replace(/\D/g, '');
   return words.every((word) => {
@@ -99,7 +178,7 @@ function matches(lead: FakeLead, words: string[]): boolean {
 
 /** El cursor del demo es la posición; la API usa fecha e id, pero la web no lo lee. */
 function page(
-  leads: FakeLead[],
+  leads: DemoLead[],
   req: HttpRequest<unknown>,
   unread: ReadonlySet<string> = new Set(),
 ): LeadListResponse | null {
@@ -124,7 +203,7 @@ function page(
   };
 }
 
-function summary(leads: FakeLead[]): LeadSummary {
+function summary(leads: DemoLead[]): LeadSummary {
   const counts = Object.fromEntries(LEAD_STATUSES.map((s) => [s.id, 0])) as Record<
     LeadStatusId,
     number
@@ -205,7 +284,9 @@ function bodyOf(req: HttpRequest<unknown>): Record<string, unknown> {
 }
 
 /** Crea el interceptor con sus propios datos; cada pestaña tiene los suyos. */
-export function demoApi(leads: FakeLead[] = demoLeads()): HttpInterceptorFn {
+export function demoApi(source: FakeLead[] = demoLeads()): HttpInterceptorFn {
+  const leads = source.map(demoLead);
+  const undoable = new Map<string, Undoable>();
   const byId = new Map(leads.map((lead, index) => [lead.id, { lead, index }]));
   const unread = new Set(
     leads
@@ -240,6 +321,15 @@ export function demoApi(leads: FakeLead[] = demoLeads()): HttpInterceptorFn {
       return found
         ? reply(detail(found.lead, found.index, unread))
         : fail(req.url, 404, 'not_found');
+    }
+    const change = /^\/leads\/([^/]+)\/(actions|undo)$/.exec(path);
+    if (req.method === 'POST' && change) {
+      const found = byId.get(decodeURIComponent(change[1] ?? ''));
+      if (!found) return fail(req.url, 404, 'not_found');
+      const apply = change[2] === 'undo' ? undoChange : changeLead;
+      return apply(found.lead, bodyOf(req), undoable)
+        ? reply({ lead: detail(found.lead, found.index, unread) })
+        : fail(req.url, 422, 'not_allowed');
     }
     const opened = /^\/leads\/([^/]+)\/read$/.exec(path);
     if (req.method === 'POST' && opened) {

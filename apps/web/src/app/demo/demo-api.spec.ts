@@ -5,6 +5,7 @@ import type {
   AssignFieldResponse,
   CurrentUser,
   FormQuestionsResponse,
+  LeadChangeResponse,
   LeadDetail,
   LeadListResponse,
   LeadSummary,
@@ -75,6 +76,31 @@ describe('modo demo', () => {
     await expect(firstValueFrom(client.get('/api/leads/no_existe'))).rejects.toMatchObject({
       status: 404,
     });
+  });
+
+  it('cambia de estado, deshace y reabre al estado anterior, como la API', async () => {
+    const client = http();
+    const id = LEADS.find((l) => l.status === 'contactado')?.id ?? '';
+    const post = (path: string, body: object) =>
+      firstValueFrom(client.post<LeadChangeResponse>(`/api/leads/${id}/${path}`, body));
+
+    const lost = await post('actions', {
+      requestId: 'r1',
+      version: 1,
+      action: 'lost',
+      lostReason: 'Presupuesto',
+    });
+    expect(lost.lead).toMatchObject({ status: 'perdido', lostReason: 'Presupuesto', version: 2 });
+    const back = await post('undo', { requestId: 'r2', eventId: 'r1' });
+    expect(back.lead).toMatchObject({ status: 'contactado', lostReason: null, version: 3 });
+    expect(back.lead.events[0]?.type).toBe('status_undone');
+
+    await post('actions', { requestId: 'r3', version: 3, action: 'lost' });
+    const reopened = await post('actions', { requestId: 'r4', version: 4, action: 'reopened' });
+    expect(reopened.lead.status).toBe('contactado');
+    await expect(
+      post('actions', { requestId: 'r5', version: 5, action: 'quoted' }),
+    ).rejects.toMatchObject({ status: 422 });
   });
 
   it('no deja salir nada más de /api', async () => {

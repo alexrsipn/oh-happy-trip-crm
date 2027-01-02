@@ -165,6 +165,95 @@ async function checkSplit(page: Page, label: string, width: number, height: numb
   }
 }
 
+/**
+ * Barra de acciones (fase 2, tarea 4): abajo del detalle, con botones de 50 px. En el teléfono la
+ * acción siguiente se estira; desde 900 px va a la izquierda sin estirarse. Recorre «Ya confirmó»,
+ * el aviso con «Deshacer», «Más» y la fecha de reservación.
+ */
+async function checkActions(
+  page: Page,
+  label: string,
+  width: number,
+  height: number,
+  shot: (name: string) => Promise<unknown>,
+): Promise<void> {
+  const open = async (status: string) => {
+    await page.goto(`${base}/clientes?estado=${status}`);
+    await page.locator('oht-lead-row a').first().click();
+    await page.waitForSelector('.telefono button');
+    await page.waitForTimeout(500);
+  };
+  await open('nuevo');
+  const bar = await box(page, 'oht-lead-actions .acciones');
+  const detail = await box(page, 'oht-lead-detail-page');
+  const main = await box(page, 'oht-lead-actions .accion:not(.mas)');
+  const more = await box(page, 'oht-lead-actions .mas');
+  if (!bar || !detail || !main || !more) {
+    check(false, `${label}: falta la barra de acciones`);
+    return;
+  }
+  check(near(bar.bottom, height), `${label}: la barra de acciones no está abajo`);
+  check(
+    near(bar.left, detail.left) && near(bar.right, detail.right),
+    `${label}: la barra de acciones se sale del detalle`,
+  );
+  check(near(main.height, 50) && near(more.width, 50), `${label}: los botones no miden 50 px`);
+  check(
+    width >= 900 ? main.width < 200 && main.left - bar.left < 40 : more.right > bar.right - 20,
+    `${label}: los botones de la barra no están en su lugar`,
+  );
+  const copy = await box(page, '.telefono button');
+  check((copy?.height ?? 0) >= 44, `${label}: «Copiar» mide menos de 44 px`);
+
+  await page.locator('oht-lead-actions .accion:not(.mas)').click();
+  await page.waitForSelector('oht-bottom-notices .toast');
+  await page.waitForTimeout(300);
+  await shot('accion-deshacer');
+  const toast = await box(page, 'oht-bottom-notices .toast');
+  check(
+    toast !== null && toast.bottom <= bar.top && toast.bottom > bar.top - 24,
+    `${label}: el aviso no flota encima de la barra de acciones`,
+  );
+  check(
+    (await page.locator('.cabeza strong').innerText()) === 'Por cotizar',
+    `${label}: «Ya confirmó» no cambió el estado`,
+  );
+  await page.locator('oht-bottom-notices .toast button').click();
+  await page.waitForFunction(
+    () => document.querySelector('.cabeza strong')?.textContent === 'Nuevo',
+  );
+
+  await page.waitForTimeout(800);
+  await page.locator('oht-lead-actions .mas').click();
+  await page.waitForTimeout(300);
+  await shot('accion-mas');
+  const sheet = await box(page, 'oht-lead-actions dialog[open]');
+  check(
+    sheet !== null &&
+      (width >= 700
+        ? near(sheet.width, 480) && near(sheet.left + sheet.right, width)
+        : near(sheet.bottom, height) && sheet.width > width - 2),
+    `${label}: la hoja «Más» no está en su lugar`,
+  );
+  await page.keyboard.press('Escape');
+  check(
+    await page.locator('oht-lead-detail-page h1').isVisible(),
+    `${label}: Escape en la hoja cerró también el detalle`,
+  );
+
+  await open('cotizacion_enviada');
+  await page.locator('oht-lead-actions .accion:not(.mas)').click();
+  await page.waitForTimeout(300);
+  await shot('accion-reservar');
+  await page.locator('oht-lead-actions dialog[open] button[type=submit]').click();
+  await page.waitForFunction(
+    () => document.querySelector('.cabeza strong')?.textContent === 'Reservado',
+  );
+  await page.waitForTimeout(300);
+  await shot('accion-reservado');
+  check((await horizontalOverflow(page)).length === 0, `${label}: desplazamiento horizontal`);
+}
+
 /** El iPad girado: el cliente abierto vive en la dirección y no se pierde. */
 async function checkRotation(page: Page): Promise<void> {
   const url = page.url();
@@ -302,6 +391,8 @@ async function main(): Promise<void> {
       await checkSplit(page, `${label} detalle al recargar`, size.width, size.height);
 
       if (size.name === 'ipad-air') await checkRotation(page);
+
+      await checkActions(page, `${label} acciones`, size.width, size.height, shot);
 
       // Campos (solo admin; el demo entra como admin).
       await page.goto(`${base}/campos`);
