@@ -3,6 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import type {
   LeadActionRequest,
   LeadChangeResponse,
+  LeadCreateRequest,
   LeadEditRequest,
   LeadDetail,
   LeadListItem,
@@ -56,6 +57,16 @@ export class LeadsApi {
     let params = new HttpParams();
     if (q.trim()) params = params.set('q', q.trim());
     return firstValueFrom(this.http.get<LeadSummary>('/api/leads/summary', { params }));
+  }
+
+  /**
+   * Agrega a mano. Repetir el mismo `requestId` no agrega a otro. Con límite de tiempo: con mala
+   * señal, es mejor poder reintentar que esperar sin saber.
+   */
+  create(body: LeadCreateRequest): Promise<LeadChangeResponse> {
+    return firstValueFrom(
+      this.http.post<LeadChangeResponse>('/api/leads', body, { timeout: 15_000 }),
+    );
   }
 
   detail(id: string): Promise<LeadDetail> {

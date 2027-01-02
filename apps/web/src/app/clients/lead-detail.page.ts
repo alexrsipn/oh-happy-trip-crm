@@ -46,6 +46,7 @@ import { Viewport } from '../ui/viewport';
 import { DETAIL_TRANSITION_MS, DetailState, prefersReducedMotion } from './detail-state';
 import { EditSheet } from './edit-sheet';
 import { LeadActions } from './lead-actions';
+import { LeadRow } from './lead-row';
 import { NextContact } from './next-contact';
 import { NotesEditor } from './notes-editor';
 
@@ -68,7 +69,16 @@ const COPIED_MS = 2000;
  */
 @Component({
   selector: 'oht-lead-detail-page',
-  imports: [EditSheet, Icon, LeadActions, NextContact, NotesEditor, OfflineState, StarBurst],
+  imports: [
+    EditSheet,
+    Icon,
+    LeadActions,
+    LeadRow,
+    NextContact,
+    NotesEditor,
+    OfflineState,
+    StarBurst,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     role: 'region',
@@ -115,7 +125,7 @@ export class LeadDetailPage {
   protected readonly copied = signal<'yes' | 'failed' | null>(null);
   private washTimer: ReturnType<typeof setTimeout> | null = null;
   private copiedTimer: ReturnType<typeof setTimeout> | null = null;
-  private readonly now = new Date();
+  protected readonly now = new Date();
   private readonly year = Number(businessDate(this.now).slice(0, 4));
   private leaving = false;
   private scrollFrame = 0;

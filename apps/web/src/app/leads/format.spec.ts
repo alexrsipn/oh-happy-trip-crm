@@ -90,6 +90,9 @@ describe('textos', () => {
     expect(
       eventText({ ...base, type: 'status_changed', fromStatus: 'nuevo', toStatus: 'contactado' }),
     ).toBe('Pasó de Nuevo a Contactado');
+    expect(
+      eventText({ ...base, type: 'created', userName: 'Ana', fromStatus: null, toStatus: 'nuevo' }),
+    ).toBe('Se agregó a mano');
     const edited = (fields: LeadEditField[], nextContactOn: string | null = null) =>
       eventText({
         ...base,
