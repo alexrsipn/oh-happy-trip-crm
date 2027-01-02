@@ -10,10 +10,15 @@ import {
   type HttpRequest,
 } from '@angular/common/http';
 import {
+  addDays,
   type AlertView,
+  businessDate,
   canApply,
   type CurrentUser,
   isLeadAction,
+  isLeadEditField,
+  LEAD_EDIT_FIELDS,
+  type LeadEdits,
   LEAD_ACTIONS,
   REOPEN_FALLBACK,
   type LeadEventView,
@@ -62,15 +67,19 @@ export function demoLeads(count = DEMO_LEAD_COUNT): FakeLead[] {
 interface DemoLead extends Omit<FakeLead, 'events' | 'phoneE164'> {
   phoneE164: string | null;
   reservedOn: string | null;
+  nextContactOn: string | null;
+  priority: LeadDetail['priority'];
   version: number;
   /** Del más reciente al más antiguo. */
   events: LeadEventView[];
 }
 
-function demoLead(lead: FakeLead): DemoLead {
+function demoLead(lead: FakeLead, index: number): DemoLead {
   return {
     ...lead,
     reservedOn: null,
+    nextContactOn: null,
+    priority: PRIORITIES[index % PRIORITIES.length] ?? null,
     version: 1,
     events: lead.events
       .map((e) => ({ ...e, userName: e.type === 'created' ? null : DEMO_USER.name }))
@@ -90,12 +99,13 @@ function listItem(lead: DemoLead, unread: ReadonlySet<string> = new Set()): Lead
     endDate: lead.endDate,
     partySize: lead.partySize,
     status: lead.status,
+    nextContactOn: lead.nextContactOn,
     createdAt: lead.createdAt,
     unread: unread.has(lead.id),
   };
 }
 
-function detail(lead: DemoLead, index: number, unread: ReadonlySet<string>): LeadDetail {
+function detail(lead: DemoLead, unread: ReadonlySet<string>): LeadDetail {
   return {
     ...listItem(lead, unread),
     phone: lead.phone,
@@ -103,7 +113,7 @@ function detail(lead: DemoLead, index: number, unread: ReadonlySet<string>): Lea
     email: lead.email,
     budget: lead.budget,
     channel: lead.channel,
-    priority: PRIORITIES[index % PRIORITIES.length] ?? null,
+    priority: lead.priority,
     notes: lead.notes,
     lostReason: lead.lostReason,
     reservedOn: lead.reservedOn,
@@ -195,6 +205,41 @@ function correctPhone(lead: DemoLead, body: Record<string, unknown>): string | n
   return null;
 }
 
+/** Como apps/api/src/leads/edit.ts, sin revisar cada valor: la hoja ya lo hizo. */
+function editLead(lead: DemoLead, body: Record<string, unknown>): string | null {
+  const { requestId, changes } = body;
+  if (typeof requestId !== 'string' || typeof changes !== 'object' || !changes) {
+    return 'invalid_request';
+  }
+  const given = changes as Partial<LeadEdits>;
+  if (!Object.keys(given).every(isLeadEditField)) return 'invalid_request';
+  const digits = given.phone?.replace(/\D/g, '');
+  if (digits !== undefined && digits.length !== 10) return 'invalid_phone';
+  const names = {
+    name: 'name',
+    phone: 'phone',
+    email: 'email',
+    destination: 'destination',
+    start_date: 'startDate',
+    end_date: 'endDate',
+    party_size: 'partySize',
+    budget: 'budget',
+    channel: 'channel',
+    priority: 'priority',
+    reserved_on: 'reservedOn',
+    notes: 'notes',
+    next_contact: 'nextContactOn',
+  } as const satisfies Record<keyof LeadEdits, keyof DemoLead>;
+  const fields = LEAD_EDIT_FIELDS.filter((field) => field in given);
+  for (const field of fields) Object.assign(lead, { [names[field]]: given[field] });
+  if (given.phone !== undefined) lead.phoneE164 = digits ? `+52${digits}` : null;
+  lead.version += 1;
+  addEvent(lead, requestId, 'lead_edited', null);
+  const edited = { fields, nextContactOn: given.next_contact ?? null };
+  lead.events = lead.events.map((e, i) => (i === 0 ? { ...e, edited } : e));
+  return null;
+}
+
 function undoChange(
   lead: DemoLead,
   body: Record<string, unknown>,
@@ -254,11 +299,23 @@ function page(
   const found = leads.filter(
     (lead) => (status === null || lead.status === status) && matches(lead, words),
   );
+  if (req.params.get('followUp') === '1') {
+    const due = found
+      .filter(isDue)
+      .sort((a, b) => (a.nextContactOn ?? '').localeCompare(b.nextContactOn ?? ''));
+    found.splice(0, found.length, ...due);
+  }
   const items = found.slice(start, start + limit);
   return {
     items: items.map((lead) => listItem(lead, unread)),
     nextCursor: start + limit < found.length ? String(start + limit) : null,
   };
+}
+
+/** Le toca volver a escribirle: hoy o antes, sin contar Perdido. */
+function isDue(lead: DemoLead): boolean {
+  const day = lead.nextContactOn;
+  return day !== null && day <= businessDate(new Date()) && lead.status !== 'perdido';
 }
 
 function summary(leads: DemoLead[]): LeadSummary {
@@ -267,7 +324,7 @@ function summary(leads: DemoLead[]): LeadSummary {
     number
   >;
   for (const lead of leads) counts[lead.status] += 1;
-  return { total: leads.length, counts };
+  return { total: leads.length, counts, followUps: leads.filter(isDue).length };
 }
 
 function reply<T>(body: T, status = 200): Observable<HttpEvent<T>> {
@@ -348,8 +405,14 @@ export function demoApi(source: FakeLead[] = demoLeads()): HttpInterceptorFn {
   // Uno con un teléfono al que no se le puede escribir, para probar la corrección.
   const unreachable = leads.find((l) => l.status === 'contactado');
   if (unreachable) Object.assign(unreachable, { phone: '55-123 (casa)', phoneE164: null });
+  // Volver a escribir: dos atrasados, uno de hoy y uno que todavía no toca.
+  const today = businessDate(new Date());
+  leads
+    .filter((l) => l.status === 'cotizacion_enviada' || l.status === 'contactado')
+    .slice(1, 5)
+    .forEach((l, i) => (l.nextContactOn = addDays(today, [-9, -3, 0, 4][i] ?? 0)));
   let templates = demoTemplates();
-  const byId = new Map(leads.map((lead, index) => [lead.id, { lead, index }]));
+  const byId = new Map(leads.map((lead) => [lead.id, lead]));
   const unread = new Set(
     leads
       .filter((l) => l.status === 'nuevo')
@@ -380,17 +443,23 @@ export function demoApi(source: FakeLead[] = demoLeads()): HttpInterceptorFn {
     const one = /^\/leads\/([^/]+)$/.exec(path);
     if (req.method === 'GET' && one) {
       const found = byId.get(decodeURIComponent(one[1] ?? ''));
-      return found
-        ? reply(detail(found.lead, found.index, unread))
-        : fail(req.url, 404, 'not_found');
+      return found ? reply(detail(found, unread)) : fail(req.url, 404, 'not_found');
+    }
+    if (req.method === 'PATCH' && one) {
+      const found = byId.get(decodeURIComponent(one[1] ?? ''));
+      if (!found) return fail(req.url, 404, 'not_found');
+      const error = editLead(found, bodyOf(req));
+      return error
+        ? fail(req.url, error === 'invalid_phone' ? 422 : 400, error)
+        : reply({ lead: detail(found, unread) });
     }
     const change = /^\/leads\/([^/]+)\/(actions|undo)$/.exec(path);
     if (req.method === 'POST' && change) {
       const found = byId.get(decodeURIComponent(change[1] ?? ''));
       if (!found) return fail(req.url, 404, 'not_found');
       const apply = change[2] === 'undo' ? undoChange : changeLead;
-      return apply(found.lead, bodyOf(req), undoable)
-        ? reply({ lead: detail(found.lead, found.index, unread) })
+      return apply(found, bodyOf(req), undoable)
+        ? reply({ lead: detail(found, unread) })
         : fail(req.url, 422, 'not_allowed');
     }
     const contact = /^\/leads\/([^/]+)\/(whatsapp|phone)$/.exec(path);
@@ -399,11 +468,11 @@ export function demoApi(source: FakeLead[] = demoLeads()): HttpInterceptorFn {
       if (!found) return fail(req.url, 404, 'not_found');
       const error =
         contact[2] === 'phone'
-          ? correctPhone(found.lead, bodyOf(req))
-          : openChat(found.lead, bodyOf(req), templates, undoable);
+          ? correctPhone(found, bodyOf(req))
+          : openChat(found, bodyOf(req), templates, undoable);
       return error
         ? fail(req.url, error === 'invalid_phone' ? 422 : 400, error)
-        : reply({ lead: detail(found.lead, found.index, unread) });
+        : reply({ lead: detail(found, unread) });
     }
     if (req.method === 'GET' && path === '/templates') return reply({ templates });
     const template = /^\/templates\/([^/]+)$/.exec(path);

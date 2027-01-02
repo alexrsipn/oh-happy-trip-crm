@@ -145,6 +145,7 @@ describe('GET /api/leads', () => {
         startDate: '2027-07-19',
         endDate: '2027-07-25',
         partySize: 4,
+        nextContactOn: null,
         status: 'por_cotizar',
         createdAt: '2026-12-28T15:00:00.000Z',
         unread: false,
@@ -239,14 +240,14 @@ describe('GET /api/leads', () => {
 
 describe('cursor', () => {
   it('ida y vuelta', () => {
-    const cursor = { createdAt: '2026-12-01T10:00:00.000Z', id: 'tally_vX7l4Md' };
+    const cursor = { at: '2026-12-01T10:00:00.000Z', id: 'tally_vX7l4Md' };
     expect(decodeCursor(encodeCursor(cursor))).toEqual(cursor);
   });
 
   it('rechaza cursores alterados', () => {
-    expect(decodeCursor(encodeCursor({ createdAt: 'ayer', id: 'x' }))).toBeNull();
+    expect(decodeCursor(encodeCursor({ at: 'ayer', id: 'x' }))).toBeNull();
     expect(
-      decodeCursor(encodeCursor({ createdAt: '2026-12-01T10:00:00.000Z', id: "x' OR 1" })),
+      decodeCursor(encodeCursor({ at: '2026-12-01T10:00:00.000Z', id: "x' OR 1" })),
     ).toBeNull();
   });
 });

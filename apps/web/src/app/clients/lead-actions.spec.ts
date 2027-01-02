@@ -46,6 +46,7 @@ function lead(status: LeadStatusId, more: Partial<LeadDetail> = {}): LeadDetail 
     endDate: '2027-07-25',
     partySize: 5,
     status,
+    nextContactOn: null,
     createdAt: '2026-12-28T15:00:00.000Z',
     unread: false,
     phone: '55 5555 0101',
@@ -160,7 +161,7 @@ describe('acciones del detalle (fase 2, tarea 4)', () => {
   /** La lista y los conteos se vuelven a pedir después de cada cambio. */
   function flushList(items: LeadDetail[] = []) {
     http.expectOne((r) => r.url === '/api/leads').flush({ items, nextCursor: null });
-    http.expectOne('/api/leads/summary').flush({ total: items.length, counts: ZERO });
+    http.expectOne('/api/leads/summary').flush({ total: items.length, counts: ZERO, followUps: 0 });
   }
 
   async function open(

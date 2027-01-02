@@ -1,5 +1,7 @@
 // Contrato de /api/leads/* entre la API y la web.
 
+import type { LeadEditField } from './lead-edit';
+
 /** Igual que `lead_statuses` en migrations/0001_fase1.sql, en el mismo orden. */
 export const LEAD_STATUSES = [
   { id: 'nuevo', name: 'Nuevo' },
@@ -32,6 +34,8 @@ export interface LeadListItem {
   endDate: string | null;
   partySize: number | null;
   status: LeadStatusId;
+  /** YYYY-MM-DD en la Ciudad de México: cuándo volver a escribirle. */
+  nextContactOn: string | null;
   /** Instante ISO 8601 UTC en que la persona envió el formulario. */
   createdAt: string;
   /** Llegó de Tally y quien pregunta todavía no lo abre (fase 2). Es un dato por persona. */
@@ -49,6 +53,8 @@ export interface LeadListResponse {
 export interface LeadSummary {
   total: number;
   counts: Record<LeadStatusId, number>;
+  /** Volver a escribir: próximo contacto hoy o antes, sin contar Perdido. */
+  followUps: number;
 }
 
 export interface LeadAnswerView {
@@ -66,6 +72,8 @@ export interface LeadEventView {
   createdAt: string;
   /** Solo si abrió WhatsApp: el nombre que tenía la plantilla y si se editó ese envío. */
   whatsapp?: { template: string; edited: boolean };
+  /** Solo si se editó: qué cambió, nunca los valores, salvo la fecha del próximo contacto. */
+  edited?: { fields: LeadEditField[]; nextContactOn: string | null };
 }
 
 /** `GET /api/leads/:id`. */

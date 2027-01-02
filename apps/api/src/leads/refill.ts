@@ -2,7 +2,7 @@
 //
 // Solo llena columnas vacías (docs/decisiones.md): nunca toca estado, notas, prioridad, próximo
 // contacto, motivo de pérdida ni respuestas, y un dato que ya tiene valor se queda. Así no pisa
-// lo que alguien corrigió a mano. No abre avisos: esos son de los envíos que llegan.
+// lo que alguien corrigió a mano, tampoco un dato que borró. No abre avisos: esos son de los envíos que llegan.
 
 import { and, eq, sql } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
@@ -84,10 +84,19 @@ export async function refillLead(
     .where(eq(leads.id, leadId));
   if (!current) return 'missing';
 
+  // Lo que alguien editó a mano se queda como lo dejó, también si lo dejó vacío. Se lee después del
+  // lead: una edición entre las dos lecturas cambia la versión y el UPDATE no escribe.
+  const edited = await db.all<{ field: string }>(
+    sql`SELECT DISTINCT f.value AS field FROM lead_events e, json_each(e.data, '$.fields') f
+         WHERE e.lead_id = ${leadId} AND e.type = 'lead_edited'`,
+  );
+  const byHand = new Set(edited.map((row) => row.field));
+
   const { lead: draft } = interpretSubmission(payload, context);
   const set: Partial<LeadDraft> = {};
   const filled: LeadField[] = [];
   for (const field of Object.keys(COLUMNS) as LeadField[]) {
+    if (byHand.has(field)) continue;
     if (current[PRIMARY[field]] !== null || draft[PRIMARY[field]] === null) continue;
     for (const column of COLUMNS[field]) Object.assign(set, { [column]: draft[column] });
     filled.push(field);

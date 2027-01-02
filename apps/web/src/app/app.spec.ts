@@ -29,7 +29,7 @@ const ZERO = {
   perdido: 0,
 };
 
-const SUMMARY = { total: 5, counts: { ...ZERO, nuevo: 3, en_espera: 2 } };
+const SUMMARY = { total: 5, counts: { ...ZERO, nuevo: 3, en_espera: 2 }, followUps: 0 };
 
 // Persona y datos inventados.
 const LEAD = {
@@ -40,6 +40,7 @@ const LEAD = {
   endDate: '2027-07-25',
   partySize: 5,
   status: 'nuevo',
+  nextContactOn: null,
   createdAt: '2026-12-28T15:00:00.000Z',
   unread: false,
 };
