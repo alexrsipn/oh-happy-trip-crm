@@ -2,6 +2,9 @@
 // Regla 2: las preguntas se identifican por formulario y llave, nunca por su texto.
 
 import {
+  cleanCustomName,
+  fieldNamed,
+  isCustomName,
   isLeadField,
   REPROCESS_BATCH_SIZE,
   type AdminErrorCode,
@@ -42,17 +45,24 @@ interface QuestionRow {
   label: string;
   type: string;
   field: string | null;
+  custom_name: string | null;
   first_seen_at: string;
   last_seen_at: string;
 }
 
+const QUESTION_COLUMNS =
+  'form_id, question_key, label, type, field, custom_name, first_seen_at, last_seen_at';
+
 function questionView(row: QuestionRow): FormQuestionView {
+  const field = isLeadField(row.field) ? row.field : null;
   return {
     formId: row.form_id,
     key: row.question_key,
     label: row.label,
     type: row.type,
-    field: isLeadField(row.field) ? row.field : null,
+    field,
+    // Con los dos, manda el campo (migración 0006).
+    customName: field ? null : row.custom_name,
     firstSeenAt: row.first_seen_at,
     lastSeenAt: row.last_seen_at,
   };
@@ -87,9 +97,12 @@ async function readBody(c: Context): Promise<Record<string, unknown> | null> {
 const optionalField = (value: unknown): value is LeadField | null =>
   value === null || isLeadField(value);
 
+const optionalText = (value: unknown): value is string | null =>
+  value === null || typeof value === 'string';
+
 adminRoutes.get('/questions', async (c) => {
   const { results } = await c.env.DB.prepare(
-    `SELECT form_id, question_key, label, type, field, first_seen_at, last_seen_at
+    `SELECT ${QUESTION_COLUMNS}
        FROM form_questions ORDER BY last_seen_at DESC, form_id, question_key`,
   ).all<QuestionRow>();
   return c.json<FormQuestionsResponse>({ questions: results.map(questionView) });
@@ -105,6 +118,18 @@ adminRoutes.put('/questions/:formId/:key', async (c) => {
   }
   const field = body['field'];
   const previous = body['previous'];
+  // Una web anterior a los nombres propios no manda estos dos: cuentan como null, así que no puede
+  // quitarle el nombre a una pregunta sin haberlo visto.
+  const written = body['customName'] ?? null;
+  const previousName = body['previousName'] ?? null;
+  if (!optionalText(written) || !optionalText(previousName)) {
+    return fail(c, 'invalid_request', 400);
+  }
+  const customName = written === null ? null : cleanCustomName(written);
+  if (customName !== null && (field !== null || !isCustomName(customName))) {
+    return fail(c, 'invalid_request', 400);
+  }
+  if (customName !== null && fieldNamed(customName)) return fail(c, 'reserved_name', 400);
 
   const exists = await c.env.DB.prepare(
     'SELECT 1 AS found FROM form_questions WHERE form_id = ? AND question_key = ?',
@@ -113,12 +138,14 @@ adminRoutes.put('/questions/:formId/:key', async (c) => {
     .first();
   if (!exists) return fail(c, 'not_found', 404);
 
-  // Edición simultánea: solo cambia si sigue teniendo el campo que vio la pantalla.
+  // Edición simultánea: solo cambia si sigue teniendo el campo y el nombre que vio la pantalla.
   // En el mismo batch se cierra el aviso de «campo sin pregunta», si la asignación quedó.
   const [update] = await c.env.DB.batch([
     c.env.DB.prepare(
-      'UPDATE form_questions SET field = ? WHERE form_id = ? AND question_key = ? AND field IS ?',
-    ).bind(field, formId, key, previous),
+      `UPDATE form_questions SET field = ?, custom_name = ?
+        WHERE form_id = ? AND question_key = ? AND field IS ?
+          AND CASE WHEN field IS NULL THEN custom_name END IS ?`,
+    ).bind(field, customName, formId, key, previous, previousName),
     c.env.DB.prepare(
       `UPDATE system_alerts SET resolved_at = ?
         WHERE dedupe_key = ? AND resolved_at IS NULL
@@ -129,7 +156,7 @@ adminRoutes.put('/questions/:formId/:key', async (c) => {
   if ((update?.meta.changes ?? 0) === 0) return fail(c, 'conflict', 409);
 
   const row = await c.env.DB.prepare(
-    `SELECT form_id, question_key, label, type, field, first_seen_at, last_seen_at
+    `SELECT ${QUESTION_COLUMNS}
        FROM form_questions WHERE form_id = ? AND question_key = ?`,
   )
     .bind(formId, key)
@@ -143,6 +170,8 @@ adminRoutes.put('/questions/:formId/:key', async (c) => {
     questionKey: key,
     field,
     previous,
+    // El texto lo escribe una persona: al log solo va si quedó con nombre.
+    named: customName !== null,
     pending,
   });
   return c.json<AssignFieldResponse>({ question: questionView(row), pending });

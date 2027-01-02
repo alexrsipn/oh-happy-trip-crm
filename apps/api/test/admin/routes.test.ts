@@ -6,14 +6,15 @@ import type {
   AlertsResponse,
   AssignFieldResponse,
   FormQuestionsResponse,
+  LeadDetail,
   ReprocessResponse,
 } from '@oht/shared';
-import { REPROCESS_BATCH_SIZE } from '@oht/shared';
+import { CUSTOM_NAME_MAX, LEAD_FIELD_NAMES, REPROCESS_BATCH_SIZE } from '@oht/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newSession } from '../../src/auth/session';
 import { leadIdFor, processSubmission } from '../../src/leads/process';
 import { api } from '../auth/helpers';
-import { setMode } from '../mode/helpers';
+import { setMode, snapshot } from '../mode/helpers';
 import {
   FORM_ID,
   field,
@@ -342,6 +343,205 @@ describe('aceptación: pregunta del teléfono rehecha', () => {
     expect(text).not.toContain('5500000000');
     const name = field(p, keyFor('name')).value;
     expect(typeof name === 'string' && text.includes(name)).toBe(false);
+  });
+});
+
+describe('nombres propios (fase 2, tarea 9)', () => {
+  const NEW_KEY = 'question_nueva';
+  const NEW_LABEL = '¿Viajan con mascota?';
+
+  /** Un envío con una pregunta que se acaba de agregar en Tally. */
+  function withNew(id: string, formId = FORM_ID): FixturePayload {
+    const p = withId(payload(), id);
+    p.data.formId = formId;
+    p.data.fields.push({ key: NEW_KEY, label: NEW_LABEL, type: 'INPUT_TEXT', value: 'Un perro' });
+    return p;
+  }
+
+  const name = (key: string, customName: unknown, previousName: string | null = null) =>
+    assign(key, { field: null, customName, previous: null, previousName });
+
+  async function saved(key: string, formId = FORM_ID) {
+    return env.DB.prepare(
+      'SELECT field, custom_name FROM form_questions WHERE form_id = ? AND question_key = ?',
+    )
+      .bind(formId, key)
+      .first<{ field: string | null; custom_name: string | null }>();
+  }
+
+  async function answer(submissionId: string, label = NEW_LABEL) {
+    const res = await api(`/api/leads/${leadIdFor(submissionId)}`, {
+      method: 'GET',
+      cookie: admin,
+    });
+    const lead = await res.json<LeadDetail>();
+    return lead.answers.find((a) => a.label === label);
+  }
+
+  it('aceptación: una pregunta nueva se nombra y se renombra sin tocar ningún dato guardado', async () => {
+    const before = await arrive(withNew('antes'));
+    const after = await arrive(withNew('despues'));
+    const untouched = await snapshot();
+    expect(await answer(before)).toEqual({ label: NEW_LABEL, name: null, value: 'Un perro' });
+
+    const res = await name(NEW_KEY, '  Viaja   con mascota ');
+    expect(res.status).toBe(200);
+    expect(await res.json<AssignFieldResponse>()).toMatchObject({
+      question: { key: NEW_KEY, label: NEW_LABEL, field: null, customName: 'Viaja con mascota' },
+      pending: 0,
+    });
+    for (const id of [before, after]) {
+      expect(await answer(id)).toEqual({
+        label: NEW_LABEL,
+        name: 'Viaja con mascota',
+        value: 'Un perro',
+      });
+    }
+
+    expect((await name(NEW_KEY, 'Mascotas', 'Viaja con mascota')).status).toBe(200);
+    for (const id of [before, after]) expect((await answer(id))?.name).toBe('Mascotas');
+
+    // Clientes, historial, envíos y marcas de abierto: idénticos.
+    expect(await snapshot()).toBe(untouched);
+  });
+
+  it('un envío posterior conserva el nombre, también si la pregunta cambió de texto', async () => {
+    await arrive(withNew('uno'));
+    await name(NEW_KEY, 'Mascotas');
+    const p = withNew('dos');
+    field(p, NEW_KEY).label = '¿Llevan mascota?';
+    const id = await arrive(p);
+    expect(await saved(NEW_KEY)).toEqual({ field: null, custom_name: 'Mascotas' });
+    expect((await answer(id, '¿Llevan mascota?'))?.name).toBe('Mascotas');
+  });
+
+  it('varias preguntas comparten un nombre, y el nombre es de su formulario', async () => {
+    const other = 'otro-formulario';
+    const id = await arrive(withNew('propio'));
+    const foreign = await arrive(withNew('ajeno', other));
+    const sharing = payload().data.fields.find((f) => f.type === 'TEXTAREA' && f.value !== null);
+    expect((await name(NEW_KEY, 'Extras')).status).toBe(200);
+    expect((await name(sharing?.key ?? '', 'Extras')).status).toBe(200);
+    expect((await answer(id))?.name).toBe('Extras');
+    expect((await answer(id, sharing?.label))?.name).toBe('Extras');
+    // La misma llave en otro formulario sigue sin nombre.
+    expect(await saved(NEW_KEY, other)).toEqual({ field: null, custom_name: null });
+    expect((await answer(foreign))?.name).toBeNull();
+  });
+
+  it('una pregunta con campo lleva en el detalle el nombre del campo', async () => {
+    const id = await arrive(withNew('con-campo'));
+    const label = field(payload(), keyFor('start_date')).label;
+    expect((await answer(id, label))?.name).toBe(LEAD_FIELD_NAMES.start_date);
+  });
+
+  it('los clientes de la hoja conservan sus encabezados', async () => {
+    await arrive(withNew('con-nombre'));
+    await name(NEW_KEY, 'Mascotas');
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO leads (id, origin, status_changed_at, created_at, updated_at, answers)
+         VALUES ('sheet_1', 'import', ?1, ?1, ?1, ?2)`,
+      ).bind(
+        '2026-12-01T00:00:00.000Z',
+        JSON.stringify([{ key: null, label: NEW_LABEL, type: 'SHEET', value: 'No' }]),
+      ),
+      env.DB.prepare(
+        `INSERT INTO submissions (id, source, form_id, submitted_at, received_at, payload, lead_id)
+         VALUES ('fila-1', 'sheet', NULL, ?1, ?1, '{}', 'sheet_1')`,
+      ).bind('2026-12-01T00:00:00.000Z'),
+    ]);
+    const res = await api('/api/leads/sheet_1', { method: 'GET', cookie: admin });
+    expect((await res.json<LeadDetail>()).answers).toEqual([
+      { label: NEW_LABEL, name: null, value: 'No' },
+    ]);
+  });
+
+  it('campo y nombre se reemplazan uno al otro; «Sin campo» quita los dos', async () => {
+    await arrive(redone('reemplazo'));
+    await name(NEW_PHONE_KEY, 'Otro contacto');
+    // El aviso de que falta el teléfono sigue abierto: un nombre no lo llena.
+    expect(await openAlerts()).toEqual([`unmapped_field:${FORM_ID}:phone`]);
+
+    const toField = await assign(NEW_PHONE_KEY, {
+      field: 'phone',
+      customName: null,
+      previous: null,
+      previousName: 'Otro contacto',
+    });
+    expect(await toField.json<AssignFieldResponse>()).toMatchObject({
+      question: { field: 'phone', customName: null },
+      pending: 1,
+    });
+    expect(await openAlerts()).toEqual([]);
+
+    const toName = await assign(NEW_PHONE_KEY, {
+      field: null,
+      customName: 'Otro contacto',
+      previous: 'phone',
+      previousName: null,
+    });
+    expect(toName.status).toBe(200);
+    expect(await saved(NEW_PHONE_KEY)).toEqual({ field: null, custom_name: 'Otro contacto' });
+
+    expect((await name(NEW_PHONE_KEY, null, 'Otro contacto')).status).toBe(200);
+    expect(await saved(NEW_PHONE_KEY)).toEqual({ field: null, custom_name: null });
+  });
+
+  it('si otra sesión ya cambió el nombre, 409 y no cambia nada', async () => {
+    await arrive(withNew('choque'));
+    await name(NEW_KEY, 'Mascotas');
+    expect((await name(NEW_KEY, 'Animales')).status).toBe(409);
+    expect((await name(NEW_KEY, 'Animales', 'Perros')).status).toBe(409);
+    // Una web anterior no manda los nombres: no puede quitar uno que no vio.
+    expect((await assign(NEW_KEY, { field: 'email', previous: null })).status).toBe(409);
+    expect(await saved(NEW_KEY)).toEqual({ field: null, custom_name: 'Mascotas' });
+  });
+
+  it('si la versión anterior dejó campo y nombre, manda el campo y se puede corregir', async () => {
+    await arrive(withNew('los-dos'));
+    await name(NEW_KEY, 'Mascotas');
+    await env.DB.prepare("UPDATE form_questions SET field = 'channel' WHERE question_key = ?")
+      .bind(NEW_KEY)
+      .run();
+    const res = await api('/api/admin/questions', { method: 'GET', cookie: admin });
+    const { questions } = await res.json<FormQuestionsResponse>();
+    expect(questions.find((q) => q.key === NEW_KEY)).toMatchObject({
+      field: 'channel',
+      customName: null,
+    });
+    expect((await assign(NEW_KEY, { field: null, previous: 'channel' })).status).toBe(200);
+    expect(await saved(NEW_KEY)).toEqual({ field: null, custom_name: null });
+  });
+
+  it('rechaza el nombre de un campo de la app y los que no sirven', async () => {
+    await arrive(withNew('rechazos'));
+    for (const reserved of ['Teléfono', ' telefono ', 'CÓMO SE ENTERÓ', 'fecha  de inicio']) {
+      const res = await name(NEW_KEY, reserved);
+      expect(res.status, reserved).toBe(400);
+      expect(await res.json()).toEqual({ error: 'reserved_name' });
+    }
+    for (const bad of ['', '   ', '¿?', 7, ['Edades'], 'x'.repeat(CUSTOM_NAME_MAX + 1)]) {
+      const res = await name(NEW_KEY, bad);
+      expect(res.status, String(bad)).toBe(400);
+      expect(await res.json()).toEqual({ error: 'invalid_request' });
+    }
+    const both = await assign(NEW_KEY, { field: 'email', customName: 'Mascotas', previous: null });
+    expect(both.status).toBe(400);
+    expect(await saved(NEW_KEY)).toEqual({ field: null, custom_name: null });
+    expect((await name(NEW_KEY, 'x'.repeat(CUSTOM_NAME_MAX))).status).toBe(200);
+  });
+
+  it('solo admin pone nombres, también en modo app, y el log no lleva el texto', async () => {
+    await arrive(withNew('permisos'));
+    const body = { field: null, customName: 'Mascotas', previous: null, previousName: null };
+    expect((await assign(NEW_KEY, body, owner)).status).toBe(403);
+    await setMode('app');
+    expect((await assign(NEW_KEY, body)).status).toBe(200);
+    await setMode('hoja');
+    const text = logs.join('\n');
+    expect(text).toContain('"named":true');
+    expect(text).not.toContain('Mascotas');
   });
 });
 

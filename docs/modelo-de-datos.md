@@ -31,6 +31,7 @@ Con documentos, el teléfono o el estado de un cliente se copiaría en varios lu
 - `leads.reserved_on`: fecha de reservación (`YYYY-MM-DD`, en México). La fase 3 cuenta desde ella los 30 días de la comisión. Se conserva si la reservación se cancela, así que solo cuenta en los leads Reservado.
 - `leads.next_contact_on`: cuándo volver a escribirle (`YYYY-MM-DD`, en México). Existe desde la fase 1 y se usa desde la tarea 6. Volver a escribir son los de hoy o antes que no están en Perdido.
 - `leads.phone_e164`: con él se reconocen los clientes con el mismo teléfono. No es único: una persona puede tener varios viajes. Los que no se pudieron normalizar quedan en null y no coinciden con nadie.
+- `form_questions.custom_name`: el nombre que Alex le pone en Campos a una pregunta que no llena un campo, como «Edades». Varias pueden llevar el mismo. Una pregunta lleva campo o nombre, no los dos; si una fila tuviera ambos, manda el campo. El detalle lo lee al mostrarse y nunca se copia a `leads.answers`.
 - `message_templates`: las cuatro plantillas de WhatsApp, con su texto, su orden y `version`. Los ids y el estado en que se propone cada una están en `packages/shared/src/templates.ts`. El texto lleva los datos del cliente entre llaves: `{nombre}`, `{destino}`, `{fechas}`, `{personas}` y `{presupuesto}`.
 
 ### Eventos desde la app

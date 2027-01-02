@@ -424,7 +424,7 @@ describe('lo que no cambia', () => {
       name: 'Mariana Inventada',
       phone: '55 5555 0101',
       notes: 'nota de Andy',
-      answers: [{ label: 'Edades', value: '8 y 10' }],
+      answers: [{ label: 'Edades', name: null, value: '8 y 10' }],
       createdAt: SINCE,
     });
     await undo({ eventId: requestId });

@@ -145,6 +145,8 @@ export const formQuestions = sqliteTable(
     field: text('field', { enum: leadFields }),
     firstSeenAt: text('first_seen_at').notNull(),
     lastSeenAt: text('last_seen_at').notNull(),
+    /** Nombre propio (fase 2, tarea 9). Si la fila también tiene `field`, manda `field`. */
+    customName: text('custom_name'),
   },
   (t) => [primaryKey({ columns: [t.formId, t.questionKey] })],
 );

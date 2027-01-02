@@ -65,7 +65,13 @@ export interface LeadSummary {
 }
 
 export interface LeadAnswerView {
+  /** El texto de la pregunta cuando se contestó, o el encabezado de la hoja. */
   label: string;
+  /**
+   * Cómo se llama hoy esa pregunta en Campos: el nombre propio o el del campo que llena. null si no
+   * tiene ninguno de los dos, y en los clientes que no llegaron de Tally.
+   */
+  name: string | null;
   value: string | number | boolean | string[] | null;
 }
 

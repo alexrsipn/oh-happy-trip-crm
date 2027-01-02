@@ -138,7 +138,7 @@ function detail(lead: DemoLead, unread: ReadonlySet<string>, all: readonly DemoL
     reservedOn: lead.reservedOn,
     version: lead.version,
     missingFields: lead.missingFields,
-    answers: lead.answers.map(({ label, value }) => ({ label, value })),
+    answers: lead.answers.map(({ label, value }) => ({ label, name: null, value })),
     samePhone: samePhone(all, lead.phoneE164)
       .filter((other) => other !== lead)
       .map((other) => listItem(other, unread)),
@@ -444,6 +444,7 @@ function demoQuestions(now: Date): FormQuestionView[] {
     label,
     type,
     field,
+    customName: null,
     firstSeenAt: ago(days + 90),
     lastSeenAt: ago(days),
   });
