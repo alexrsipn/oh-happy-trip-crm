@@ -18,3 +18,10 @@ export function addDays(date: string, days: number): string {
   const [year = 0, month = 1, day = 1] = date.split('-').map(Number);
   return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 }
+
+/** El mismo día del año siguiente; desde el 29 de febrero, el 28. */
+export function yearAfter(date: string): string {
+  const [year = '0', month = '01', day = '01'] = date.split('-');
+  const next = String(Number(year) + 1).padStart(4, '0');
+  return `${next}-${month}-${month === '02' && day === '29' ? '28' : day}`;
+}

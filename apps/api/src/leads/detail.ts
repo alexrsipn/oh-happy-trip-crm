@@ -19,6 +19,7 @@ export interface ListRow {
   end_date: string | null;
   party_size: number | null;
   status: string;
+  status_changed_at: string;
   next_contact_on: string | null;
   created_at: string;
   unread: number;
@@ -28,7 +29,7 @@ export interface ListRow {
  * Sin abrir para quien pregunta: llegó de Tally (track_unread) y esa persona no lo ha abierto.
  * Lleva un parámetro, el id de la persona, que va antes que los del WHERE.
  */
-export const LIST_COLUMNS = `l.id, l.name, l.destination_raw, l.start_date, l.end_date, l.party_size, l.status, l.next_contact_on, l.created_at,
+export const LIST_COLUMNS = `l.id, l.name, l.destination_raw, l.start_date, l.end_date, l.party_size, l.status, l.status_changed_at, l.next_contact_on, l.created_at,
   ${unreadSql('l', '?')} AS unread`;
 
 /** El catálogo es fijo (migración 0001); un valor fuera de él sería una migración sin código. */
@@ -45,6 +46,7 @@ export function listItem(row: ListRow): LeadListItem {
     endDate: row.end_date,
     partySize: row.party_size,
     status: status(row.status),
+    statusChangedAt: row.status_changed_at,
     nextContactOn: row.next_contact_on,
     createdAt: row.created_at,
     unread: row.unread === 1,

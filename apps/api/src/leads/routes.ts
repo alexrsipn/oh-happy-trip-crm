@@ -1,14 +1,16 @@
 // /api/leads/*: lista, conteos, detalle, marca de abierto, número del ícono, cambios de
-// estado, WhatsApp, teléfono, edición y alta a mano.
+// estado, WhatsApp, teléfono, edición, alta a mano y grupos de En espera.
 // Todas exigen sesión (requireSession en src/index.ts); ninguna está en PUBLIC_ROUTES. Marcar como
 // abierto funciona también en modo hoja (SHEET_MODE_WRITES); lo demás que escribe, solo en modo app.
 
 import {
   businessDate,
+  type GroupsChangedResponse,
+  type GroupsOpenedResponse,
+  type GroupsUndoResponse,
   isLeadStatus,
   LEAD_STATUSES,
   LEADS_MAX_PAGE_SIZE,
-  LEADS_MAX_QUERY,
   LEADS_PAGE_SIZE,
   type LeadChangeResponse,
   type LeadConflictResponse,
@@ -26,9 +28,23 @@ import { applyAction, parseAction, parseUndo, undoAction, type ChangeResult } fr
 import { correctPhone, parsePhoneChange, parseWhatsapp, whatsappOpened } from './contact';
 import { createManualLead, manualLeadId, parseCreate } from './create';
 import { editLead, parseEdit } from './edit';
+import { parseWhere, type Where } from './filters';
 import { LIST_COLUMNS, listItem, readDetail, type ListRow } from './detail';
-import { searchClause } from './search';
 import { unreadCountSql } from './unread';
+import {
+  DESTINATION_JOIN,
+  GROUP_DESTINATION,
+  GROUP_KEY,
+  type GroupRow,
+  groupsStatement,
+  openGroups,
+  parseGroupsOpened,
+  parseGroupsUndo,
+  readGroups,
+  undoGroups,
+  WAITING_ORDER,
+  waitingGroup,
+} from './waiting';
 
 export const leadRoutes = new Hono<AppEnv>();
 
@@ -50,7 +66,7 @@ const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const LEAD_ID = /^[A-Za-z0-9_-]{1,100}$/;
 
 interface Cursor {
-  /** Por lo que se ordena: cuándo llegó o, en Volver a escribir, el próximo contacto. */
+  /** Por lo que se ordena la lista (Order). */
   at: string;
   id: string;
 }
@@ -85,56 +101,73 @@ function pageSize(value: string | undefined): number | null {
 /** Volver a escribir (docs/diseno.md, Hoy). Lleva un parámetro: hoy en la Ciudad de México. */
 const FOLLOW_UP_SQL = "(l.next_contact_on <= ? AND l.status <> 'perdido')";
 
+/**
+ * Orden de cada lista (docs/diseno.md, Clientes). `at` es lo que va en el cursor junto al id, y
+ * `format`, cómo se reconoce.
+ */
+interface Order {
+  column: 'created_at' | 'status_changed_at' | 'next_contact_on';
+  ascending: boolean;
+  format: RegExp;
+}
+const NEWEST: Order = { column: 'created_at', ascending: false, format: ISO_INSTANT };
+/** Nuevo y Cotización enviada: primero quien lleva más tiempo en ese estado. */
+const LONGEST: Order = { column: 'status_changed_at', ascending: true, format: ISO_INSTANT };
+const DUE: Order = { column: 'next_contact_on', ascending: true, format: CALENDAR_DAY };
+const LONGEST_FIRST: readonly LeadStatusId[] = ['nuevo', 'cotizacion_enviada'];
+
+const whereSql = (parts: readonly string[]) => (parts.length ? `WHERE ${parts.join(' AND ')}` : '');
+
 leadRoutes.get('/', async (c) => {
-  const statusParam = c.req.query('status');
-  const query = c.req.query('q') ?? '';
+  const now = new Date();
+  const status = c.req.query('status');
   const cursorParam = c.req.query('cursor');
   const limit = pageSize(c.req.query('limit'));
   const followUpParam = c.req.query('followUp');
   const followUp = followUpParam === '1';
+  // Hoy pide los más recientes de un estado, aunque su lista vaya al revés.
+  const orderParam = c.req.query('order');
+  const where = parseWhere((name) => c.req.query(name), now);
 
-  if (statusParam !== undefined && !isLeadStatus(statusParam))
-    return fail(c, 'invalid_request', 400);
+  if (!where || limit === null) return fail(c, 'invalid_request', 400);
+  if (status !== undefined && !isLeadStatus(status)) return fail(c, 'invalid_request', 400);
   if (followUpParam !== undefined && !followUp) return fail(c, 'invalid_request', 400);
-  if (query.length > LEADS_MAX_QUERY || limit === null) return fail(c, 'invalid_request', 400);
-  const cursor =
-    cursorParam === undefined
-      ? null
-      : decodeCursor(cursorParam, followUp ? CALENDAR_DAY : ISO_INSTANT);
+  if (orderParam !== undefined && orderParam !== 'recent') return fail(c, 'invalid_request', 400);
+  if (status === 'en_espera' && !followUp && !orderParam) {
+    return waitingList(c, where, cursorParam, limit, now);
+  }
+
+  const order = followUp
+    ? DUE
+    : status && !orderParam && LONGEST_FIRST.includes(status)
+      ? LONGEST
+      : NEWEST;
+  const cursor = cursorParam === undefined ? null : decodeCursor(cursorParam, order.format);
   if (cursorParam !== undefined && cursor === null) return fail(c, 'invalid_request', 400);
 
-  const where: string[] = [];
-  const params: (string | number)[] = [];
-  if (statusParam !== undefined) {
-    where.push('l.status = ?');
-    params.push(statusParam);
+  if (status !== undefined) {
+    where.sql.push('l.status = ?');
+    where.params.push(status);
   }
   if (followUp) {
-    where.push(FOLLOW_UP_SQL);
-    params.push(businessDate(new Date()));
+    where.sql.push(FOLLOW_UP_SQL);
+    where.params.push(businessDate(now));
   }
-  const search = searchClause(query);
-  if (search) {
-    where.push(search.sql);
-    params.push(...search.params);
-  }
+  const { column, ascending } = order;
   if (cursor) {
-    where.push(
-      followUp
-        ? '(l.next_contact_on > ? OR (l.next_contact_on = ? AND l.id > ?))'
-        : '(l.created_at < ? OR (l.created_at = ? AND l.id < ?))',
-    );
-    params.push(cursor.at, cursor.at, cursor.id);
+    where.sql.push(`(l.${column}, l.id) ${ascending ? '>' : '<'} (?, ?)`);
+    where.params.push(cursor.at, cursor.id);
   }
+  const direction = ascending ? 'ASC' : 'DESC';
 
   // Uno de más para saber si hay otra página.
   const { results } = await c.env.DB.prepare(
     `SELECT ${LIST_COLUMNS} FROM leads l
-      ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
-      ORDER BY ${followUp ? 'l.next_contact_on, l.id' : 'l.created_at DESC, l.id DESC'}
+      ${whereSql(where.sql)}
+      ORDER BY l.${column} ${direction}, l.id ${direction}
       LIMIT ?`,
   )
-    .bind(c.get('user').id, ...params, limit + 1)
+    .bind(c.get('user').id, ...where.params, limit + 1)
     .all<ListRow>();
 
   const rows = results.slice(0, limit);
@@ -142,29 +175,92 @@ leadRoutes.get('/', async (c) => {
   return c.json<LeadListResponse>({
     items: rows.map(listItem),
     nextCursor:
-      results.length > limit && last
-        ? encodeCursor({
-            at: followUp ? (last.next_contact_on ?? '') : last.created_at,
-            id: last.id,
-          })
-        : null,
+      results.length > limit && last ? encodeCursor({ at: last[column] ?? '', id: last.id }) : null,
   });
 });
 
-// Con ?q=, cuenta solo los que coinciden con la búsqueda: así los filtros dicen cuántos hay en
-// cada estado para lo que Andy escribió. El recorrido lo hace D1, como en la lista.
+// ---------- En espera: por año, destino y fecha de salida ----------
+
+/** El último renglón visto: si no tiene fecha, su año, su destino, su fecha y su id. */
+type WaitingCursor = [noDate: number, year: string, destination: string, start: string, id: string];
+
+function encodeWaiting(cursor: WaitingCursor): string {
+  return encodeURIComponent(JSON.stringify(cursor));
+}
+
+function decodeWaiting(value: string): WaitingCursor | null {
+  if (value.length > 4000) return null;
+  try {
+    const cursor: unknown = JSON.parse(decodeURIComponent(value));
+    if (!Array.isArray(cursor) || cursor.length !== 5) return null;
+    const [noDate, ...texts] = cursor as unknown[];
+    if (noDate !== 0 && noDate !== 1) return null;
+    return texts.every((t) => typeof t === 'string') ? (cursor as WaitingCursor) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function waitingList(
+  c: Context<AppEnv>,
+  where: Where,
+  cursorParam: string | undefined,
+  limit: number,
+  now: Date,
+) {
+  const cursor = cursorParam === undefined ? null : decodeWaiting(cursorParam);
+  if (cursorParam !== undefined && cursor === null) return fail(c, 'invalid_request', 400);
+  const page = [...where.sql, "l.status = 'en_espera'"];
+  if (cursor) page.push(`(${WAITING_ORDER}) > (?, ?, ?, ?, ?)`);
+  // La lista y los grupos, del mismo momento.
+  const [list, groups] = await c.env.DB.batch<WaitingRow | GroupRow>([
+    c.env.DB.prepare(
+      `SELECT ${LIST_COLUMNS}, ${GROUP_KEY} AS group_key, ${GROUP_DESTINATION} AS group_destination
+         FROM leads l ${DESTINATION_JOIN}
+        WHERE ${page.join(' AND ')}
+        ORDER BY ${WAITING_ORDER}
+        LIMIT ?`,
+    ).bind(c.get('user').id, ...where.params, ...(cursor ?? []), limit + 1),
+    groupsStatement(c.env.DB, where),
+  ]);
+  const results = (list?.results ?? []) as WaitingRow[];
+  const rows = results.slice(0, limit);
+  const last = rows.at(-1);
+  return c.json<LeadListResponse>({
+    items: rows.map((row) => ({ ...listItem(row), group: row.group_key })),
+    nextCursor:
+      results.length > limit && last
+        ? encodeWaiting([
+            last.start_date === null ? 1 : 0,
+            last.start_date?.slice(0, 4) ?? '',
+            last.group_destination,
+            last.start_date ?? '',
+            last.id,
+          ])
+        : null,
+    groups: ((groups?.results ?? []) as GroupRow[]).map((row) => waitingGroup(row, now)),
+  });
+}
+
+interface WaitingRow extends ListRow {
+  group_key: string;
+  group_destination: string;
+}
+
+// Con búsqueda o filtros, cuenta solo los que coinciden: así los filtros de estado dicen cuántos
+// hay de lo que se está viendo. El recorrido lo hace D1, como en la lista.
 leadRoutes.get('/summary', async (c) => {
-  const query = c.req.query('q') ?? '';
-  if (query.length > LEADS_MAX_QUERY) return fail(c, 'invalid_request', 400);
-  const search = searchClause(query);
+  const now = new Date();
+  const where = parseWhere((name) => c.req.query(name), now);
+  if (!where) return fail(c, 'invalid_request', 400);
   const { results } = await c.env.DB.prepare(
     `SELECT l.status AS status, COUNT(*) AS n,
             COUNT(CASE WHEN ${FOLLOW_UP_SQL} THEN 1 END) AS follow_ups
        FROM leads l
-      ${search ? `WHERE ${search.sql}` : ''}
+      ${whereSql(where.sql)}
       GROUP BY l.status`,
   )
-    .bind(businessDate(new Date()), ...(search?.params ?? []))
+    .bind(businessDate(now), ...where.params)
     .all<{ status: string; n: number; follow_ups: number }>();
   const counts = Object.fromEntries(LEAD_STATUSES.map((s) => [s.id, 0])) as Record<
     LeadStatusId,
@@ -242,6 +338,27 @@ leadRoutes.post('/', async (c) => {
   const lead = await readDetail(c.env.DB, userId, manualLeadId(request.requestId));
   if (!lead) return fail(c, 'not_found', 404);
   return c.json<LeadChangeResponse>({ lead }, result.kind === 'created' ? 201 : 200);
+});
+
+// «Ya abrió» para grupos completos (docs/diseno.md, En espera). Repetir la petición no repite nada.
+leadRoutes.post('/waiting/opened', async (c) => {
+  const now = new Date();
+  const request = parseGroupsOpened(await c.req.json().catch(() => null));
+  if (!request) return fail(c, 'invalid_request', 400);
+  const moved = await openGroups(c.env.DB, c.get('user').id, request, now.toISOString());
+  return moved === 'changed'
+    ? c.json<GroupsChangedResponse>(
+        { error: 'groups_changed', groups: await readGroups(c.env.DB, now) },
+        409,
+      )
+    : c.json<GroupsOpenedResponse>({ moved });
+});
+
+leadRoutes.post('/waiting/undo', async (c) => {
+  const request = parseGroupsUndo(await c.req.json().catch(() => null));
+  if (!request) return fail(c, 'invalid_request', 400);
+  const result = await undoGroups(c.env.DB, c.get('user').id, request, new Date().toISOString());
+  return result === 'not_found' ? fail(c, result, 404) : c.json<GroupsUndoResponse>(result);
 });
 
 // Cambiar de estado (docs/diseno.md, Detalle). Repetir la misma petición no repite el cambio.

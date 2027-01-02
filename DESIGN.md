@@ -451,6 +451,10 @@ Relleno de 10 px arriba, 14 px a los lados y 20 px abajo más el área segura. E
 - **Style:** píldoras de 44 px con texto 14.5 px en 600. "Todos" usa `neutral-fill`; cada estado, su fondo pastel. Siempre muestran el conteo; con una búsqueda, el de los que coinciden.
 - **State:** el elegido gana un borde `ink` de 2 px; los demás tienen un borde transparente del mismo grosor para no mover el texto.
 - **Fila:** si quedan filtros fuera de la vista, ese borde de la fila se desvanece en 32 px, para que se note que sigue. Al llegar con un filtro elegido que no se ve (por ejemplo, desde un mosaico de Hoy), la fila lo centra.
+- **Filtros:** botón redondo de 44 px en `search-fill`, entre el buscador y Actualizar; con filtros activos lleva su número en un círculo `blue` con texto blanco. Los activos son píldoras de 44 px en `neutral-fill`, con su nombre y "×", debajo del buscador; si no caben en un renglón, bajan al siguiente.
+
+### Grupos de En espera
+Encabezado en Poppins de 17 px con el conteo a la derecha y, si toca revisarlo, "Revisar: falta menos de un año" debajo en 14 px y 600, en `ink`. Cada grupo es un bloque de renglones (Lead Row, Grupo). "Ya abrió…" va arriba de la lista como botón secundario a todo el ancho. En su hoja, cada grupo es un renglón de 52 px como mínimo con casilla de 24 px, nombre, señal y conteo.
 
 ### Tiles (categorías de Hoy)
 Mosaicos de 96 px de alto como mínimo, con esquinas de 20 px y 13 por 15 px de relleno. Ícono de 29 px arriba a la izquierda, conteo en Numeral arriba a la derecha y nombre en Figtree 700 de 16 px abajo, con una línea opcional en 13.5 px. Cada categoría toma el fondo del estado que agrupa; "Volver a escribir", que reúne varios estados, va en `sky` con texto `ink`, igual que su filtro; "Tareas de hoy" va en `blue-deep` con texto blanco y "Comisiones" pasa a `urgent-bg` con texto `urgent-ink` cuando una vence en 7 días o menos.
@@ -461,6 +465,7 @@ Mosaicos de 96 px de alto como mínimo, con esquinas de 20 px y 13 por 15 px de 
 - **Color:** el fondo del estado pinta el renglón completo.
 - **Nuevo sin abrir:** nombre, fecha y destino en 700, y un punto `blue` de 9 px junto a la fecha.
 - **Grupo:** los renglones van juntos en un bloque con esquinas de 20 px y 2 px entre ellos.
+- **Más de un año:** píldora blanca con texto `ink` de 14 px en 600, debajo del resumen; en el detalle, dentro del encabezado. La sugerencia de pasar a En espera es una caja informativa (`info-box`) con un botón secundario.
 - **Focus:** el grupo recorta lo que sale del renglón, así que el anillo va por dentro: 3 px `ink`, 3 px `sun` y 2 px `ink`.
 
 ### Avatar y círculo de avance

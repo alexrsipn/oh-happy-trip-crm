@@ -8,6 +8,7 @@ import {
   type LeadEditField,
   type LeadEventView,
   leadStatusName,
+  type WaitingGroup,
 } from '@oht/shared';
 
 export { businessDate };
@@ -188,6 +189,13 @@ function editText({ fields, nextContactOn }: NonNullable<LeadEventView['edited']
   ]
     .filter((text) => text !== null)
     .join('. ');
+}
+
+export const clientsLabel = (n: number) => (n === 1 ? '1 cliente' : `${String(n)} clientes`);
+
+/** «Disney World, FL 2028», «Destino por definir 2028» o «Sin fecha». */
+export function groupLabel({ destination, year }: Pick<WaitingGroup, 'destination' | 'year'>) {
+  return year === null ? 'Sin fecha' : `${destination ?? 'Destino por definir'} ${year}`;
 }
 
 export const PRIORITY_NAMES: Record<string, string> = {

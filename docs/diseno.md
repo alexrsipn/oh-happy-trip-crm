@@ -57,13 +57,14 @@ El color pinta el renglón completo y siempre va acompañado del nombre del esta
 ## Clientes
 
 - Buscador arriba, filtros por estado y renglones con iniciales, nombre, destino, resumen y fecha.
-- El filtro y la búsqueda van en la dirección. Al salir a Hoy y volver por la barra, la lista regresa con los dos y en el mismo lugar.
-- Con una búsqueda, cada filtro cuenta los que coinciden en su estado.
-- Sin resultados, el vacío dice qué no coincidió y ofrece "Borrar búsqueda" o "Ver todos".
+- El estado, la búsqueda y los filtros van en la dirección. Al salir a Hoy y volver por la barra, la lista regresa con todos y en el mismo lugar.
+- **Filtros** (fase 2, tarea 8): el botón junto al buscador abre una hoja con Destino (los del catálogo, Otro destino o Sin destino), Fecha de salida (entre fechas, Más de un año o Sin fecha) y Prioridad (alta, media, baja o sin prioridad). Se aplican juntos al tocar "Ver clientes" y se combinan con el estado y la búsqueda. Los activos se ven debajo del buscador y cada uno se quita con un toque. También funcionan en modo hoja.
+- Con una búsqueda o un filtro, cada estado cuenta los que coinciden.
+- Sin resultados, el vacío dice qué no coincidió y ofrece "Quitar filtros", "Borrar búsqueda" o "Ver todos".
 - "Este cliente no existe" dice la causa posible y lleva un botón para volver a Clientes.
 - Un lead nuevo sin abrir va en negritas y con punto azul. Es un dato por usuario: hace falta guardar cuándo lo abrió cada quien.
 - Abrir el detalle marca al cliente como abierto solo para quien lo abrió. Los clientes que ya existían al empezar la fase 2, los importados y los inventados cuentan como abiertos.
-- Orden: en Nuevo y Cotización enviada va primero quien lleva más tiempo en ese estado. Todos y las demás listas van del más nuevo al más viejo.
+- Orden: en Nuevo y Cotización enviada va primero quien lleva más tiempo en ese estado. En esas dos, la fecha del renglón dice desde cuándo está en ese estado. En espera va por grupos. Todos y las demás listas van del más nuevo al más viejo.
 - La marca "Más de un año" se explica en En espera.
 
 ## Detalle
@@ -147,7 +148,8 @@ Se elige una plantilla y "Editar" convierte la vista previa en un campo de texto
 - En el detalle de un cliente con la marca aparece la sugerencia "Viaja en más de un año. ¿Pasar a En espera?" con un botón. Es una línea dentro de la pantalla, no una ventana. La app nunca cambia el estado sola: un cliente nuevo sigue en Nuevo hasta que Andy le escriba. Solo aparece en modo app.
 - **Lista En espera:** se agrupa por destino (el del catálogo o, si no está, el texto que llegó) y por año de inicio, por ejemplo "Disney World, FL 2028", con su conteo. Los grupos van por año y después por destino; dentro de cada uno, por fecha de inicio. Quien no tiene fecha va al final, en "Sin fecha".
 - Un grupo con algún viaje que empieza en un año o menos lleva la señal "Revisar: falta menos de un año".
-- **Ya abrió** desde la lista: Andy elige uno o varios grupos, la app dice "Pasar 23 clientes a Por cotizar" y pide confirmar. Cada cliente cambia una sola vez y deja su evento. Si se corta la red, "Reintentar" completa los que faltan sin repetir ninguno. En el detalle, "Ya abrió" cambia solo a ese cliente.
+- **Ya abrió** desde la lista: Andy elige uno o varios grupos, la app dice "Pasar 23 clientes a Por cotizar" y pide confirmar. Cambian todos o ninguno, una sola vez, y cada uno deja su evento. Si se corta la red, "Reintentar" no repite a nadie. Si el número cambió mientras Andy confirmaba, no cambia nadie y la hoja muestra el nuevo. "Sin fecha" no se puede elegir, porque mezcla destinos, y con una búsqueda o un filtro activo no se ofrece. Solo aparece en modo app. En el detalle, "Ya abrió" cambia solo a ese cliente.
+- **Deshacer** dura 7 s y regresa a En espera a todo el grupo. A quien alguien cambió después no lo toca, y el aviso dice cuántos regresaron y cuántos no.
 - Después Andy escribe a cada uno desde su detalle, porque un enlace de WhatsApp no permite el envío masivo.
 
 ## Día de colchón
@@ -260,7 +262,7 @@ Los cortes dependen del ancho de la ventana, no del dispositivo: un iPad en pant
 - Alto: 40 % de la pantalla en teléfono; desde 700 px, 28 % con mínimo de 230 y máximo de 320 px. Se encoge igual al desplazar.
 - Las iniciales de la cuenta salen del encabezado: van en la navegación.
 
-**Inicio:** debajo de las categorías, los más recientes por contactar y por cotizar, para no dejar la pantalla vacía. Usa datos que ya existen en la fase 1.
+**Inicio:** debajo de las categorías, los más recientes por contactar y por cotizar, para no dejar la pantalla vacía. Son los últimos que llegaron, aunque la lista de Nuevo empiece por quien más espera. Usa datos que ya existen en la fase 1.
 
 **Lista y detalle juntos**
 

@@ -84,11 +84,11 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 | 2 | App instalable | opusplan | Medio | A | Falta el iPhone real |
 | 3a | CPU del webhook (arreglo de producción) | Opus 5.6 | Muy alto (`xhigh`) | A | Terminada: cola de envíos, ≤ 6 ms en staging |
 | 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | Hecha |
-| 4 | Estados, historial y Deshacer | Opus 5.6 | Alto | B | En revisión |
-| 5 | WhatsApp con plantillas | opusplan | Medio | B | En revisión |
-| 6 | Edición y próximo contacto | opusplan | Medio | B | En revisión |
+| 4 | Estados, historial y Deshacer | Opus 5.6 | Alto | B | Terminada |
+| 5 | WhatsApp con plantillas | opusplan | Medio | B | Terminada |
+| 6 | Edición y próximo contacto | opusplan | Medio | B | Terminada |
 | 7 | Alta rápida y duplicados | opusplan | Medio | B | En revisión |
-| 8 | Filtros y en espera | opusplan | Medio | B | Pendiente |
+| 8 | Filtros y en espera | opusplan | Medio | B | En revisión |
 | 9 | Campos propios | Opus 5.6 | Alto | B | Pendiente |
 | 10 | Diseño y seguridad | Opus 5.6 | Muy alto (`xhigh`) | B | Pendiente |
 | 11 | Respaldo y cambio de la hoja | Opus 5.6 | Alto | B | Pendiente |
@@ -260,15 +260,17 @@ Falta medir los 20 segundos en el iPhone de Andy. Hasta entonces la tarea sigue 
 
 ### 8. Filtros y en espera
 
-- [ ] Filtros por destino, fecha de viaje y prioridad, combinables con estado y búsqueda.
-- [ ] Si la fecha de inicio está a más de un año, el cliente lleva la marca “Más de un año” y la app sugiere pasarlo a En espera. **No lo cambia sola:** un cliente nuevo debe seguir en Nuevo hasta que Andy le escriba.
-- [ ] La lista En espera se agrupa por destino y año de viaje, por ejemplo “Disney World 2028”. Quien no tiene fecha va en un grupo aparte.
-- [ ] “Ya abrió” se aplica a los grupos que Andy elija, porque Disney y Universal publican en fechas distintas. Muestra a cuántos afecta, pide confirmar y los pasa a Por cotizar.
-- [ ] Un grupo al que ya le falta un año o menos aparece señalado para revisarlo.
-- [ ] Andy les escribe uno por uno: un enlace de WhatsApp no permite el envío masivo.
-- [ ] Nuevo y Cotización enviada muestran primero a quien lleva más tiempo esperando; las demás listas siguen igual.
+- [x] Filtros por destino, fecha de viaje y prioridad, combinables con estado y búsqueda.
+- [x] Si la fecha de inicio está a más de un año, el cliente lleva la marca “Más de un año” y la app sugiere pasarlo a En espera. **No lo cambia sola:** un cliente nuevo debe seguir en Nuevo hasta que Andy le escriba.
+- [x] La lista En espera se agrupa por destino y año de viaje, por ejemplo “Disney World 2028”. Quien no tiene fecha va en un grupo aparte.
+- [x] “Ya abrió” se aplica a los grupos que Andy elija, porque Disney y Universal publican en fechas distintas. Muestra a cuántos afecta, pide confirmar y los pasa a Por cotizar.
+- [x] Un grupo al que ya le falta un año o menos aparece señalado para revisarlo.
+- [x] Andy les escribe uno por uno: un enlace de WhatsApp no permite el envío masivo.
+- [x] Nuevo y Cotización enviada muestran primero a quien lleva más tiempo esperando; las demás listas siguen igual.
 
 **Aceptación:** con 1,000 clientes inventados, cualquier combinación responde en menos de un segundo con 4G. “Más de un año” se calcula con la fecha de hoy en México y es correcto un día antes, el mismo día y un día después del límite. Un grupo de 60 clientes cambia completo una sola vez, aunque se corte la red.
+
+Falta medir en staging el segundo con 4G; en local, cada consulta de la API con 1,000 clientes tarda unos milisegundos.
 
 ### 9. Campos propios
 

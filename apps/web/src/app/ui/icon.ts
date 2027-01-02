@@ -7,6 +7,7 @@ export type IconName =
   | 'inbox'
   | 'pen'
   | 'plus'
+  | 'filter'
   | 'chat'
   | 'hourglass'
   | 'back'
@@ -45,6 +46,9 @@ export type IconName =
         @case ('plus') {
           <circle cx="12" cy="12" r="9" />
           <path d="M12 8v8M8 12h8" />
+        }
+        @case ('filter') {
+          <path d="M4 7h16M7 12h10M10 17h4" />
         }
         @case ('chat') {
           <path d="M4 5h16v11H10l-4.5 4V16H4z" />

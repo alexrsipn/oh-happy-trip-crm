@@ -402,3 +402,17 @@ select:disabled {
   border-radius: 1.25rem;
   overflow: hidden;
 }
+
+/* «Más de un año» (DESIGN.md, Lead Row): en el renglón y en el encabezado del detalle. */
+.marca {
+  display: inline-block;
+  justify-self: start;
+  width: fit-content;
+  margin-top: 0.25rem;
+  padding: 0.0625rem 0.5625rem;
+  border-radius: var(--radio-pildora);
+  background: var(--blanco);
+  color: var(--tinta);
+  font-size: var(--tipo-dato);
+  font-weight: 600;
+}

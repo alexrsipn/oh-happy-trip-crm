@@ -40,6 +40,11 @@ import {
   LEADS_MAX_PAGE_SIZE,
   LEADS_PAGE_SIZE,
   normalizeSearch,
+  matchesFilters,
+  NO_DATE_GROUP,
+  parseLeadFilters,
+  type WaitingGroup,
+  yearAfter,
 } from '@oht/shared';
 import { type FakeLead, fakeLeads } from '@oht/shared/fake-leads';
 import { delay, type Observable, of, throwError } from 'rxjs';
@@ -73,6 +78,7 @@ interface DemoLead extends Omit<
   budget: string | null;
   channel: string | null;
   phoneE164: string | null;
+  statusChangedAt: string;
   reservedOn: string | null;
   nextContactOn: string | null;
   priority: LeadDetail['priority'];
@@ -84,6 +90,8 @@ interface DemoLead extends Omit<
 function demoLead(lead: FakeLead, index: number): DemoLead {
   return {
     ...lead,
+    // El segundo evento del inventado es su cambio de estado, el mismo día que llegó.
+    statusChangedAt: lead.createdAt,
     reservedOn: null,
     nextContactOn: null,
     priority: PRIORITIES[index % PRIORITIES.length] ?? null,
@@ -95,7 +103,10 @@ function demoLead(lead: FakeLead, index: number): DemoLead {
 }
 
 /** Lo que Deshacer restaura, por id de evento. */
-type Undoable = Pick<DemoLead, 'status' | 'reservedOn' | 'lostReason' | 'version'>;
+type Undoable = Pick<
+  DemoLead,
+  'status' | 'statusChangedAt' | 'reservedOn' | 'lostReason' | 'version'
+>;
 
 function listItem(lead: DemoLead, unread: ReadonlySet<string> = new Set()): LeadListItem {
   return {
@@ -106,6 +117,7 @@ function listItem(lead: DemoLead, unread: ReadonlySet<string> = new Set()): Lead
     endDate: lead.endDate,
     partySize: lead.partySize,
     status: lead.status,
+    statusChangedAt: lead.statusChangedAt,
     nextContactOn: lead.nextContactOn,
     createdAt: lead.createdAt,
     unread: unread.has(lead.id),
@@ -153,13 +165,16 @@ function changeLead(
   const before = lead.events.find((e) => e.toStatus === 'perdido')?.fromStatus;
   const to = LEAD_ACTIONS[action].to ?? before ?? REOPEN_FALLBACK;
   const { status: fromStatus, reservedOn: wasReservedOn, lostReason: wasLostReason } = lead;
+  const wasStatusChangedAt = lead.statusChangedAt;
   lead.status = to;
+  lead.statusChangedAt = new Date().toISOString();
   lead.lostReason = typeof lostReason === 'string' ? lostReason : null;
   if (typeof reservedOn === 'string') lead.reservedOn = reservedOn;
   lead.version += 1;
   addEvent(lead, requestId, 'status_changed', fromStatus);
   undoable.set(requestId, {
     status: fromStatus,
+    statusChangedAt: wasStatusChangedAt,
     reservedOn: wasReservedOn,
     lostReason: wasLostReason,
     version: lead.version,
@@ -195,11 +210,18 @@ function openChat(
     return 'invalid_request';
   }
   const whatsapp = { template: found.name, edited };
-  const { status, reservedOn, lostReason } = lead;
+  const { status, statusChangedAt, reservedOn, lostReason } = lead;
   if (status === 'nuevo') {
     lead.status = 'contactado';
+    lead.statusChangedAt = new Date().toISOString();
     lead.version += 1;
-    undoable.set(requestId, { status, reservedOn, lostReason, version: lead.version });
+    undoable.set(requestId, {
+      status,
+      statusChangedAt,
+      reservedOn,
+      lostReason,
+      version: lead.version,
+    });
     addEvent(lead, requestId, 'status_changed', status);
   } else {
     addEvent(lead, requestId, 'whatsapp_opened', null);
@@ -300,7 +322,6 @@ function page(
   unread: ReadonlySet<string> = new Set(),
 ): LeadListResponse | null {
   const status = req.params.get('status');
-  const query = req.params.get('q') ?? '';
   const cursor = req.params.get('cursor');
   const limitParam = req.params.get('limit');
   const limit = limitParam === null ? LEADS_PAGE_SIZE : Number(limitParam);
@@ -309,10 +330,22 @@ function page(
   if (!Number.isInteger(limit) || limit < 1 || limit > LEADS_MAX_PAGE_SIZE) return null;
   if (!Number.isInteger(start) || start < 0) return null;
 
-  const words = normalizeSearch(query).split(' ').filter(Boolean).slice(0, 5);
-  const found = leads.filter(
-    (lead) => (status === null || lead.status === status) && matches(lead, words),
-  );
+  const wanted = filtered(leads, req);
+  if (!wanted) return null;
+  const found = wanted.filter((lead) => status === null || lead.status === status);
+  if (!req.params.has('order') && (status === 'nuevo' || status === 'cotizacion_enviada')) {
+    found.sort((a, b) => a.statusChangedAt.localeCompare(b.statusChangedAt));
+  }
+  if (status === 'en_espera') {
+    found.sort((a, b) => waitingOrder(a).localeCompare(waitingOrder(b)));
+    return {
+      items: found
+        .slice(start, start + limit)
+        .map((lead) => ({ ...listItem(lead, unread), group: groupKey(lead) })),
+      nextCursor: start + limit < found.length ? String(start + limit) : null,
+      groups: waitingGroups(found),
+    };
+  }
   if (req.params.get('followUp') === '1') {
     const due = found
       .filter(isDue)
@@ -324,6 +357,46 @@ function page(
     items: items.map((lead) => listItem(lead, unread)),
     nextCursor: start + limit < found.length ? String(start + limit) : null,
   };
+}
+
+/** La búsqueda y los filtros de la dirección; null si alguno no es válido. */
+function filtered(leads: DemoLead[], req: HttpRequest<unknown>): DemoLead[] | null {
+  const words = normalizeSearch(req.params.get('q') ?? '')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 5);
+  const { filters, valid } = parseLeadFilters((key) => req.params.get(key));
+  const today = businessDate(new Date());
+  return valid
+    ? leads.filter((lead) => matches(lead, words) && matchesFilters(lead, filters, today))
+    : null;
+}
+
+const groupKey = (lead: DemoLead) =>
+  lead.startDate === null
+    ? NO_DATE_GROUP
+    : `${lead.startDate.slice(0, 4)}|${lead.destination ?? ''}`;
+const waitingOrder = (lead: DemoLead) =>
+  `${lead.startDate === null ? '1' : '0'}|${groupKey(lead)}|${lead.startDate ?? ''}|${lead.id}`;
+
+/** Recibe a los clientes ya ordenados. */
+function waitingGroups(waiting: DemoLead[]): WaitingGroup[] {
+  const limit = yearAfter(businessDate(new Date()));
+  const groups = new Map<string, WaitingGroup>();
+  for (const lead of waiting) {
+    const key = groupKey(lead);
+    const group = groups.get(key) ?? {
+      key,
+      destination: lead.startDate === null ? null : lead.destination,
+      year: lead.startDate?.slice(0, 4) ?? null,
+      count: 0,
+      review: false,
+    };
+    group.count += 1;
+    group.review ||= lead.startDate !== null && lead.startDate <= limit;
+    groups.set(key, group);
+  }
+  return [...groups.values()];
 }
 
 /** Le toca volver a escribirle: hoy o antes, sin contar Perdido. */
@@ -453,11 +526,8 @@ export function demoApi(source: FakeLead[] = demoLeads()): HttpInterceptorFn {
       return body ? reply(body) : fail(req.url, 400, 'invalid_request');
     }
     if (req.method === 'GET' && path === '/leads/summary') {
-      const words = normalizeSearch(req.params.get('q') ?? '')
-        .split(' ')
-        .filter(Boolean)
-        .slice(0, 5);
-      return reply(summary(leads.filter((lead) => matches(lead, words))));
+      const wanted = filtered(leads, req);
+      return wanted ? reply(summary(wanted)) : fail(req.url, 400, 'invalid_request');
     }
     if (req.method === 'POST' && path === '/leads') {
       const { requestId, lead: given, allowDuplicate } = bodyOf(req);
@@ -487,6 +557,7 @@ export function demoApi(source: FakeLead[] = demoLeads()): HttpInterceptorFn {
         reservedOn: null,
         nextContactOn: null,
         createdAt: now,
+        statusChangedAt: now,
         version: 0,
         missingFields: [],
         answers: [],
@@ -505,6 +576,37 @@ export function demoApi(source: FakeLead[] = demoLeads()): HttpInterceptorFn {
       leads.unshift(added);
       byId.set(id, added);
       return reply({ lead: detail(added, unread, leads) }, 201);
+    }
+    if (req.method === 'POST' && path === '/leads/waiting/opened') {
+      const { requestId, groups, expected } = bodyOf(req);
+      if (typeof requestId !== 'string' || !Array.isArray(groups)) {
+        return fail(req.url, 400, 'invalid_request');
+      }
+      const waiting = leads.filter((l) => l.status === 'en_espera');
+      const chosen = waiting.filter((l) => l.startDate !== null && groups.includes(groupKey(l)));
+      if (chosen.length !== expected) {
+        waiting.sort((a, b) => waitingOrder(a).localeCompare(waitingOrder(b)));
+        return fail(req.url, 409, 'groups_changed', { groups: waitingGroups(waiting) });
+      }
+      for (const lead of chosen) {
+        changeLead(lead, { requestId: `${requestId}:${lead.id}`, action: 'opened' }, undoable);
+      }
+      return reply({ moved: chosen.length });
+    }
+    if (req.method === 'POST' && path === '/leads/waiting/undo') {
+      const { requestId, openedId } = bodyOf(req);
+      if (typeof requestId !== 'string' || typeof openedId !== 'string') {
+        return fail(req.url, 400, 'invalid_request');
+      }
+      const moved = leads.filter((l) => undoable.has(`${openedId}:${l.id}`));
+      const restored = moved.filter((l) =>
+        undoChange(
+          l,
+          { requestId: `${requestId}:${l.id}`, eventId: `${openedId}:${l.id}` },
+          undoable,
+        ),
+      ).length;
+      return reply({ restored, kept: moved.length - restored });
     }
     const one = /^\/leads\/([^/]+)$/.exec(path);
     if (req.method === 'GET' && one) {
