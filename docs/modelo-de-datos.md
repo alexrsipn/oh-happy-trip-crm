@@ -45,7 +45,7 @@ Con documentos, el teléfono o el estado de un cliente se copiaría en varios lu
 | `created` (agregado a mano) | Sin `data`; lleva `user_id`, que es como se distingue del que llega del formulario. El lead tiene `origin: "manual"` y su id es `manual_` más el id de este evento |
 | `status_undone` | `undoes`: el id del evento que se deshizo |
 
-El id del evento es el `requestId` que manda la web. Los `status_changed` de la importación llevan solo `source` y no se pueden deshacer.
+El id del evento es el `requestId` que manda la web. En «Ya abrió» por grupos y su Deshacer hay un evento por cliente, igual que los de arriba, con id `<requestId>:<id del cliente>`. Los `status_changed` de la importación llevan solo `source` y no se pueden deshacer.
 
 ## Formato de `leads.answers`
 
