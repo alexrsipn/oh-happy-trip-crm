@@ -89,7 +89,7 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 | 6 | Edición y próximo contacto | opusplan | Medio | B | Terminada |
 | 7 | Alta rápida y duplicados | opusplan | Medio | B | En revisión |
 | 8 | Filtros y en espera | opusplan | Medio | B | En revisión |
-| 9 | Campos propios | Opus 5.6 | Alto | B | Pendiente |
+| 9 | Campos propios | Opus 5.6 | Alto | B | En curso: falta el PR de pantallas |
 | 10 | Diseño y seguridad | Opus 5.6 | Muy alto (`xhigh`) | B | Pendiente |
 | 11 | Respaldo y cambio de la hoja | Opus 5.6 | Alto | B | Pendiente |
 
@@ -284,6 +284,8 @@ Hoy una pregunta solo puede asignarse a nueve campos fijos. Las demás se conser
 - [ ] Los nueve campos siguen fijos: de ellos dependen WhatsApp, filtros, fechas y duplicados.
 
 La columna actual solo acepta los nueve valores. El nombre propio va en una columna o tabla nueva, para no rehacer la que usa producción. Los clientes importados de la hoja conservan sus encabezados, porque no traen la clave de cada pregunta.
+
+Va en dos PR por la migración, igual que la tarea 4: primero la base y la API, que no se ven; después las pantallas, en una rama que sale de `main`.
 
 **Aceptación:** todas las preguntas de la copia quedan con campo o nombre. Agregar una pregunta en Tally, nombrarla y renombrarla se refleja en el detalle sin cambiar código. Una prueba confirma que ningún dato guardado se modificó.
 
