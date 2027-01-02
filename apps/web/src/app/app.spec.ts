@@ -40,6 +40,7 @@ const LEAD = {
   endDate: '2027-07-25',
   partySize: 5,
   status: 'nuevo',
+  statusChangedAt: '2026-12-28T15:00:00.000Z',
   nextContactOn: null,
   createdAt: '2026-12-28T15:00:00.000Z',
   unread: false,

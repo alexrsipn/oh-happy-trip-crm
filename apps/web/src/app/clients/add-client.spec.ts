@@ -26,6 +26,7 @@ const ITEM: LeadListItem = {
   endDate: null,
   partySize: 5,
   status: 'contactado',
+  statusChangedAt: '2026-12-28T15:00:00.000Z',
   nextContactOn: null,
   createdAt: '2026-12-28T15:00:00.000Z',
   unread: false,

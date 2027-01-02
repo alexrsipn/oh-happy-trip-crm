@@ -146,6 +146,7 @@ describe('GET /api/leads', () => {
         endDate: '2027-07-25',
         partySize: 4,
         nextContactOn: null,
+        statusChangedAt: '2026-12-28T15:00:00.000Z',
         status: 'por_cotizar',
         createdAt: '2026-12-28T15:00:00.000Z',
         unread: false,

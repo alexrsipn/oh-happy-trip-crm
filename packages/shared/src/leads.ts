@@ -1,6 +1,7 @@
 // Contrato de /api/leads/* entre la API y la web.
 
 import type { LeadEditField } from './lead-edit';
+import type { WaitingGroup } from './waiting';
 
 /** Igual que `lead_statuses` en migrations/0001_fase1.sql, en el mismo orden. */
 export const LEAD_STATUSES = [
@@ -34,12 +35,16 @@ export interface LeadListItem {
   endDate: string | null;
   partySize: number | null;
   status: LeadStatusId;
+  /** Desde cuándo está en ese estado, ISO 8601 UTC. */
+  statusChangedAt: string;
   /** YYYY-MM-DD en la Ciudad de México: cuándo volver a escribirle. */
   nextContactOn: string | null;
   /** Instante ISO 8601 UTC en que la persona envió el formulario. */
   createdAt: string;
   /** Llegó de Tally y quien pregunta todavía no lo abre (fase 2). Es un dato por persona. */
   unread: boolean;
+  /** Solo en la lista En espera: la llave de su grupo. */
+  group?: string;
 }
 
 /** `GET /api/leads`. */
@@ -47,6 +52,8 @@ export interface LeadListResponse {
   items: LeadListItem[];
   /** Para pedir la página siguiente; null si no hay más. */
   nextCursor: string | null;
+  /** Solo en la lista En espera: todos sus grupos, en el orden de la lista. */
+  groups?: WaitingGroup[];
 }
 
 /** `GET /api/leads/summary`. */
@@ -103,6 +110,7 @@ export interface LeadDetail extends LeadListItem {
 /**
  * `conflict`: otra persona cambió al cliente antes. `not_allowed`: la acción no existe desde el
  * estado en que está. `invalid_phone`: no es un teléfono al que se pueda escribir.
+ * `groups_changed`: un grupo de En espera ya no es el que se vio (GroupsChangedResponse).
  * `duplicate_phone`: al agregar a mano, otro cliente ya lo tiene (LeadDuplicateResponse).
  */
 export type LeadErrorCode =
@@ -111,7 +119,8 @@ export type LeadErrorCode =
   | 'conflict'
   | 'not_allowed'
   | 'invalid_phone'
-  | 'duplicate_phone';
+  | 'duplicate_phone'
+  | 'groups_changed';
 
 /** Página de la lista: 50 por omisión y nunca más de 200. */
 export const LEADS_PAGE_SIZE = 50;
