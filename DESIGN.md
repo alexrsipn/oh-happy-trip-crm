@@ -453,7 +453,7 @@ Relleno de 10 px arriba, 14 px a los lados y 20 px abajo más el área segura. E
 - **Fila:** si quedan filtros fuera de la vista, ese borde de la fila se desvanece en 32 px, para que se note que sigue. Al llegar con un filtro elegido que no se ve (por ejemplo, desde un mosaico de Hoy), la fila lo centra.
 
 ### Tiles (categorías de Hoy)
-Mosaicos de 96 px de alto como mínimo, con esquinas de 20 px y 13 por 15 px de relleno. Ícono de 29 px arriba a la izquierda, conteo en Numeral arriba a la derecha y nombre en Figtree 700 de 16 px abajo, con una línea opcional en 13.5 px. Cada categoría toma el fondo del estado que agrupa; "Tareas de hoy" va en `blue-deep` con texto blanco y "Comisiones" pasa a `urgent-bg` con texto `urgent-ink` cuando una vence en 7 días o menos.
+Mosaicos de 96 px de alto como mínimo, con esquinas de 20 px y 13 por 15 px de relleno. Ícono de 29 px arriba a la izquierda, conteo en Numeral arriba a la derecha y nombre en Figtree 700 de 16 px abajo, con una línea opcional en 13.5 px. Cada categoría toma el fondo del estado que agrupa; "Volver a escribir", que reúne varios estados, va en `sky` con texto `ink`, igual que su filtro; "Tareas de hoy" va en `blue-deep` con texto blanco y "Comisiones" pasa a `urgent-bg` con texto `urgent-ink` cuando una vence en 7 días o menos.
 
 ### Lead Row (renglón de cliente)
 - **Layout:** avatar de 42 px, 12 px de separación y tres líneas: nombre con la fecha a la derecha, destino y estado con resumen. Con un filtro de estado activo, la tercera línea empieza por el resumen. Mide unos 90 px de alto, o unos 110 px cuando el resumen ocupa dos líneas. Nombre y destino se cortan con puntos suspensivos; el resumen ocupa hasta dos líneas para no perder fechas ni personas, y la fecha siempre queda a la vista.
@@ -478,6 +478,9 @@ Círculo con las iniciales en blanco, 700, sobre el tono oscuro del estado: 42 p
 - **Mensaje de WhatsApp editable:** borde `whatsapp` de 2 px y 270 px de alto como mínimo. Crece con el texto hasta la mitad de la pantalla.
 - **Dato que falta (vista previa):** texto `ink` en 700 sobre `sun`, con esquinas de 3 px, y debajo de la burbuja "Falta: …" en `ink-soft`.
 - **Editor de plantillas:** una sección por plantilla, con borde `line` de 1.5 px y esquinas de 18 px. Los datos se insertan con píldoras `neutral-fill` de 44 px.
+- **Notas:** 96 px de alto como mínimo; crece con el texto hasta la mitad de la pantalla. Con algo sin guardar, debajo van "Nota sin guardar" en 14 px `ink-soft`, "Descartar" (secundario) y "Guardar nota" (principal), de 44 px y del mismo ancho.
+- **Próximo contacto:** la fecha en 600 y las opciones en píldoras `neutral-fill` de 44 px, como las del editor de plantillas.
+- **Editar datos:** píldora `neutral-fill` de 44 px con el lápiz de 18 px y texto `blue-deep`, a la derecha del título.
 - **Focus:** el mismo anillo `sun` de los botones.
 - **Error:** texto en `urgent` debajo del campo.
 

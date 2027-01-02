@@ -43,7 +43,7 @@ El color pinta el renglón completo y siempre va acompañado del nombre del esta
 - Ilustración propia (sol, avión, isla, castillo de arena, palmera y maleta) con 40 % del alto de la pantalla. Al desplazar se encoge hasta 76 px y el saludo queda visible. La altura depende solo del desplazamiento y no mueve el contenido.
 - El avión entra una vez al abrir; no se repite.
 - Arriba a la derecha, un botón redondo con las iniciales de quien entró abre su cuenta: Cerrar sesión y, solo para admin, Campos. Lleva `aria-label`.
-- Seis categorías: Tareas de hoy, Nuevo, Por cotizar, Volver a escribir, Comisiones y En espera de apertura. Cada una abre su lista; la que agrupa un estado lleva su nombre, igual que su filtro en Clientes. Comisiones se pone roja si una vence en 7 días o menos.
+- Seis categorías: Tareas de hoy, Nuevo, Por cotizar, Volver a escribir, Comisiones y En espera de apertura. Cada una abre su lista; la que agrupa un estado lleva su nombre, igual que su filtro en Clientes. En modo hoja, Cotización enviada ocupa el lugar de Volver a escribir. Comisiones se pone roja si una vence en 7 días o menos.
 - Debajo: pendientes de hoy y próximos 10 días.
 
 ### Volver a escribir (fase 2, tarea 6)
@@ -52,6 +52,7 @@ El color pinta el renglón completo y siempre va acompañado del nombre del esta
 - El mosaico lleva su conteo. Abre Clientes con el filtro Volver a escribir, que se combina con la búsqueda igual que los de estado. Primero van los atrasados, del más antiguo al más reciente, y después los de hoy. Cada renglón dice "hoy" o "hace 3 días".
 - En el detalle, "Próximo contacto" ofrece Mañana, En 3 días, En una semana y Otra fecha, todas contadas en hora de México: a las 23:30, "mañana" es el día siguiente del calendario. El cliente sale de la categoría cuando su próximo contacto pasa a una fecha futura o se quita.
 - En modo hoja no aparece, porque el próximo contacto solo se edita en modo app.
+- El próximo contacto no se quita solo al cambiar de estado ni al abrir WhatsApp.
 
 ## Clientes
 
@@ -105,6 +106,19 @@ El color pinta el renglón completo y siempre va acompañado del nombre del esta
 ### Datos de la reservación
 
 Desde la fase 3, al reservar se piden solo fecha, producto, monto y fechas de viaje. Hotel, número de confirmación y límite del pago total se completan después. Si cambia la fecha del viaje, se recorren las tareas automáticas pendientes; las hechas, las manuales y las que Andy reprogramó no se tocan. El límite del pago crea su propia tarea.
+
+### Edición (fase 2, tarea 6)
+
+Todo va en la pestaña Viaje y solo en modo app; en modo hoja es de solo lectura.
+
+- **Editar datos:** "Editar", junto al título Datos, abre una hoja con los nueve campos de la app, la prioridad y, en Reservado, la fecha de reservación. Las respuestas originales del formulario no cambian. Cerrarla con cambios pide confirmar.
+  - Destino ofrece el catálogo y "Otro", que abre un texto.
+  - Un teléfono nuevo debe servir para WhatsApp. Uno que llegó mal y no se toca no impide guardar lo demás.
+  - Un dato que se borra queda vacío: reprocesar desde Campos no lo vuelve a llenar ni cambia uno corregido.
+- **Próximo contacto:** dice la fecha y cuánto falta o cuánto pasó. Cada opción guarda al tocarla; "Otra fecha" abre un campo y no acepta fechas pasadas. "Quitar" aparece si hay una.
+- **Notas:** se escriben en la misma pestaña y se guardan con "Guardar nota". Mientras hay algo sin guardar se lee "Nota sin guardar", con "Descartar". Lo escrito se queda en el dispositivo: sigue ahí al salir, sin red o si iOS cierra la app.
+- **Dos personas a la vez:** si la otra cambió otra cosa, se guarda sin preguntar. Si cambió lo mismo, no se guarda: la app muestra lo que hay ahora, conserva lo escrito y guardar otra vez lo reemplaza.
+- El historial dice qué se editó, no los valores; del próximo contacto sí dice la fecha.
 
 ### WhatsApp
 
@@ -195,7 +209,7 @@ Cada tarea automática tiene dos fechas: el día en que abre la compra o vence l
 - **Instalar:** en la hoja de la cuenta, el renglón "Instalar en el iPhone" aparece solo si la app está abierta en el navegador y no instalada. Abre una hoja con tres pasos: tocar Compartir, "Agregar a pantalla de inicio" y entrar con la misma llave. Avisa que la app instalada pide entrar una vez más. Aparece en los dos modos de trabajo.
 - **Versión nueva:** el aviso "Hay una versión nueva" con "Actualizar" se queda hasta que se toca. La app nunca recarga sola. Solo aparece en pantallas con sesión, no en Entrar, Invitación ni Recuperar, donde salen los códigos de un solo uso. Se busca una versión al abrir y cada vez que se vuelve a la app.
 - **Sin conexión:** una franja abajo dice "Sin conexión" mientras no hay red. Al volver la red se pone verde con "Conectado otra vez" unos 3 s y se va; la pantalla actualiza sus datos como al volver a la app. Si una pantalla no tiene nada que mostrar (abrir la app sin red, o un cliente que no ha cargado), sale una pantalla "Sin conexión" con "Reintentar", en lugar de la lista vacía o de Entrar. Con datos ya en pantalla, se quedan.
-- La app nunca guarda en el dispositivo las respuestas de `/api/`: sin red no hay clientes que mostrar.
+- La app nunca guarda en el dispositivo las respuestas de `/api/`: sin red no hay clientes que mostrar. La única excepción es una nota sin guardar (Edición): se borra al guardarla, al descartarla, al cerrar sesión, que avisa si queda alguna, y si entra otra persona.
 
 ## Avisos (fase 2, tarea 3)
 
@@ -261,7 +275,7 @@ Los cortes dependen del ancho de la ventana, no del dispositivo: un iPad en pant
 
 **Fase 1, tarea 9:** Campos, solo para admin, desde la cuenta.
 
-**Fase 2:** modo de trabajo y marca de no leído (tarea 1); instalación, versión nueva y sin conexión (tarea 2); avisos de cliente nuevo y número en el ícono (tarea 3); teléfono con ícono de copiar, barra de acciones, Canceló, Deshacer, cambio de color y estrellas al reservar (tarea 4); WhatsApp con edición (tarea 5); próximo contacto y Volver a escribir (tarea 6); "+" solo con Cliente (tarea 7); filtros, orden de Nuevo y Cotización enviada, Más de un año y En espera por grupos (tarea 8); Campos propios (tarea 9).
+**Fase 2:** modo de trabajo y marca de no leído (tarea 1); instalación, versión nueva y sin conexión (tarea 2); avisos de cliente nuevo y número en el ícono (tarea 3); teléfono con ícono de copiar, barra de acciones, Canceló, Deshacer, cambio de color y estrellas al reservar (tarea 4); WhatsApp con edición (tarea 5); edición, notas, próximo contacto y Volver a escribir (tarea 6); "+" solo con Cliente (tarea 7); filtros, orden de Nuevo y Cotización enviada, Más de un año y En espera por grupos (tarea 8); Campos propios (tarea 9).
 
 **Fase 3:** Ganancias en la barra, Comisiones, siguiente pago, ocultar montos, datos de la reservación, "+" con Reservación y círculo de avance con comisión, liquidación y degradado pastel al cobrar.
 

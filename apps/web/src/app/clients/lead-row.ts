@@ -5,6 +5,7 @@ import {
   ageLabel,
   businessDate,
   displayName,
+  dueLabel,
   initials,
   partyLabel,
   tripDates,
@@ -43,7 +44,8 @@ import { LeadsApi } from '../leads/leads.api';
             }
           </span>
           <span class="edad"
-            ><span class="solo-lector">Llegó </span>{{ age() }}
+            ><span class="solo-lector">{{ due() ? 'Próximo contacto: ' : 'Llegó ' }}</span
+            >{{ due() ?? age() }}
             @if (unread()) {
               <span class="punto" aria-hidden="true"></span>
             }
@@ -183,6 +185,8 @@ export class LeadRow {
   readonly now = input.required<Date>();
   /** Falso cuando la lista está filtrada por estado: el filtro elegido ya lo dice. */
   readonly showStatus = input(true);
+  /** En Volver a escribir, la fecha es la del próximo contacto y no la de llegada. */
+  readonly followUp = input(false);
   /** Es el cliente abierto en el detalle. */
   readonly current = input(false);
   /**
@@ -198,6 +202,10 @@ export class LeadRow {
   protected readonly letters = computed(() => initials(this.lead().name));
   protected readonly statusName = computed(() => leadStatusName(this.lead().status));
   protected readonly age = computed(() => ageLabel(this.lead().createdAt, this.now()));
+  protected readonly due = computed(() => {
+    const day = this.followUp() ? this.lead().nextContactOn : null;
+    return day ? dueLabel(day, this.now()) : null;
+  });
   protected readonly summary = computed(() => {
     const l = this.lead();
     const year = Number(businessDate(this.now()).slice(0, 4));

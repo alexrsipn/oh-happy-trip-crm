@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newSession } from '../../src/auth/session';
 import { leadIdFor, processSubmission } from '../../src/leads/process';
 import { api } from '../auth/helpers';
+import { setMode } from '../mode/helpers';
 import {
   FORM_ID,
   field,
@@ -244,6 +245,41 @@ describe('aceptación: pregunta del teléfono rehecha', () => {
       phone_raw: PHONE,
       version: 3,
     });
+  });
+
+  it('no cambia un dato corregido a mano ni llena uno que alguien borró', async () => {
+    const id = await arrive(redone('a-mano'));
+    await setMode('app');
+    const res = await api(`/api/leads/${leadIdFor(id)}`, {
+      method: 'PATCH',
+      body: {
+        requestId: crypto.randomUUID(),
+        version: 1,
+        changes: { name: 'Nombre Corregido', email: null },
+      },
+      cookie: owner,
+    });
+    await setMode('hoja');
+    expect(res.status).toBe(200);
+    const sent = await env.DB.prepare('SELECT payload FROM submissions WHERE id = ?')
+      .bind(id)
+      .first();
+
+    // El correo está vacío porque alguien lo borró: ni se cuenta ni se llena.
+    const assigned = await assign(keyFor('email'), { field: 'email', previous: 'email' });
+    expect((await assigned.json<AssignFieldResponse>()).pending).toBe(0);
+    await assign(NEW_PHONE_KEY, { field: 'phone', previous: null });
+    await reprocessAll();
+
+    expect(await leadRow(id)).toMatchObject({
+      name: 'Nombre Corregido',
+      email: null,
+      phone_raw: PHONE,
+      version: 3,
+    });
+    expect(
+      await env.DB.prepare('SELECT payload FROM submissions WHERE id = ?').bind(id).first(),
+    ).toEqual(sent);
   });
 
   it('recorre los envíos por lotes; repetirlo no cambia nada; un envío sin lead se crea', async () => {

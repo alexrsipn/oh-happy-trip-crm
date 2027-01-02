@@ -2,6 +2,7 @@
 // y los cambios de estado, que responden con el cliente como quedó.
 
 import {
+  isLeadEditField,
   type LeadAnswerView,
   type LeadDetail,
   type LeadEventView,
@@ -18,6 +19,7 @@ export interface ListRow {
   end_date: string | null;
   party_size: number | null;
   status: string;
+  next_contact_on: string | null;
   created_at: string;
   unread: number;
 }
@@ -26,7 +28,7 @@ export interface ListRow {
  * Sin abrir para quien pregunta: llegó de Tally (track_unread) y esa persona no lo ha abierto.
  * Lleva un parámetro, el id de la persona, que va antes que los del WHERE.
  */
-export const LIST_COLUMNS = `l.id, l.name, l.destination_raw, l.start_date, l.end_date, l.party_size, l.status, l.created_at,
+export const LIST_COLUMNS = `l.id, l.name, l.destination_raw, l.start_date, l.end_date, l.party_size, l.status, l.next_contact_on, l.created_at,
   ${unreadSql('l', '?')} AS unread`;
 
 /** El catálogo es fijo (migración 0001); un valor fuera de él sería una migración sin código. */
@@ -43,6 +45,7 @@ export function listItem(row: ListRow): LeadListItem {
     endDate: row.end_date,
     partySize: row.party_size,
     status: status(row.status),
+    nextContactOn: row.next_contact_on,
     createdAt: row.created_at,
     unread: row.unread === 1,
   };
@@ -73,6 +76,9 @@ interface EventRow {
   /** Nombre de la plantilla y si se editó, en los eventos que abrieron WhatsApp. */
   template: string | null;
   edited: number | null;
+  /** JSON con los campos y fecha del próximo contacto, en los eventos `lead_edited`. */
+  fields: string | null;
+  next_contact_on: string | null;
 }
 
 function parseArray(json: string): unknown[] {
@@ -123,7 +129,9 @@ export async function readDetail(
       .prepare(
         `SELECT e.id, e.type, e.from_status, e.to_status, e.created_at, u.name AS user_name,
               json_extract(e.data, '$.whatsapp.name') AS template,
-              json_extract(e.data, '$.whatsapp.edited') AS edited
+              json_extract(e.data, '$.whatsapp.edited') AS edited,
+              CASE WHEN e.type = 'lead_edited' THEN json_extract(e.data, '$.fields') END AS fields,
+              json_extract(e.data, '$.nextContactOn') AS next_contact_on
          FROM lead_events e LEFT JOIN users u ON u.id = e.user_id
         WHERE e.lead_id = ?
         ORDER BY e.created_at DESC, e.rowid DESC
@@ -161,6 +169,14 @@ export async function readDetail(
       ...(e.template === null
         ? {}
         : { whatsapp: { template: e.template, edited: e.edited === 1 } }),
+      ...(e.fields === null
+        ? {}
+        : {
+            edited: {
+              fields: parseArray(e.fields).filter(isLeadEditField),
+              nextContactOn: e.next_contact_on,
+            },
+          }),
     })),
   };
 }

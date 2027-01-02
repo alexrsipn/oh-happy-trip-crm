@@ -86,7 +86,7 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 | 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | Hecha |
 | 4 | Estados, historial y Deshacer | Opus 5.6 | Alto | B | En revisión |
 | 5 | WhatsApp con plantillas | opusplan | Medio | B | En revisión |
-| 6 | Edición y próximo contacto | opusplan | Medio | B | Pendiente |
+| 6 | Edición y próximo contacto | opusplan | Medio | B | En revisión |
 | 7 | Alta rápida y duplicados | opusplan | Medio | B | Pendiente |
 | 8 | Filtros y en espera | opusplan | Medio | B | Pendiente |
 | 9 | Campos propios | Opus 5.6 | Alto | B | Pendiente |
@@ -239,10 +239,12 @@ Falta la aceptación en el iPhone: hasta entonces la tarea sigue en revisión.
 
 ### 6. Edición y próximo contacto
 
-- [ ] Editar datos principales, notas, prioridad y fecha de reservación (pasados los 7 s de Deshacer, es la única forma de corregirla). Las respuestas originales del formulario no cambian.
-- [ ] Próximo contacto con opciones rápidas: mañana, en 3 días, en una semana u otra fecha.
-- [ ] Categoría “Volver a escribir” en Hoy, con los de hoy y los atrasados.
-- [ ] Una nota sin guardar no se pierde al salir, recibir una llamada o quedarse sin red.
+- [x] Editar datos principales, notas, prioridad y fecha de reservación (pasados los 7 s de Deshacer, es la única forma de corregirla). Las respuestas originales del formulario no cambian.
+- [x] Próximo contacto con opciones rápidas: mañana, en 3 días, en una semana u otra fecha.
+- [x] Categoría “Volver a escribir” en Hoy, con los de hoy y los atrasados.
+- [x] Una nota sin guardar no se pierde al salir, recibir una llamada o quedarse sin red.
+
+Va en un solo PR, porque no lleva migración. Falta la aceptación en el iPhone: nota a medias, entra una llamada, cerrar la app por completo y volver. Hasta entonces la tarea sigue en revisión.
 
 **Aceptación:** “mañana” es correcto a las 23:30 en hora de México. Dos personas editando al mismo cliente no se pisan. Reprocesar desde Campos no cambia un dato corregido a mano.
 

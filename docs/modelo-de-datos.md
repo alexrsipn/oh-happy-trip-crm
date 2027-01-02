@@ -29,6 +29,7 @@ Con documentos, el teléfono o el estado de un cliente se copiaría en varios lu
 - `lead_reads`: quién abrió cada lead y cuándo. Llave `(user_id, lead_id)`.
 - `leads.track_unread`: 1 en los leads que llegan de Tally desde la fase 2. Un lead está sin abrir para una persona si tiene 1 y no hay fila suya en `lead_reads`. Los que ya existían, los importados y los inventados quedan en 0 y cuentan como abiertos.
 - `leads.reserved_on`: fecha de reservación (`YYYY-MM-DD`, en México). La fase 3 cuenta desde ella los 30 días de la comisión. Se conserva si la reservación se cancela, así que solo cuenta en los leads Reservado.
+- `leads.next_contact_on`: cuándo volver a escribirle (`YYYY-MM-DD`, en México). Existe desde la fase 1 y se usa desde la tarea 6. Volver a escribir son los de hoy o antes que no están en Perdido.
 - `message_templates`: las cuatro plantillas de WhatsApp, con su texto, su orden y `version`. Los ids y el estado en que se propone cada una están en `packages/shared/src/templates.ts`. El texto lleva los datos del cliente entre llaves: `{nombre}`, `{destino}`, `{fechas}`, `{personas}` y `{presupuesto}`.
 
 ### Eventos desde la app
@@ -39,6 +40,7 @@ Con documentos, el teléfono o el estado de un cliente se copiaría en varios lu
 | `status_changed` al abrir WhatsApp desde Nuevo | Lo mismo, con `action: "whatsapp"` y además `whatsapp`: `id` y `name` de la plantilla, y `edited` |
 | `whatsapp_opened` (en los demás estados) | `whatsapp`, igual que arriba. No cambia el lead ni su versión |
 | `phone_corrected` | `version` con la que quedó el lead. Nunca los números |
+| `lead_edited` | `fields`: qué se editó, con los nombres de `LEAD_EDIT_FIELDS` (`packages/shared/src/lead-edit.ts`); `version`; y `nextContactOn` si se cambió. Ningún otro valor. Reprocesar desde Campos respeta los campos que aparecen aquí |
 | `status_undone` | `undoes`: el id del evento que se deshizo |
 
 El id del evento es el `requestId` que manda la web. Los `status_changed` de la importación llevan solo `source` y no se pueden deshacer.

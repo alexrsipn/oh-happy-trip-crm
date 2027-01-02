@@ -14,6 +14,7 @@ import { AuthService } from '../auth/auth.service';
 import { initials } from '../leads/format';
 import { LeadChanges } from '../leads/lead-changes';
 import { LeadsApi } from '../leads/leads.api';
+import { NoteDrafts } from '../leads/note-drafts';
 import { WorkModeService } from '../mode/work-mode.service';
 import { AppBadge } from '../pwa/app-badge.service';
 import { isStandalone } from '../pwa/display-mode';
@@ -196,6 +197,7 @@ export class AccountSheet {
   protected readonly auth = inject(AuthService);
   private readonly leads = inject(LeadsApi);
   private readonly changes = inject(LeadChanges);
+  private readonly drafts = inject(NoteDrafts);
   private readonly templates = inject(TemplatesService);
   protected readonly workMode = inject(WorkModeService);
   private readonly router = inject(Router);
@@ -278,6 +280,12 @@ export class AccountSheet {
   }
 
   protected async logout(): Promise<void> {
+    if (
+      this.drafts.count() > 0 &&
+      !confirm('Hay una nota sin guardar y se borrará. ¿Cerrar sesión de todos modos?')
+    ) {
+      return;
+    }
     this.busy.set(true);
     this.error.set(false);
     try {
@@ -291,6 +299,7 @@ export class AccountSheet {
     }
     this.leads.clear();
     this.changes.clear();
+    this.drafts.clear();
     this.templates.clear();
     this.workMode.clear();
     // El servidor ya borró la suscripción con la sesión; el dispositivo también la suelta.

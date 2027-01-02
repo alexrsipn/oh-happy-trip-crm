@@ -58,10 +58,12 @@ function questionView(row: QuestionRow): FormQuestionView {
   };
 }
 
-/** Envíos del formulario sin lead o con lead que tiene vacío ese campo. */
+/** Envíos del formulario sin lead, o con lead que tiene vacío ese campo sin que alguien lo borrara. */
 function pendingWhere(field: LeadField): string {
   return `s.source = 'tally' AND s.form_id = ?
-          AND (s.lead_id IS NULL OR l.${FIELD_COLUMN[field]} IS NULL)`;
+          AND (s.lead_id IS NULL OR (l.${FIELD_COLUMN[field]} IS NULL AND NOT EXISTS (
+                SELECT 1 FROM lead_events e, json_each(e.data, '$.fields') f
+                 WHERE e.lead_id = l.id AND e.type = 'lead_edited' AND f.value = '${field}')))`;
 }
 
 async function countPending(db: D1Database, formId: string, field: LeadField): Promise<number> {

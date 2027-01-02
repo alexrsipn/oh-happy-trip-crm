@@ -3,6 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import type {
   LeadActionRequest,
   LeadChangeResponse,
+  LeadEditRequest,
   LeadDetail,
   LeadListItem,
   LeadListResponse,
@@ -14,8 +15,14 @@ import type {
 } from '@oht/shared';
 import { firstValueFrom } from 'rxjs';
 
+/** Los atrasados y los de hoy, de cualquier estado menos Perdido (docs/diseno.md, Hoy). */
+export const FOLLOW_UP = 'volver_a_escribir';
+
+/** Los filtros de Clientes, como van en la dirección (?estado=). */
+export type LeadFilter = LeadStatusId | typeof FOLLOW_UP;
+
 export interface LeadListQuery {
-  status?: LeadStatusId | null;
+  status?: LeadFilter | null;
   q?: string;
   cursor?: string | null;
   limit?: number;
@@ -34,7 +41,8 @@ export class LeadsApi {
 
   async list(query: LeadListQuery = {}): Promise<LeadListResponse> {
     let params = new HttpParams();
-    if (query.status) params = params.set('status', query.status);
+    if (query.status === FOLLOW_UP) params = params.set('followUp', '1');
+    else if (query.status) params = params.set('status', query.status);
     if (query.q?.trim()) params = params.set('q', query.q.trim());
     if (query.cursor) params = params.set('cursor', query.cursor);
     if (query.limit) params = params.set('limit', String(query.limit));
@@ -77,6 +85,12 @@ export class LeadsApi {
         keepalive: true,
         timeout: 10_000,
       }),
+    );
+  }
+
+  edit(id: string, body: LeadEditRequest): Promise<LeadChangeResponse> {
+    return firstValueFrom(
+      this.http.patch<LeadChangeResponse>(`/api/leads/${encodeURIComponent(id)}`, body),
     );
   }
 

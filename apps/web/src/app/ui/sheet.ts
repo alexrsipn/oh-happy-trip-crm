@@ -68,6 +68,8 @@ let nextId = 0;
 })
 export class Sheet {
   readonly heading = input.required<string>();
+  /** Se pregunta antes de cerrar con Cancelar, Escape o el velo; `close()` cierra sin preguntar. */
+  readonly canClose = input<() => boolean>(() => true);
   readonly closed = output();
   protected readonly titleId = `hoja-${String(nextId++)}`;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
@@ -77,17 +79,30 @@ export class Sheet {
       const dialog = this.dialog().nativeElement;
       // Tocar el velo la cierra.
       dialog.addEventListener('click', (event) => {
-        if (event.target === dialog) this.close();
+        if (event.target === dialog) this.dismiss();
       });
       // Escape solo cierra la hoja: el detalle y la lista también lo escuchan.
       dialog.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') event.stopPropagation();
+        if (event.key !== 'Escape') return;
+        event.stopPropagation();
+        event.preventDefault();
+        this.dismiss();
+      });
+      // El gesto de volver de Android y otras formas de cancelar no pasan por el teclado.
+      dialog.addEventListener('cancel', (event) => {
+        if (event.target !== dialog) return;
+        event.preventDefault();
+        this.dismiss();
       });
     });
   }
 
   open(): void {
     this.dialog().nativeElement.showModal();
+  }
+
+  dismiss(): void {
+    if (this.canClose()()) this.close();
   }
 
   close(): void {

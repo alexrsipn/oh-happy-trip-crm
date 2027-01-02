@@ -33,6 +33,7 @@ import {
 } from '../leads/format';
 import { LeadChanges, type LeadChange } from '../leads/lead-changes';
 import { LeadsApi } from '../leads/leads.api';
+import { NoteDrafts } from '../leads/note-drafts';
 import { WorkModeService } from '../mode/work-mode.service';
 import { Icon } from '../ui/icon';
 import { LoadingService } from '../ui/loading.service';
@@ -43,7 +44,10 @@ import { onReturnToApp } from '../ui/on-return';
 import { AppBadge } from '../pwa/app-badge.service';
 import { Viewport } from '../ui/viewport';
 import { DETAIL_TRANSITION_MS, DetailState, prefersReducedMotion } from './detail-state';
+import { EditSheet } from './edit-sheet';
 import { LeadActions } from './lead-actions';
+import { NextContact } from './next-contact';
+import { NotesEditor } from './notes-editor';
 
 type Tab = 'viaje' | 'respuestas' | 'historial';
 
@@ -64,7 +68,7 @@ const COPIED_MS = 2000;
  */
 @Component({
   selector: 'oht-lead-detail-page',
-  imports: [Icon, LeadActions, OfflineState, StarBurst],
+  imports: [EditSheet, Icon, LeadActions, NextContact, NotesEditor, OfflineState, StarBurst],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     role: 'region',
@@ -78,6 +82,7 @@ const COPIED_MS = 2000;
 export class LeadDetailPage {
   private readonly api = inject(LeadsApi);
   private readonly badge = inject(AppBadge);
+  private readonly drafts = inject(NoteDrafts);
   protected readonly connection = inject(ConnectionService);
   protected readonly workMode = inject(WorkModeService);
   private readonly loading = inject(LoadingService);
@@ -232,8 +237,11 @@ export class LeadDetailPage {
           .catch(() => undefined);
     } catch (error) {
       if (id !== this.id()) return;
-      if (error instanceof HttpErrorResponse && error.status === 404) this.notFound.set(true);
-      else if (!this.full()) this.failed.set(true);
+      if (error instanceof HttpErrorResponse && error.status === 404) {
+        this.notFound.set(true);
+        // De un cliente que ya no existe no queda nada en el dispositivo.
+        this.drafts.remove(id);
+      } else if (!this.full()) this.failed.set(true);
     }
   }
 
