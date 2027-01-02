@@ -85,7 +85,7 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 | 3a | CPU del webhook (arreglo de producción) | Opus 5.6 | Muy alto (`xhigh`) | A | Terminada: cola de envíos, ≤ 6 ms en staging |
 | 3 | Aviso de cliente nuevo | Opus 5.6 | Alto | A | Hecha |
 | 4 | Estados, historial y Deshacer | Opus 5.6 | Alto | B | En revisión |
-| 5 | WhatsApp con plantillas | opusplan | Medio | B | Pendiente |
+| 5 | WhatsApp con plantillas | opusplan | Medio | B | En revisión |
 | 6 | Edición y próximo contacto | opusplan | Medio | B | Pendiente |
 | 7 | Alta rápida y duplicados | opusplan | Medio | B | Pendiente |
 | 8 | Filtros y en espera | opusplan | Medio | B | Pendiente |
@@ -225,13 +225,15 @@ Falta revisar las pantallas en staging con el iPhone.
 
 ### 5. WhatsApp con plantillas
 
-- [ ] Plantillas por estado, guardadas en la base y editables por Andy desde su cuenta.
-- [ ] Vista previa con los datos del cliente; “Editar” cambia solo ese envío. Un dato faltante se resalta y no deja huecos en el texto.
-- [ ] Desde Nuevo, abrir WhatsApp marca Contactado y ofrece Deshacer. En los demás estados solo deja registro.
-- [ ] El historial guarda la plantilla y si se editó, no el texto.
-- [ ] Teléfono inválido: permite corregirlo ahí mismo.
+- [x] Plantillas por estado, guardadas en la base y editables por Andy desde su cuenta.
+- [x] Vista previa con los datos del cliente; “Editar” cambia solo ese envío. Un dato faltante se resalta y no deja huecos en el texto.
+- [x] Desde Nuevo, abrir WhatsApp marca Contactado y ofrece Deshacer. En los demás estados solo deja registro.
+- [x] El historial guarda la plantilla y si se editó, no el texto.
+- [x] Teléfono inválido: permite corregirlo ahí mismo.
 
 Va en dos PR por la migración, igual que la tarea 4: primero la base y la API; después las pantallas, en una rama que sale de `main`.
+
+Falta la aceptación en el iPhone: hasta entonces la tarea sigue en revisión.
 
 **Aceptación:** en un iPhone real abre el chat correcto con acentos, saltos de línea y emojis, y al volver la app sigue en el mismo cliente con el cambio guardado.
 
