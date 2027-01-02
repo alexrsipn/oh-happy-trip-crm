@@ -1,10 +1,8 @@
 import { Injectable, signal } from '@angular/core';
+import type { LeadFilters } from '@oht/shared';
 
-/** Filtro y búsqueda de Clientes, como van en la dirección. */
-export interface ClientsParams {
-  estado?: string | undefined;
-  buscar?: string | undefined;
-}
+/** Estado, búsqueda y filtros de Clientes, como van en la dirección. */
+export type ClientsParams = Record<string, string | undefined>;
 
 /**
  * Lo que Clientes recuerda al salir a Hoy y volver por la barra: Andy sale y entra todo el
@@ -20,6 +18,6 @@ export class ClientsMemory {
   place: { key: string; rows: number; scrollTop: number } | null = null;
 }
 
-export function placeKey(status: string | null, search: string): string {
-  return `${status ?? ''}|${search}`;
+export function placeKey(status: string | null, search: string, filters: LeadFilters): string {
+  return JSON.stringify([status, search, filters]);
 }

@@ -9,6 +9,8 @@ import {
   leadStatusName,
   type LeadAction,
   type LeadActionRequest,
+  type GroupsChangedResponse,
+  type WaitingGroup,
   type LeadChangeResponse,
   type LeadConflictResponse,
   type LeadCreateRequest,
@@ -26,6 +28,7 @@ import { AuthService } from '../auth/auth.service';
 import { ConnectionService } from '../pwa/connection.service';
 import { onReturnToApp } from '../ui/on-return';
 import { ToastService } from '../ui/toast.service';
+import { clientsLabel } from './format';
 import { LeadsApi } from './leads.api';
 
 /** Un cliente cambió aquí mismo; lo escuchan la lista y el detalle. */
@@ -105,6 +108,11 @@ export type CreateOutcome =
   | { kind: 'duplicate'; matches: LeadListItem[] }
   | { kind: 'invalid_phone' | 'sheet_mode' | 'failed' | 'rejected' | 'ignored' };
 
+/** `changed`: los grupos ya no son los que se vieron; no cambió nadie. */
+export type GroupsOutcome =
+  | { kind: 'changed'; groups: WaitingGroup[] }
+  | { kind: 'applied' | 'sheet_mode' | 'failed' | 'rejected' | 'ignored' };
+
 /** El código de error de la API, si lo trae. */
 function errorBody(error: unknown): { error?: unknown } | null {
   return error instanceof HttpErrorResponse ? (error.error as { error?: unknown } | null) : null;
@@ -119,6 +127,8 @@ export class LeadChanges {
   private readonly connection = inject(ConnectionService);
 
   readonly changed = new Subject<LeadChange>();
+  /** Cambiaron varios a la vez: la lista y el detalle vuelven a pedir lo suyo. */
+  readonly groupsChanged = new Subject<void>();
   readonly busy = signal(false);
   private settledAt = 0;
   /** El último intento que no se sabe si llegó: repetirlo igual usa el mismo id. */
@@ -197,6 +207,72 @@ export class LeadChanges {
       now = outcome.lead;
     }
     return { kind: 'failed' };
+  }
+
+  /** «Ya abrió» para grupos completos: pasan todos a Por cotizar, o nadie. */
+  async openGroups(groups: string[], expected: number): Promise<GroupsOutcome> {
+    if (this.busy()) return { kind: 'ignored' };
+    const key = JSON.stringify([groups, expected]);
+    const attempt: Attempt =
+      this.unsure?.key === key ? this.unsure : { key, requestId: crypto.randomUUID() };
+    const { requestId } = attempt;
+    this.busy.set(true);
+    try {
+      const { moved } = await this.api.openGroups({ requestId, groups, expected });
+      this.unsure = null;
+      this.settledAt = performance.now() + SETTLE_MS;
+      this.groupsChanged.next();
+      const undo = { requestId: crypto.randomUUID(), openedId: requestId };
+      this.toast.show({
+        message: `${clientsLabel(moved)} ${moved === 1 ? 'pasó' : 'pasaron'} a Por cotizar`,
+        action: { label: 'Deshacer', run: () => void this.undoGroups(undo) },
+      });
+      return { kind: 'applied' };
+    } catch (error) {
+      const answer = errorBody(error);
+      if (answer?.error === 'groups_changed') {
+        this.unsure = null;
+        this.groupsChanged.next();
+        return { kind: 'changed', groups: (answer as GroupsChangedResponse).groups };
+      }
+      if (isSheetModeError(error)) return { kind: 'sheet_mode' };
+      if (isRejected(error)) return { kind: 'rejected' };
+      this.unsure = attempt;
+      return { kind: 'failed' };
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private async undoGroups(undo: { requestId: string; openedId: string }): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.toast.clear();
+    try {
+      const { restored, kept } = await this.api.undoGroups(undo);
+      this.groupsChanged.next();
+      const back = `${clientsLabel(restored)} ${restored === 1 ? 'regresó' : 'regresaron'} a En espera`;
+      this.toast.show({
+        message: kept
+          ? `${back}. ${clientsLabel(kept)} ${kept === 1 ? 'cambió' : 'cambiaron'} después y no se ${kept === 1 ? 'tocó' : 'tocaron'}.`
+          : back,
+      });
+    } catch (error) {
+      if (isSheetModeError(error)) this.toast.show({ message: SHEET_MODE_MESSAGE });
+      else if (isRejected(error)) {
+        this.toast.show({ message: 'Este cambio ya no se puede deshacer.' });
+      } else {
+        this.toast.show(
+          {
+            message: 'No se pudo deshacer.',
+            action: { label: 'Reintentar', run: () => void this.undoGroups(undo) },
+          },
+          { sticky: true },
+        );
+      }
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   /**

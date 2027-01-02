@@ -1,5 +1,13 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
+import {
+  type GroupsOpenedRequest,
+  type GroupsOpenedResponse,
+  type GroupsUndoRequest,
+  type GroupsUndoResponse,
+  LEAD_FILTER_KEYS,
+  type LeadFilters,
+} from '@oht/shared';
 import type {
   LeadActionRequest,
   LeadChangeResponse,
@@ -27,6 +35,16 @@ export interface LeadListQuery {
   q?: string;
   cursor?: string | null;
   limit?: number;
+  filters?: LeadFilters;
+  /** Los más recientes primero, aunque la lista de ese estado vaya al revés. */
+  recent?: boolean;
+}
+
+function withFilters(params: HttpParams, filters: LeadFilters = {}): HttpParams {
+  return LEAD_FILTER_KEYS.reduce((all, key) => {
+    const value = filters[key];
+    return value === undefined ? all : all.set(key, value);
+  }, params);
 }
 
 /** /api/leads/*. Guarda los renglones vistos para que el detalle abra sin esperar. */
@@ -41,7 +59,8 @@ export class LeadsApi {
   readonly opened = signal<ReadonlySet<string>>(new Set());
 
   async list(query: LeadListQuery = {}): Promise<LeadListResponse> {
-    let params = new HttpParams();
+    let params = withFilters(new HttpParams(), query.filters);
+    if (query.recent) params = params.set('order', 'recent');
     if (query.status === FOLLOW_UP) params = params.set('followUp', '1');
     else if (query.status) params = params.set('status', query.status);
     if (query.q?.trim()) params = params.set('q', query.q.trim());
@@ -52,9 +71,9 @@ export class LeadsApi {
     return page;
   }
 
-  /** Conteos por estado; con búsqueda, solo de los que coinciden. */
-  summary(q = ''): Promise<LeadSummary> {
-    let params = new HttpParams();
+  /** Conteos por estado; con búsqueda o filtros, solo de los que coinciden. */
+  summary(q = '', filters: LeadFilters = {}): Promise<LeadSummary> {
+    let params = withFilters(new HttpParams(), filters);
     if (q.trim()) params = params.set('q', q.trim());
     return firstValueFrom(this.http.get<LeadSummary>('/api/leads/summary', { params }));
   }
@@ -78,6 +97,17 @@ export class LeadsApi {
     return firstValueFrom(
       this.http.post<LeadChangeResponse>(`/api/leads/${encodeURIComponent(id)}/actions`, body),
     );
+  }
+
+  /** «Ya abrió» para grupos de En espera. */
+  openGroups(body: GroupsOpenedRequest): Promise<GroupsOpenedResponse> {
+    return firstValueFrom(
+      this.http.post<GroupsOpenedResponse>('/api/leads/waiting/opened', body, { timeout: 15_000 }),
+    );
+  }
+
+  undoGroups(body: GroupsUndoRequest): Promise<GroupsUndoResponse> {
+    return firstValueFrom(this.http.post<GroupsUndoResponse>('/api/leads/waiting/undo', body));
   }
 
   undo(id: string, body: LeadUndoRequest): Promise<LeadChangeResponse> {

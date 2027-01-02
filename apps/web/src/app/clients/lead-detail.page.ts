@@ -16,7 +16,13 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { leadStatusName, type LeadDetail, type LeadListItem, type LeadStatusId } from '@oht/shared';
+import {
+  isFarTrip,
+  leadStatusName,
+  type LeadDetail,
+  type LeadListItem,
+  type LeadStatusId,
+} from '@oht/shared';
 import {
   ageLabel,
   answerText,
@@ -45,6 +51,7 @@ import { AppBadge } from '../pwa/app-badge.service';
 import { Viewport } from '../ui/viewport';
 import { DETAIL_TRANSITION_MS, DetailState, prefersReducedMotion } from './detail-state';
 import { EditSheet } from './edit-sheet';
+import { FarTrip } from './far-trip';
 import { LeadActions } from './lead-actions';
 import { LeadRow } from './lead-row';
 import { NextContact } from './next-contact';
@@ -71,6 +78,7 @@ const COPIED_MS = 2000;
   selector: 'oht-lead-detail-page',
   imports: [
     EditSheet,
+    FarTrip,
     Icon,
     LeadActions,
     LeadRow,
@@ -140,6 +148,10 @@ export class LeadDetailPage {
     const l = this.lead();
     return l ? leadStatusName(l.status) : '';
   });
+  protected readonly far = computed(() => {
+    const l = this.lead();
+    return l !== null && isFarTrip(l, businessDate(this.now));
+  });
   protected readonly dates = computed(() => {
     const l = this.lead();
     return l ? tripDates(l.startDate, l.endDate, this.year) : '';
@@ -186,11 +198,13 @@ export class LeadDetailPage {
       });
     });
     onReturnToApp(() => void this.load(this.id(), true));
-    inject(LeadChanges)
-      .changed.pipe(takeUntilDestroyed())
-      .subscribe((change) => {
-        if (change.lead.id === this.id()) this.show(change);
-      });
+    const changes = inject(LeadChanges);
+    changes.groupsChanged.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.reload();
+    });
+    changes.changed.pipe(takeUntilDestroyed()).subscribe((change) => {
+      if (change.lead.id === this.id()) this.show(change);
+    });
     // Las pestañas aparecen con el cliente; desde ahí se sabe si sobran a los lados.
     afterRenderEffect(() => {
       this.lead();

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { leadStatusName, type LeadListItem, type LeadStatusId } from '@oht/shared';
+import { isFarTrip, leadStatusName, type LeadListItem, type LeadStatusId } from '@oht/shared';
 import {
   ageLabel,
   businessDate,
@@ -44,7 +44,9 @@ import { LeadsApi } from '../leads/leads.api';
             }
           </span>
           <span class="edad"
-            ><span class="solo-lector">{{ due() ? 'Próximo contacto: ' : 'Llegó ' }}</span
+            ><span class="solo-lector">{{
+              due() ? 'Próximo contacto: ' : inStatus() ? 'En este estado desde ' : 'Llegó '
+            }}</span
             >{{ due() ?? age() }}
             @if (unread()) {
               <span class="punto" aria-hidden="true"></span>
@@ -59,6 +61,9 @@ import { LeadsApi } from '../leads/leads.api';
           }
           {{ summary() }}</span
         >
+        @if (far()) {
+          <span class="marca">Más de un año</span>
+        }
       </span>
     </a>
   `,
@@ -187,6 +192,8 @@ export class LeadRow {
   readonly showStatus = input(true);
   /** En Volver a escribir, la fecha es la del próximo contacto y no la de llegada. */
   readonly followUp = input(false);
+  /** En las listas que empiezan por quien más espera, la fecha es cuánto lleva en el estado. */
+  readonly inStatus = input(false);
   /** Es el cliente abierto en el detalle. */
   readonly current = input(false);
   /**
@@ -201,7 +208,10 @@ export class LeadRow {
   protected readonly name = computed(() => displayName(this.lead().name));
   protected readonly letters = computed(() => initials(this.lead().name));
   protected readonly statusName = computed(() => leadStatusName(this.lead().status));
-  protected readonly age = computed(() => ageLabel(this.lead().createdAt, this.now()));
+  protected readonly age = computed(() =>
+    ageLabel(this.inStatus() ? this.lead().statusChangedAt : this.lead().createdAt, this.now()),
+  );
+  protected readonly far = computed(() => isFarTrip(this.lead(), businessDate(this.now())));
   protected readonly due = computed(() => {
     const day = this.followUp() ? this.lead().nextContactOn : null;
     return day ? dueLabel(day, this.now()) : null;

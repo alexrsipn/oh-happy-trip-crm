@@ -223,7 +223,7 @@ export class TodayPage {
   async loadRecent(): Promise<void> {
     try {
       const pages = await Promise.all(
-        RECENT.map((status) => this.api.list({ status, limit: RECENT_ROWS })),
+        RECENT.map((status) => this.api.list({ status, limit: RECENT_ROWS, recent: true })),
       );
       this.recent.set(Object.fromEntries(RECENT.map((s, i) => [s, pages[i]?.items ?? []])));
       this.recentFailed.set(false);

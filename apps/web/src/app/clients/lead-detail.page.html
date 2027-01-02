@@ -27,6 +27,9 @@
           <strong>{{ statusName() }}</strong>, {{ l.destination ?? 'destino por definir' }} ·
           {{ waited() }}
         </p>
+        @if (far()) {
+          <span class="marca">Más de un año</span>
+        }
         <!-- El renglón de la lista no trae el teléfono: su lugar queda apartado mientras llega. -->
         <div class="telefono">
           @if (full(); as d) {
@@ -99,6 +102,11 @@
             Primero lo que decide la cotización, después las notas de Andy y al final cómo
             contactar y de dónde llegó. El destino y el teléfono ya van en el encabezado.
           -->
+          @if (workMode.canEdit() && far()) {
+            @if (full(); as d) {
+              <oht-far-trip class="sugerencia" [lead]="d" />
+            }
+          }
           @if (workMode.canEdit()) {
             <div class="titulo-editar">
               <h2>Datos</h2>

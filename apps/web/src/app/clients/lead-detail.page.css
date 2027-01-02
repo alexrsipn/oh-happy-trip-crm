@@ -392,3 +392,8 @@ h2 {
     margin-inline: 2rem;
   }
 }
+
+.sugerencia {
+  display: block;
+  margin: 0.75rem 0;
+}
