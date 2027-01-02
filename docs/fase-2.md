@@ -89,7 +89,7 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 | 6 | Edición y próximo contacto | opusplan | Medio | B | Terminada |
 | 7 | Alta rápida y duplicados | opusplan | Medio | B | En revisión |
 | 8 | Filtros y en espera | opusplan | Medio | B | En revisión |
-| 9 | Campos propios | Opus 5.6 | Alto | B | En revisión |
+| 9 | Campos propios | Opus 5.6 | Alto | B | Terminada |
 | 10 | Diseño y seguridad | Opus 5.6 | Muy alto (`xhigh`) | B | Pendiente |
 | 11 | Respaldo y cambio de la hoja | Opus 5.6 | Alto | B | Pendiente |
 
@@ -289,7 +289,7 @@ Va en dos PR por la migración, igual que la tarea 4: primero la base y la API, 
 
 **Aceptación:** todas las preguntas de la copia quedan con campo o nombre. Agregar una pregunta en Tally, nombrarla y renombrarla se refleja en el detalle sin cambiar código. Una prueba confirma que ningún dato guardado se modificó.
 
-Falta la aceptación en staging: nombrar las 17 preguntas de la copia, y agregar una en Tally, nombrarla y renombrarla. Hasta entonces la tarea sigue en revisión.
+Aceptada el 2027-01-02. En staging, las 29 preguntas de la copia tienen campo (10) o nombre propio (19). Alex agregó una en Tally, la nombró y la renombró, y vio el cambio en el detalle. En el iPhone, el teclado no tapa el texto ni los botones de Campos.
 
 ### 10. Diseño y seguridad
 
