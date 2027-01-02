@@ -215,7 +215,7 @@ Si la medición no cabe en el límite, se detiene la tarea y se decide entre sim
 - [x] Deshacer durante unos segundos. Agrega un evento; nunca borra historial.
 - [x] “Ya reservó” pide solo la fecha de reservación, con hoy como valor inicial. La fase 3 la necesita para calcular los 30 días de la comisión.
 - [x] “Perdido” pide un motivo opcional. “Reabrir” regresa al estado anterior.
-- [x] El teléfono sube al encabezado, con “Copiar” (decisión 1).
+- [x] El teléfono sube al encabezado, con un ícono para copiarlo (decisión 1).
 
 Va en dos PR, porque “Deploy staging (branch)” rechaza migraciones: primero la base y la API, que no se ven; después las pantallas, que se revisan en staging desde su rama.
 
