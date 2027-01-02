@@ -70,7 +70,7 @@ El color pinta el renglón completo y siempre va acompañado del nombre del esta
 - Entra desde la derecha en 340 ms (`cubic-bezier(.22,.8,.3,1)`); la lista se recorre 28 % y se oscurece. Volver invierte el movimiento y conserva la posición de la lista.
 - La navegación inferior desaparece. En su lugar van la acción siguiente, WhatsApp y "Más".
 - Al desplazar, el nombre queda en la barra superior. Pestañas fijas: Viaje, Respuestas e Historial.
-- Desde la fase 2, el teléfono va en el encabezado con un botón "Copiar", que confirma con "Copiado". Un teléfono inválido se muestra como llegó y también se puede copiar. No es enlace: WhatsApp va en la barra de acciones.
+- Desde la fase 2, el teléfono va en el encabezado con un ícono pequeño de copiar en la parte de arriba del renglón, que confirma con una palomita y "Copiado". Un teléfono inválido se muestra como llegó y también se puede copiar. No es enlace: WhatsApp va en la barra de acciones.
 - "Tareas" tiene un botón "Agregar" con el cliente ya elegido. Tocar una tarea permite editarla o eliminarla.
 - Al cambiar de estado, el color nuevo se extiende sobre el anterior. Al reservar aparecen estrellas una sola vez.
 
@@ -194,8 +194,9 @@ Cada tarea automática tiene dos fechas: el día en que abre la compra o vence l
 
 - Una estela de estrellas escribe "Oh Happy Trip" en cursiva en 1.9 s, con "Preparando tus viajes" debajo.
 - `docs/trazo-carga.svg` tiene los trazos en orden de escritura. Viene de la letra Hershey Script Simplex, de dominio público. Es la animación de carga; no sustituye al logotipo.
-- Si el contenido llega antes, la animación se corta. Si tarda más, el nombre queda escrito y siguen las estrellas.
-- Mostrarla solo si la espera pasa de 300 ms. Nunca retrasar contenido listo para lucir la animación.
+- **Al abrir la app** se ve siempre completa: 2.2 s como mínimo, aunque el contenido llegue antes, y después se desvanece. Con `prefers-reduced-motion` no hay mínimo.
+- **En las demás esperas** aparece solo si pasan de 300 ms y se desvanece en cuanto llega el contenido.
+- Si el contenido tarda más que la animación, el nombre queda escrito y siguen las estrellas.
 - El detalle usa lo que ya trae la lista y completa el resto sin pantalla de carga.
 
 ## Pantallas grandes
@@ -243,7 +244,7 @@ Los cortes dependen del ancho de la ventana, no del dispositivo: un iPad en pant
 
 **Fase 1, tarea 9:** Campos, solo para admin, desde la cuenta.
 
-**Fase 2:** modo de trabajo y marca de no leído (tarea 1); instalación, versión nueva y sin conexión (tarea 2); avisos de cliente nuevo y número en el ícono (tarea 3); teléfono con "Copiar", barra de acciones, Canceló, Deshacer, cambio de color y estrellas al reservar (tarea 4); WhatsApp con edición (tarea 5); próximo contacto y Volver a escribir (tarea 6); "+" solo con Cliente (tarea 7); filtros, orden de Nuevo y Cotización enviada, Más de un año y En espera por grupos (tarea 8); Campos propios (tarea 9).
+**Fase 2:** modo de trabajo y marca de no leído (tarea 1); instalación, versión nueva y sin conexión (tarea 2); avisos de cliente nuevo y número en el ícono (tarea 3); teléfono con ícono de copiar, barra de acciones, Canceló, Deshacer, cambio de color y estrellas al reservar (tarea 4); WhatsApp con edición (tarea 5); próximo contacto y Volver a escribir (tarea 6); "+" solo con Cliente (tarea 7); filtros, orden de Nuevo y Cotización enviada, Más de un año y En espera por grupos (tarea 8); Campos propios (tarea 9).
 
 **Fase 3:** Ganancias en la barra, Comisiones, siguiente pago, ocultar montos, datos de la reservación, "+" con Reservación y círculo de avance con comisión, liquidación y degradado pastel al cobrar.
 

@@ -508,7 +508,9 @@ describe('acciones del detalle (fase 2, tarea 4)', () => {
       phone()?.querySelector('button')?.click();
       await render();
       expect(copy).toHaveBeenCalledWith('55-123 (casa)');
-      expect(phone()?.querySelector('button')?.textContent).toContain('Copiado');
+      expect(phone()?.querySelector('button')?.getAttribute('aria-label')).toBe('Copiar teléfono');
+      expect(phone()?.querySelector('.copiado')?.textContent).toBe('Copiado');
+      expect(phone()?.querySelector('[role=status]')?.textContent).toBe('Teléfono copiado');
       // Va en el encabezado y no se repite abajo.
       expect(text().split('55-123 (casa)')).toHaveLength(2);
     });
@@ -518,7 +520,7 @@ describe('acciones del detalle (fase 2, tarea 4)', () => {
       await open(lead('nuevo'));
       phone()?.querySelector('button')?.click();
       await render();
-      expect(phone()?.querySelector('button')?.textContent).toContain('No se copió');
+      expect(phone()?.querySelector('.copiado')?.textContent).toBe('No se copió');
       expect(phone()?.textContent).toContain('No se pudo copiar el teléfono');
     });
 

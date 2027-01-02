@@ -32,11 +32,19 @@
           @if (full(); as d) {
             @if (d.phone; as phone) {
               <span>{{ phone }}</span>
-              <button type="button" class="copiar" (click)="copyPhone(phone)">
-                {{
-                  copied() === 'yes' ? 'Copiado' : copied() === 'failed' ? 'No se copió' : 'Copiar'
-                }}<span class="solo-lector"> teléfono</span>
+              <button
+                type="button"
+                class="copiar"
+                aria-label="Copiar teléfono"
+                (click)="copyPhone(phone)"
+              >
+                <oht-icon [name]="copied() === 'yes' ? 'check' : 'copy'" />
               </button>
+              @if (copied(); as result) {
+                <span class="copiado" aria-hidden="true">{{
+                  result === 'yes' ? 'Copiado' : 'No se copió'
+                }}</span>
+              }
               <span class="solo-lector" role="status">{{
                 copied() === 'yes'
                   ? 'Teléfono copiado'

@@ -4,6 +4,12 @@ import { Injectable, signal } from '@angular/core';
 export const LOADING_DELAY_MS = 300;
 
 /**
+ * Al abrir la app, la animación se ve completa: 1.9 s de escritura (loading-stars.ts) y un momento
+ * con el nombre ya escrito (docs/diseno.md, Carga).
+ */
+export const INTRO_MS = 2200;
+
+/**
  * Esperas de la app. Cada `begin()` devuelve su propio `end()`; la pantalla de carga se ve
  * mientras haya alguna pendiente desde hace más de 300 ms, y se corta en cuanto terminan todas.
  */
@@ -32,6 +38,13 @@ export class LoadingService {
         this.visible.set(false);
       }
     };
+  }
+
+  /** Una vez, al abrir la app: sin esperar 300 ms y aunque el contenido llegue antes. */
+  intro(): void {
+    const end = this.begin();
+    this.visible.set(true);
+    setTimeout(end, INTRO_MS);
   }
 
   /** Espera una promesa con la pantalla de carga si tarda. */

@@ -152,8 +152,8 @@ input {
 }
 
 .icono svg {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: var(--icono, 1.5rem);
+  height: var(--icono, 1.5rem);
   fill: none;
   stroke: currentColor;
   stroke-width: 2;

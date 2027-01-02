@@ -228,11 +228,8 @@ components:
     rounded: "{rounded.pill}"
     size: "44px"
   button-copy:
-    backgroundColor: "#ffffffc9"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.pill}"
-    padding: "0 14px"
-    height: "44px"
+    textColor: "{colors.blue-deep}"
+    size: "18px"
   tabs:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink-soft}"
@@ -448,7 +445,7 @@ Máximo tres botones en píldora de 50 px, con 8 px entre ellos, sobre blanco co
 
 Relleno de 10 px arriba, 14 px a los lados y 20 px abajo más el área segura. En el teléfono la acción siguiente ocupa el ancho libre; desde 900 px los botones van a la izquierda, sin estirarse.
 
-**Teléfono y "Copiar" (`button-copy`):** en el encabezado, debajo del resumen, el número en 600 y a su lado una píldora de 44 px con el mismo blanco translúcido del botón de volver. Al copiar dice "Copiado" 2 s, sin cambiar de ancho.
+**Teléfono y copiar (`button-copy`):** en el encabezado, debajo del resumen, el número en 600 y a su lado un ícono de 18 px en `blue-deep`, sin fondo, subido 4 px sobre el renglón. El área que se toca mide 44 px sin ocupar ese espacio. Al copiar, el ícono pasa a palomita y a su derecha se lee "Copiado" durante 2 s.
 
 ### Chips (filtros)
 - **Style:** píldoras de 44 px con texto 14.5 px en 600. "Todos" usa `neutral-fill`; cada estado, su fondo pastel. Siempre muestran el conteo; con una búsqueda, el de los que coinciden.
@@ -512,7 +509,7 @@ Casilla de 26 px con borde `blue` de 2 px y esquinas de 8 px, dentro de un área
 La ilustración propia (sol, avión, isla, castillo de arena, palmera y maleta) sobre `blue`. Al desplazar, la ilustración se desvanece, sube 34 px y crece al 112 %; el saludo pasa de 34 a 24 px y el subtítulo se desvanece. La altura depende solo del desplazamiento y no mueve el contenido. El avión entra una vez en 1.5 s con `cubic-bezier(.2,.7,.3,1)`, desde abajo a la izquierda.
 
 ### Carga (componente distintivo)
-Fondo blanco. Una estela de estrellas escribe "Oh Happy Trip" en cursiva con el trazo de carga (3.6 px, extremos redondos) en 1.9 s, con aceleración y frenado suaves. Debajo, "Preparando tus viajes" en 17 px y 600. Al terminar, la capa se desvanece en 350 ms.
+Fondo blanco. Una estela de estrellas escribe "Oh Happy Trip" en cursiva con el trazo de carga (3.6 px, extremos redondos) en 1.9 s, con aceleración y frenado suaves. Debajo, "Preparando tus viajes" en 17 px y 600. Al abrir la app dura 2.2 s como mínimo: la escritura y 300 ms con el nombre completo. Al terminar, la capa se desvanece en 350 ms.
 
 ### Movimiento
 - **Detalle:** entra desde la derecha en 340 ms con `cubic-bezier(.22,.8,.3,1)`. La lista se recorre 28 % a la izquierda y se oscurece con una capa de `#0b293b` que sube a 28 % de opacidad, en el mismo tiempo. Volver invierte el movimiento.

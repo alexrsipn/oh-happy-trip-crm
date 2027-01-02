@@ -202,8 +202,19 @@ async function checkActions(
     width >= 900 ? main.width < 200 && main.left - bar.left < 40 : more.right > bar.right - 20,
     `${label}: los botones de la barra no están en su lugar`,
   );
-  const copy = await box(page, '.telefono button');
-  check((copy?.height ?? 0) >= 44, `${label}: «Copiar» mide menos de 44 px`);
+  // El ícono mide 18 px, pero responde en 44 px alrededor de su centro.
+  const copyArea = await page.locator('.telefono button').evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    return [
+      [-21, 0],
+      [21, 0],
+      [0, -21],
+      [0, 21],
+    ].every(([dx = 0, dy = 0]) => el.contains(document.elementFromPoint(x + dx, y + dy)));
+  });
+  check(copyArea, `${label}: «Copiar» responde en menos de 44 px`);
 
   await page.locator('oht-lead-actions .accion:not(.mas)').click();
   await page.waitForSelector('oht-bottom-notices .toast');
