@@ -1,6 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import {
+  editableValues,
+  LEAD_EDIT_FIELDS,
+  type LeadEditField,
+  type LeadEdits,
   leadStatusName,
   type LeadAction,
   type LeadActionRequest,
@@ -23,7 +27,7 @@ import { LeadsApi } from './leads.api';
 export interface LeadChange {
   lead: LeadDetail;
   from: LeadStatusId;
-  /** El cambio que lo causó; null si fue Deshacer, WhatsApp, el teléfono u otra persona. */
+  /** El cambio que lo causó; null si fue Deshacer, WhatsApp, una edición u otra persona. */
   action: LeadAction | null;
 }
 
@@ -36,7 +40,7 @@ export interface LeadChange {
  */
 export type ChangeOutcome =
   | { kind: 'applied' }
-  | { kind: 'conflict'; message: string; version: number }
+  | { kind: 'conflict'; message: string; version: number; lead: LeadDetail }
   | { kind: 'sheet_mode' | 'failed' | 'rejected' | 'ignored' };
 
 /** Después de un cambio, el botón principal ya es otro: un segundo toque no debe contarle. */
@@ -82,7 +86,15 @@ interface OpenedChat {
 const OPENED_TRIES = 3;
 const OPENED_WAIT_MS = 1500;
 
-/** Cambios de estado, Deshacer, WhatsApp y teléfono (docs/diseno.md, Detalle y WhatsApp). */
+/** Cuántas veces se vuelve a mandar una edición que no choca con lo que cambió alguien más. */
+const EDIT_TRIES = 3;
+
+/** Como los cambios de estado, pero un conflicto dice qué campos chocaron. */
+export type EditOutcome =
+  | Exclude<ChangeOutcome, { kind: 'conflict' }>
+  | { kind: 'conflict'; lead: LeadDetail; fields: LeadEditField[] };
+
+/** Cambios de estado, Deshacer, WhatsApp y edición (docs/diseno.md, Detalle, WhatsApp y Edición). */
 @Injectable({ providedIn: 'root' })
 export class LeadChanges {
   private readonly api = inject(LeadsApi);
@@ -127,6 +139,50 @@ export class LeadChanges {
     );
   }
 
+  /**
+   * Edita al cliente. `base` es lo que había cuando se empezó a editar: si alguien más cambió otra
+   * cosa, se manda de nuevo con la versión actual; si cambió lo mismo, es un conflicto y no se
+   * guarda. Lo que ya está como se pide no se manda.
+   */
+  async edit(
+    lead: LeadDetail,
+    base: Partial<LeadEdits>,
+    edits: Partial<LeadEdits>,
+    message: string,
+  ): Promise<EditOutcome> {
+    let now = lead;
+    for (let tries = 0; tries < EDIT_TRIES; tries++) {
+      const values = editableValues(now);
+      const fields = LEAD_EDIT_FIELDS.filter((f) => f in edits && edits[f] !== values[f]);
+      const clash = fields.filter((f) => values[f] !== base[f]);
+      if (clash.length) return { kind: 'conflict', lead: now, fields: clash };
+      const change = {
+        version: now.version,
+        changes: Object.fromEntries(fields.map((f) => [f, edits[f]])) as Partial<LeadEdits>,
+      };
+      const done = () => {
+        // Reemplaza a «Deshacer»: después de editar, el cambio de estado ya no se deshace.
+        this.toast.show({ message });
+      };
+      if (fields.length === 0) {
+        done();
+        return { kind: 'applied' };
+      }
+      const outcome = await this.write(
+        now,
+        null,
+        change,
+        (requestId) => this.api.edit(lead.id, { requestId, ...change }),
+        done,
+        // El botón no cambia bajo el dedo: no hay segundo toque que ignorar.
+        { settles: false },
+      );
+      if (outcome.kind !== 'conflict') return outcome;
+      now = outcome.lead;
+    }
+    return { kind: 'failed' };
+  }
+
   /** `rejected`: no es un teléfono al que se pueda escribir. */
   correctPhone(lead: LeadDetail, phone: string): Promise<ChangeOutcome> {
     const change = { version: lead.version, phone };
@@ -164,8 +220,9 @@ export class LeadChanges {
     change: object,
     send: (requestId: string) => Promise<LeadChangeResponse>,
     applied?: (after: LeadDetail, requestId: string) => void,
+    { settles = true } = {},
   ): Promise<ChangeOutcome> {
-    if (!this.ready()) return { kind: 'ignored' };
+    if (settles ? !this.ready() : this.busy()) return { kind: 'ignored' };
     const key = JSON.stringify([lead.id, change]);
     const attempt: Attempt =
       this.unsure?.key === key ? this.unsure : { key, requestId: crypto.randomUUID() };
@@ -173,7 +230,7 @@ export class LeadChanges {
     try {
       const { lead: after } = await send(attempt.requestId);
       this.unsure = null;
-      this.settledAt = performance.now() + SETTLE_MS;
+      if (settles) this.settledAt = performance.now() + SETTLE_MS;
       this.publish({ lead: after, from: lead.status, action });
       applied?.(after, attempt.requestId);
       return { kind: 'applied' };
@@ -186,6 +243,7 @@ export class LeadChanges {
           kind: 'conflict',
           message: conflictMessage(current, 'antes'),
           version: current.version,
+          lead: current,
         };
       }
       if (isSheetModeError(error)) return { kind: 'sheet_mode' };

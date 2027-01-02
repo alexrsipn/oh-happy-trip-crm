@@ -73,6 +73,10 @@
   --st-fondo: #aee7df;
   --st-avatar: #0f7268;
 }
+/* No es un estado: reúne a los de varios (DESIGN.md, Tiles). */
+.st-volver_a_escribir {
+  --st-fondo: var(--cielo);
+}
 .st-perdido {
   --st-fondo: #dde1e4;
   --st-avatar: #56636b;

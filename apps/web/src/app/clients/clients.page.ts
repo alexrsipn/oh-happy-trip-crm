@@ -16,6 +16,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import {
+  businessDate,
   isLeadStatus,
   LEAD_STATUSES,
   leadStatusName,
@@ -23,12 +24,12 @@ import {
   LEADS_MAX_QUERY,
   LEADS_PAGE_SIZE,
   type LeadListItem,
-  type LeadStatusId,
   type LeadSummary,
 } from '@oht/shared';
 import { filter as only, map } from 'rxjs';
 import { LeadChanges } from '../leads/lead-changes';
-import { LeadsApi } from '../leads/leads.api';
+import { FOLLOW_UP, type LeadFilter, LeadsApi } from '../leads/leads.api';
+import { WorkModeService } from '../mode/work-mode.service';
 import { Icon } from '../ui/icon';
 import { LoadingService } from '../ui/loading.service';
 import { ConnectionService } from '../pwa/connection.service';
@@ -41,6 +42,14 @@ import { LeadRow } from './lead-row';
 
 /** Espera entre teclas antes de buscar. */
 const SEARCH_DELAY_MS = 250;
+
+/** Si un cliente que acaba de cambiar sigue en el filtro. */
+function belongs(lead: LeadListItem, filter: LeadFilter | null): boolean {
+  if (filter === null) return true;
+  if (filter !== FOLLOW_UP) return lead.status === filter;
+  const day = lead.nextContactOn;
+  return day !== null && day <= businessDate(new Date()) && lead.status !== 'perdido';
+}
 
 @Component({
   selector: 'oht-clients-page',
@@ -96,6 +105,17 @@ const SEARCH_DELAY_MS = 250;
           >
             Todos{{ countLabel(null) }}
           </button>
+          <!-- En modo hoja no aparece: el próximo contacto solo se edita en modo app. -->
+          @if (workMode.canEdit() || status() === followUp) {
+            <button
+              type="button"
+              class="st-volver_a_escribir"
+              [attr.aria-pressed]="status() === followUp"
+              (click)="filter(followUp)"
+            >
+              Volver a escribir{{ countLabel(followUp) }}
+            </button>
+          }
           @for (s of statuses; track s.id) {
             <button
               type="button"
@@ -122,7 +142,8 @@ const SEARCH_DELAY_MS = 250;
                 <oht-lead-row
                   [lead]="lead"
                   [now]="now()"
-                  [showStatus]="!status()"
+                  [showStatus]="!status() || status() === followUp"
+                  [followUp]="status() === followUp"
                   [current]="lead.id === openId()"
                   (click)="remember($event)"
                 />
@@ -153,6 +174,8 @@ const SEARCH_DELAY_MS = 250;
               <p>Nadie en {{ statusLabel() }} coincide con «{{ search() }}».</p>
             } @else if (search()) {
               <p>Nadie coincide con «{{ search() }}».</p>
+            } @else if (status() === followUp) {
+              <p>Hoy no le toca a nadie. Aquí salen los de hoy y los atrasados.</p>
             } @else if (status()) {
               <p>No hay clientes en {{ statusLabel() }}.</p>
             } @else {
@@ -203,15 +226,17 @@ export class ClientsPage {
   private readonly end = viewChild<ElementRef<HTMLElement>>('end');
   private readonly chips = viewChild.required<ElementRef<HTMLElement>>('chips');
 
+  protected readonly workMode = inject(WorkModeService);
   protected readonly statuses = LEAD_STATUSES;
+  protected readonly followUp = FOLLOW_UP;
   protected readonly maxQuery = LEADS_MAX_QUERY;
 
   /** El filtro vive en la dirección (?estado=), para que Hoy pueda abrir la lista filtrada. */
   protected readonly status = toSignal(
     this.route.queryParamMap.pipe(
-      map((params) => {
+      map((params): LeadFilter | null => {
         const value = params.get('estado');
-        return isLeadStatus(value) ? value : null;
+        return isLeadStatus(value) || value === FOLLOW_UP ? value : null;
       }),
     ),
     { initialValue: null },
@@ -226,6 +251,7 @@ export class ClientsPage {
   /** Lo que hay escrito en el campo; la búsqueda cambia 250 ms después de la última tecla. */
   protected readonly statusLabel = computed(() => {
     const s = this.status();
+    if (s === FOLLOW_UP) return 'Volver a escribir';
     return s ? leadStatusName(s) : '';
   });
   protected readonly query = signal(
@@ -283,7 +309,7 @@ export class ClientsPage {
         this.items.update((list) =>
           list
             .map((item) => (item.id === lead.id ? lead : item))
-            .filter((item) => item.id !== lead.id || status === null || item.status === status),
+            .filter((item) => item.id !== lead.id || belongs(lead, status)),
         );
         if (this.refreshing()) this.refreshAgain = true;
         else void this.refresh();
@@ -338,9 +364,10 @@ export class ClientsPage {
     destroyRef.onDestroy(() => observer?.disconnect());
   }
 
-  protected countLabel(status: LeadStatusId | null): string {
+  protected countLabel(status: LeadFilter | null): string {
     const s = this.summary();
     if (!s) return '';
+    if (status === FOLLOW_UP) return ` ${String(s.followUps)}`;
     return ` ${String(status ? s.counts[status] : s.total)}`;
   }
 
@@ -379,7 +406,7 @@ export class ClientsPage {
     }, SEARCH_DELAY_MS);
   }
 
-  protected filter(status: LeadStatusId | null): void {
+  protected filter(status: LeadFilter | null): void {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { estado: status },

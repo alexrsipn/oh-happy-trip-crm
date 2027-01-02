@@ -99,6 +99,20 @@
             Primero lo que decide la cotización, después las notas de Andy y al final cómo
             contactar y de dónde llegó. El destino y el teléfono ya van en el encabezado.
           -->
+          @if (workMode.canEdit()) {
+            <div class="titulo-editar">
+              <h2>Datos</h2>
+              <button
+                type="button"
+                class="editar"
+                aria-haspopup="dialog"
+                [disabled]="!full()"
+                (click)="editor.open()"
+              >
+                <oht-icon name="pen" />Editar
+              </button>
+            </div>
+          }
           <dl>
             <div>
               <dt>Fechas</dt>
@@ -134,12 +148,10 @@
             }
           </dl>
           @if (full(); as d) {
-            <h2>Notas</h2>
-            @if (d.notes.trim()) {
-              <p class="notas">{{ d.notes }}</p>
-            } @else {
-              <p class="tenue">Sin notas.</p>
+            @if (workMode.canEdit()) {
+              <oht-next-contact [lead]="d" />
             }
+            <oht-notes-editor [lead]="d" />
           } @else if (failed()) {
             <div class="aviso" role="alert">
               <p>No se pudo cargar el resto. Revisa tu conexión.</p>
@@ -228,6 +240,7 @@
     <oht-lead-actions [status]="l.status" [name]="name()" [lead]="full()" (stale)="reload()" />
   }
 }
+<oht-edit-sheet #editor [lead]="full()" />
 @if (celebrating()) {
   <oht-star-burst (done)="celebrating.set(false)" />
 }

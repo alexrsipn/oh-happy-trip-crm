@@ -1,3 +1,4 @@
+import type { LeadEditField } from '@oht/shared';
 import {
   ageLabel,
   arrivedLabel,
@@ -89,5 +90,16 @@ describe('textos', () => {
     expect(
       eventText({ ...base, type: 'status_changed', fromStatus: 'nuevo', toStatus: 'contactado' }),
     ).toBe('Pasó de Nuevo a Contactado');
+    const edited = (fields: LeadEditField[], nextContactOn: string | null = null) =>
+      eventText({
+        ...base,
+        type: 'lead_edited',
+        fromStatus: null,
+        toStatus: null,
+        edited: { fields, nextContactOn },
+      });
+    expect(edited(['name', 'reserved_on'])).toBe('Editó: Nombre, Fecha de reservación');
+    expect(edited(['next_contact'], '2027-01-05')).toBe('Próximo contacto: 5 ene 2027');
+    expect(edited(['next_contact'])).toBe('Quitó el próximo contacto');
   });
 });

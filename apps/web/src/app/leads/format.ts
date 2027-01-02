@@ -1,7 +1,14 @@
 // Textos de la lista y el detalle. Las fechas de viaje (YYYY-MM-DD) se leen como texto y nunca
 // pasan por Date, porque se recorrerían un día. Los instantes se muestran en la zona del negocio.
 
-import { BUSINESS_TIME_ZONE, businessDate, leadStatusName, type LeadEventView } from '@oht/shared';
+import {
+  BUSINESS_TIME_ZONE,
+  businessDate,
+  LEAD_FIELD_NAMES,
+  type LeadEditField,
+  type LeadEventView,
+  leadStatusName,
+} from '@oht/shared';
 
 export { businessDate };
 
@@ -70,12 +77,18 @@ export function partyLabel(size: number | null): string {
 
 /** Cuánto lleva esperando: «hoy», «ayer», «hace 5 días» o la fecha. */
 export function ageLabel(createdAt: string, now: Date): string {
+  return dueLabel(businessDate(createdAt), now);
+}
+
+/** Cuánto falta o cuánto pasó de un día: «hoy», «hace 3 días», «mañana», «en 3 días» o la fecha. */
+export function dueLabel(day: string, now: Date): string {
   const today = businessDate(now);
-  const day = businessDate(createdAt);
   const days = daysBetween(day, today);
-  if (days <= 0) return 'hoy';
+  if (days === 0) return 'hoy';
+  if (days === -1) return 'mañana';
+  if (days < 0 && days >= -30) return `en ${String(-days)} días`;
   if (days === 1) return 'ayer';
-  if (days <= 30) return `hace ${String(days)} días`;
+  if (days > 0 && days <= 30) return `hace ${String(days)} días`;
   return shortDate(day, Number(today.slice(0, 4)));
 }
 
@@ -143,6 +156,8 @@ export function eventText(event: LeadEventView): string {
       return opened ?? 'Abrió WhatsApp';
     case 'phone_corrected':
       return 'Corrigió el teléfono';
+    case 'lead_edited':
+      return event.edited ? editText(event.edited) : 'Editó al cliente';
     case 'status_undone':
       return event.toStatus
         ? `Se deshizo: volvió a ${leadStatusName(event.toStatus)}`
@@ -150,6 +165,29 @@ export function eventText(event: LeadEventView): string {
     default:
       return event.type;
   }
+}
+
+export const EDIT_FIELD_NAMES: Record<LeadEditField, string> = {
+  ...LEAD_FIELD_NAMES,
+  priority: 'Prioridad',
+  reserved_on: 'Fecha de reservación',
+  notes: 'Notas',
+  next_contact: 'Próximo contacto',
+};
+
+/** «Editó: Nombre, Teléfono», «Próximo contacto: 5 ene 2027». Nunca los demás valores. */
+function editText({ fields, nextContactOn }: NonNullable<LeadEventView['edited']>): string {
+  const names = fields.filter((f) => f !== 'next_contact').map((f) => EDIT_FIELD_NAMES[f]);
+  return [
+    names.length ? `Editó: ${names.join(', ')}` : null,
+    !fields.includes('next_contact')
+      ? null
+      : nextContactOn
+        ? `Próximo contacto: ${shortDate(nextContactOn, -1)}`
+        : 'Quitó el próximo contacto',
+  ]
+    .filter((text) => text !== null)
+    .join('. ');
 }
 
 export const PRIORITY_NAMES: Record<string, string> = {

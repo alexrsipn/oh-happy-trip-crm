@@ -18,7 +18,8 @@ import {
 } from '@oht/shared';
 import { LeadRow } from '../clients/lead-row';
 import { AuthService } from '../auth/auth.service';
-import { LeadsApi } from '../leads/leads.api';
+import { FOLLOW_UP, type LeadFilter, LeadsApi } from '../leads/leads.api';
+import { WorkModeService } from '../mode/work-mode.service';
 import { Icon, type IconName } from '../ui/icon';
 import { LoadingService } from '../ui/loading.service';
 import { ConnectionService } from '../pwa/connection.service';
@@ -31,12 +32,28 @@ import { HeroArt } from './hero-art';
  * docs/diseno.md, fase 1: solo las categorías que ya tienen datos. Cada mosaico lleva el nombre
  * del estado que abre, el mismo que su filtro en Clientes.
  */
-const CATEGORIES: readonly { status: LeadStatusId; label: string; icon: IconName }[] = [
+interface Category {
+  status: LeadFilter;
+  label: string;
+  icon: IconName;
+}
+
+const SHEET_CATEGORIES: readonly Category[] = [
   { status: 'nuevo', label: leadStatusName('nuevo'), icon: 'inbox' },
   { status: 'por_cotizar', label: leadStatusName('por_cotizar'), icon: 'pen' },
   { status: 'cotizacion_enviada', label: leadStatusName('cotizacion_enviada'), icon: 'chat' },
   { status: 'en_espera', label: leadStatusName('en_espera'), icon: 'hourglass' },
 ];
+
+/**
+ * En modo app, Volver a escribir toma el lugar de Cotización enviada, que sigue como filtro en
+ * Clientes. En modo hoja el próximo contacto no se puede editar.
+ */
+const APP_CATEGORIES: readonly Category[] = SHEET_CATEGORIES.map((c) =>
+  c.status === 'cotizacion_enviada'
+    ? { status: FOLLOW_UP, label: 'Volver a escribir', icon: 'chat' }
+    : c,
+);
 
 /**
  * docs/diseno.md, Pantallas grandes: debajo de las categorías, los más recientes por contactar
@@ -82,7 +99,7 @@ const COLLAPSED_MAX_SHARE = 0.2;
     <main #view class="vista">
       <h2 class="solo-lector">Tus clientes por etapa</h2>
       <ul class="mosaico">
-        @for (c of categories; track c.status) {
+        @for (c of categories(); track c.status) {
           <li>
             <a
               class="ficha st-{{ c.status }}"
@@ -150,7 +167,10 @@ export class TodayPage {
   private readonly view = viewChild.required<ElementRef<HTMLElement>>('view');
   private readonly greeting = viewChild.required<ElementRef<HTMLElement>>('greeting');
 
-  protected readonly categories = CATEGORIES;
+  private readonly workMode = inject(WorkModeService);
+  protected readonly categories = computed(() =>
+    this.workMode.canEdit() ? APP_CATEGORIES : SHEET_CATEGORIES,
+  );
   protected readonly recentStatuses = RECENT;
   protected readonly statusName = leadStatusName;
   protected readonly now = new Date();
@@ -178,11 +198,11 @@ export class TodayPage {
     });
   }
 
-  protected count(status: LeadStatusId): string {
+  protected count(status: LeadFilter): string {
     const s = this.summary();
     // Sin conteo por un error, una raya: un hueco parecería que la pantalla no terminó de pintar.
     if (!s) return this.failed() ? '—' : '';
-    return String(s.counts[status]);
+    return String(status === FOLLOW_UP ? s.followUps : s.counts[status]);
   }
 
   /** La primera carga puede mostrar la animación; las demás se hacen sin interrumpir. */
