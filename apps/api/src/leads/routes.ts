@@ -1,6 +1,7 @@
-// /api/leads/*: lista, conteos, detalle, marca de abierto, número del ícono y cambios de estado.
+// /api/leads/*: lista, conteos, detalle, marca de abierto, número del ícono, cambios de
+// estado, WhatsApp y teléfono.
 // Todas exigen sesión (requireSession en src/index.ts); ninguna está en PUBLIC_ROUTES. Marcar como
-// abierto funciona también en modo hoja (SHEET_MODE_WRITES); cambiar de estado, solo en modo app.
+// abierto funciona también en modo hoja (SHEET_MODE_WRITES); lo demás que escribe, solo en modo app.
 
 import {
   isLeadStatus,
@@ -20,6 +21,7 @@ import {
 import { Hono, type Context } from 'hono';
 import type { AppEnv } from '../auth/context';
 import { applyAction, parseAction, parseUndo, undoAction, type ChangeResult } from './actions';
+import { correctPhone, parsePhoneChange, parseWhatsapp, whatsappOpened } from './contact';
 import { LIST_COLUMNS, listItem, readDetail, type ListRow } from './detail';
 import { searchClause } from './search';
 import { unreadCountSql } from './unread';
@@ -203,6 +205,34 @@ leadRoutes.post('/:id/actions', async (c) => {
     id,
     await applyAction(c.env.DB, id, c.get('user').id, change, now.toISOString()),
   );
+});
+
+// Abrió WhatsApp desde la app. No lleva versión: nunca es un conflicto (contact.ts).
+leadRoutes.post('/:id/whatsapp', async (c) => {
+  const id = c.req.param('id');
+  if (!LEAD_ID.test(id)) return fail(c, 'not_found', 404);
+  const opened = parseWhatsapp(await c.req.json().catch(() => null));
+  if (!opened) return fail(c, 'invalid_request', 400);
+  return changeResponse(
+    c,
+    id,
+    await whatsappOpened(c.env.DB, id, c.get('user').id, opened, new Date().toISOString()),
+  );
+});
+
+leadRoutes.put('/:id/phone', async (c) => {
+  const id = c.req.param('id');
+  if (!LEAD_ID.test(id)) return fail(c, 'not_found', 404);
+  const change = parsePhoneChange(await c.req.json().catch(() => null));
+  if (!change) return fail(c, 'invalid_request', 400);
+  const result = await correctPhone(
+    c.env.DB,
+    id,
+    c.get('user').id,
+    change,
+    new Date().toISOString(),
+  );
+  return result === 'invalid_phone' ? fail(c, result, 422) : changeResponse(c, id, result);
 });
 
 // Deshacer agrega un evento; nunca borra historial.

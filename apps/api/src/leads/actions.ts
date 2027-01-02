@@ -29,9 +29,14 @@ export type ChangeResult =
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-const isUuid = (value: unknown): value is string => typeof value === 'string' && UUID.test(value);
+export const isUuid = (value: unknown): value is string =>
+  typeof value === 'string' && UUID.test(value);
 
-function record(value: unknown): Record<string, unknown> | null {
+/** La versión que vio quien edita. */
+export const isVersion = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 1;
+
+export function record(value: unknown): Record<string, unknown> | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
@@ -43,7 +48,7 @@ export function parseAction(value: unknown, now: Date): LeadActionRequest | null
   if (!body) return null;
   const { requestId, version, action, reservedOn, lostReason } = body;
   if (!isUuid(requestId) || !isLeadAction(action)) return null;
-  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) return null;
+  if (!isVersion(version)) return null;
   const change: LeadActionRequest = { requestId, version, action };
 
   if (action === 'reserved') {
@@ -70,7 +75,7 @@ export function parseUndo(value: unknown): LeadUndoRequest | null {
     : null;
 }
 
-interface EventRow {
+export interface EventRow {
   lead_id: string;
   user_id: string | null;
   type: string;
@@ -100,7 +105,7 @@ function eventData(event: EventRow): Record<string, unknown> {
  * Qué pasó con una petición que ya dejó su evento: la misma se da por hecha; un id reusado para
  * otra cosa no es válido. null si no hay evento.
  */
-async function repeated(
+export async function repeated(
   db: D1Database,
   requestId: string,
   same: (event: EventRow, data: Record<string, unknown>) => boolean,

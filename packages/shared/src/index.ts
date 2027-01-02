@@ -5,7 +5,9 @@ export type {
   LeadActionRequest,
   LeadChangeResponse,
   LeadConflictResponse,
+  LeadPhoneRequest,
   LeadUndoRequest,
+  LeadWhatsappRequest,
   LostReason,
 } from './lead-actions';
 export {
@@ -73,3 +75,22 @@ export type {
   PushSubscriptionRequest,
   UnreadCountResponse,
 } from './push';
+export type {
+  MessageTemplate,
+  TemplateConflictResponse,
+  TemplateErrorCode,
+  TemplateId,
+  TemplatesResponse,
+  TemplateUpdateRequest,
+  TemplateUpdateResponse,
+  TemplateVariable,
+} from './templates';
+export {
+  isTemplateId,
+  TEMPLATE_FOR_STATUS,
+  TEMPLATE_IDS,
+  TEMPLATE_MAX_BODY,
+  TEMPLATE_MAX_NAME,
+  TEMPLATE_VARIABLES,
+  unknownVariables,
+} from './templates';

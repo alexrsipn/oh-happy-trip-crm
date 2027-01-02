@@ -64,11 +64,16 @@ export interface LeadEventView {
   /** Quién lo hizo; null si fue el sistema (formulario, importación). */
   userName: string | null;
   createdAt: string;
+  /** Solo si abrió WhatsApp: el nombre que tenía la plantilla y si se editó ese envío. */
+  whatsapp?: { template: string; edited: boolean };
 }
 
 /** `GET /api/leads/:id`. */
 export interface LeadDetail extends LeadListItem {
+  /** Como llegó, o como se corrigió. */
   phone: string | null;
+  /** Con lada de país, para el enlace de WhatsApp; null si el que llegó no es válido. */
+  phoneE164: string | null;
   email: string | null;
   budget: string | null;
   channel: string | null;
@@ -87,9 +92,10 @@ export interface LeadDetail extends LeadListItem {
 
 /**
  * `conflict`: otra persona cambió al cliente antes. `not_allowed`: la acción no existe desde el
- * estado en que está.
+ * estado en que está. `invalid_phone`: no es un teléfono al que se pueda escribir.
  */
-export type LeadErrorCode = 'invalid_request' | 'not_found' | 'conflict' | 'not_allowed';
+export type LeadErrorCode =
+  'invalid_request' | 'not_found' | 'conflict' | 'not_allowed' | 'invalid_phone';
 
 /** Página de la lista: 50 por omisión y nunca más de 200. */
 export const LEADS_PAGE_SIZE = 50;

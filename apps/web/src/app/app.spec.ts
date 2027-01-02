@@ -339,6 +339,7 @@ describe('rutas', () => {
     http.expectOne('/api/leads/tally_prueba').flush({
       ...LEAD,
       phone: '55 5555 0101',
+      phoneE164: '+525555550101',
       email: null,
       budget: 'De 5,000 a 7,000 USD',
       channel: 'TikTok',
@@ -378,6 +379,7 @@ describe('rutas', () => {
     http.expectOne('/api/leads/tally_otra').flush({
       ...other,
       phone: null,
+      phoneE164: null,
       email: null,
       budget: null,
       channel: null,
@@ -448,6 +450,7 @@ describe('rutas', () => {
     const UNREAD = { ...LEAD, unread: true };
     const DETAIL = {
       phone: null,
+      phoneE164: null,
       email: null,
       budget: null,
       channel: null,

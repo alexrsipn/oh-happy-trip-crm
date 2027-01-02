@@ -47,6 +47,7 @@ function lead(status: LeadStatusId, more: Partial<LeadDetail> = {}): LeadDetail 
     createdAt: '2026-12-28T15:00:00.000Z',
     unread: false,
     phone: '55 5555 0101',
+    phoneE164: '+525555550101',
     email: null,
     budget: null,
     channel: null,

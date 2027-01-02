@@ -231,6 +231,8 @@ Falta revisar las pantallas en staging con el iPhone.
 - [ ] El historial guarda la plantilla y si se editó, no el texto.
 - [ ] Teléfono inválido: permite corregirlo ahí mismo.
 
+Va en dos PR por la migración, igual que la tarea 4: primero la base y la API; después las pantallas, en una rama que sale de `main`.
+
 **Aceptación:** en un iPhone real abre el chat correcto con acentos, saltos de línea y emojis, y al volver la app sigue en el mismo cliente con el cambio guardado.
 
 ### 6. Edición y próximo contacto
