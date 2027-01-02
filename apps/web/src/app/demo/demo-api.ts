@@ -64,7 +64,14 @@ export function demoLeads(count = DEMO_LEAD_COUNT): FakeLead[] {
 }
 
 /** Un lead inventado que sí cambia: cada pestaña tiene los suyos y se pierden al recargar. */
-interface DemoLead extends Omit<FakeLead, 'events' | 'phoneE164'> {
+interface DemoLead extends Omit<
+  FakeLead,
+  'events' | 'phoneE164' | 'destination' | 'partySize' | 'budget' | 'channel'
+> {
+  destination: string | null;
+  partySize: number | null;
+  budget: string | null;
+  channel: string | null;
   phoneE164: string | null;
   reservedOn: string | null;
   nextContactOn: string | null;
@@ -105,7 +112,7 @@ function listItem(lead: DemoLead, unread: ReadonlySet<string> = new Set()): Lead
   };
 }
 
-function detail(lead: DemoLead, unread: ReadonlySet<string>): LeadDetail {
+function detail(lead: DemoLead, unread: ReadonlySet<string>, all: readonly DemoLead[]): LeadDetail {
   return {
     ...listItem(lead, unread),
     phone: lead.phone,
@@ -120,8 +127,15 @@ function detail(lead: DemoLead, unread: ReadonlySet<string>): LeadDetail {
     version: lead.version,
     missingFields: lead.missingFields,
     answers: lead.answers.map(({ label, value }) => ({ label, value })),
+    samePhone: samePhone(all, lead.phoneE164)
+      .filter((other) => other !== lead)
+      .map((other) => listItem(other, unread)),
     events: lead.events,
   };
+}
+
+function samePhone(all: readonly DemoLead[], phoneE164: string | null): DemoLead[] {
+  return phoneE164 ? all.filter((l) => l.phoneE164 === phoneE164) : [];
 }
 
 /**
@@ -270,7 +284,7 @@ function addEvent(lead: DemoLead, id: string, type: string, fromStatus: LeadStat
 
 /** Igual que la API (apps/api/src/leads/search.ts): cada palabra en nombre, destino o teléfono. */
 function matches(lead: DemoLead, words: string[]): boolean {
-  const text = normalizeSearch(`${lead.name} ${lead.destination}`);
+  const text = normalizeSearch(`${lead.name} ${lead.destination ?? ''}`);
   const phone = `${lead.phoneE164 ?? ''} ${lead.phone}`.replace(/\D/g, '');
   return words.every((word) => {
     const digits = word.replace(/\D/g, '');
@@ -331,8 +345,8 @@ function reply<T>(body: T, status = 200): Observable<HttpEvent<T>> {
   return of(new HttpResponse({ status, body })).pipe(delay(DEMO_LATENCY_MS));
 }
 
-function fail(url: string, status: number, error: string): Observable<never> {
-  return throwError(() => new HttpErrorResponse({ url, status, error: { error } })).pipe(
+function fail(url: string, status: number, error: string, more: object = {}): Observable<never> {
+  return throwError(() => new HttpErrorResponse({ url, status, error: { error, ...more } })).pipe(
     delay(DEMO_LATENCY_MS),
   );
 }
@@ -411,6 +425,11 @@ export function demoApi(source: FakeLead[] = demoLeads()): HttpInterceptorFn {
     .filter((l) => l.status === 'cotizacion_enviada' || l.status === 'contactado')
     .slice(1, 5)
     .forEach((l, i) => (l.nextContactOn = addDays(today, [-9, -3, 0, 4][i] ?? 0)));
+  // Dos viajes de la misma persona, para ver los otros registros.
+  const [first, second] = leads.filter((l) => l.status === 'por_cotizar');
+  if (first && second) {
+    Object.assign(second, { phone: first.phone, phoneE164: first.phoneE164, name: first.name });
+  }
   let templates = demoTemplates();
   const byId = new Map(leads.map((lead) => [lead.id, lead]));
   const unread = new Set(
@@ -440,10 +459,57 @@ export function demoApi(source: FakeLead[] = demoLeads()): HttpInterceptorFn {
         .slice(0, 5);
       return reply(summary(leads.filter((lead) => matches(lead, words))));
     }
+    if (req.method === 'POST' && path === '/leads') {
+      const { requestId, lead: given, allowDuplicate } = bodyOf(req);
+      if (typeof requestId !== 'string' || typeof given !== 'object' || !given) {
+        return fail(req.url, 400, 'invalid_request');
+      }
+      const id = `manual_${requestId}`;
+      const known = byId.get(id);
+      if (known) return reply({ lead: detail(known, unread, leads) });
+      const now = new Date().toISOString();
+      const added: DemoLead = {
+        id,
+        name: '',
+        phone: '',
+        phoneE164: null,
+        email: null,
+        destination: null,
+        startDate: null,
+        endDate: null,
+        partySize: null,
+        budget: null,
+        channel: null,
+        priority: null,
+        status: 'nuevo',
+        notes: '',
+        lostReason: null,
+        reservedOn: null,
+        nextContactOn: null,
+        createdAt: now,
+        version: 0,
+        missingFields: [],
+        answers: [],
+        events: [],
+      };
+      const error = editLead(added, { requestId, changes: given });
+      if (error) return fail(req.url, error === 'invalid_phone' ? 422 : 400, error);
+      const matches = samePhone(leads, added.phoneE164);
+      if (matches.length && allowDuplicate !== true) {
+        return fail(req.url, 409, 'duplicate_phone', {
+          matches: matches.slice(0, 5).map((l) => listItem(l, unread)),
+        });
+      }
+      added.events = [];
+      addEvent(added, requestId, 'created', null);
+      leads.unshift(added);
+      byId.set(id, added);
+      return reply({ lead: detail(added, unread, leads) }, 201);
+    }
     const one = /^\/leads\/([^/]+)$/.exec(path);
     if (req.method === 'GET' && one) {
       const found = byId.get(decodeURIComponent(one[1] ?? ''));
-      return found ? reply(detail(found, unread)) : fail(req.url, 404, 'not_found');
+      return found ? reply(detail(found, unread, leads)) : fail(req.url, 404, 'not_found');
     }
     if (req.method === 'PATCH' && one) {
       const found = byId.get(decodeURIComponent(one[1] ?? ''));
@@ -451,7 +517,7 @@ export function demoApi(source: FakeLead[] = demoLeads()): HttpInterceptorFn {
       const error = editLead(found, bodyOf(req));
       return error
         ? fail(req.url, error === 'invalid_phone' ? 422 : 400, error)
-        : reply({ lead: detail(found, unread) });
+        : reply({ lead: detail(found, unread, leads) });
     }
     const change = /^\/leads\/([^/]+)\/(actions|undo)$/.exec(path);
     if (req.method === 'POST' && change) {
@@ -459,7 +525,7 @@ export function demoApi(source: FakeLead[] = demoLeads()): HttpInterceptorFn {
       if (!found) return fail(req.url, 404, 'not_found');
       const apply = change[2] === 'undo' ? undoChange : changeLead;
       return apply(found, bodyOf(req), undoable)
-        ? reply({ lead: detail(found, unread) })
+        ? reply({ lead: detail(found, unread, leads) })
         : fail(req.url, 422, 'not_allowed');
     }
     const contact = /^\/leads\/([^/]+)\/(whatsapp|phone)$/.exec(path);
@@ -472,7 +538,7 @@ export function demoApi(source: FakeLead[] = demoLeads()): HttpInterceptorFn {
           : openChat(found, bodyOf(req), templates, undoable);
       return error
         ? fail(req.url, error === 'invalid_phone' ? 422 : 400, error)
-        : reply({ lead: detail(found, unread) });
+        : reply({ lead: detail(found, unread, leads) });
     }
     if (req.method === 'GET' && path === '/templates') return reply({ templates });
     const template = /^\/templates\/([^/]+)$/.exec(path);
