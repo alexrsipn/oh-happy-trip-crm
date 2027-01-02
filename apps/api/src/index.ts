@@ -15,6 +15,7 @@ import { pushRoutes } from './push/routes';
 import { leadRoutes } from './leads/routes';
 import { requireAppMode } from './mode/work-mode';
 import { workModeRoutes } from './mode/routes';
+import { templateRoutes } from './templates/routes';
 import { tallyWebhook } from './webhooks/tally';
 
 // Una línea por isolate nuevo, al arrancar (fase 2, tarea 3a). El primer console.log de cada
@@ -57,6 +58,9 @@ app.route('/auth', authRoutes);
 app.route('/leads', leadRoutes);
 
 app.route('/work-mode', workModeRoutes);
+
+// Plantillas de WhatsApp.
+app.route('/templates', templateRoutes);
 
 // Avisos de cliente nuevo: llave pública y suscripción del dispositivo.
 app.route('/push', pushRoutes);

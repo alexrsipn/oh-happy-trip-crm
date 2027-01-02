@@ -70,6 +70,9 @@ interface EventRow {
   to_status: string | null;
   created_at: string;
   user_name: string | null;
+  /** Nombre de la plantilla y si se editó, en los eventos que abrieron WhatsApp. */
+  template: string | null;
+  edited: number | null;
 }
 
 function parseArray(json: string): unknown[] {
@@ -118,7 +121,9 @@ export async function readDetail(
       .bind(userId, id),
     db
       .prepare(
-        `SELECT e.id, e.type, e.from_status, e.to_status, e.created_at, u.name AS user_name
+        `SELECT e.id, e.type, e.from_status, e.to_status, e.created_at, u.name AS user_name,
+              json_extract(e.data, '$.whatsapp.name') AS template,
+              json_extract(e.data, '$.whatsapp.edited') AS edited
          FROM lead_events e LEFT JOIN users u ON u.id = e.user_id
         WHERE e.lead_id = ?
         ORDER BY e.created_at DESC, e.rowid DESC
@@ -133,6 +138,7 @@ export async function readDetail(
   return {
     ...listItem(row),
     phone: row.phone_raw ?? row.phone_e164,
+    phoneE164: row.phone_e164,
     email: row.email,
     budget: row.budget_raw,
     channel: row.channel,
@@ -152,6 +158,9 @@ export async function readDetail(
       toStatus: e.to_status === null ? null : status(e.to_status),
       userName: e.user_name,
       createdAt: e.created_at,
+      ...(e.template === null
+        ? {}
+        : { whatsapp: { template: e.template, edited: e.edited === 1 } }),
     })),
   };
 }

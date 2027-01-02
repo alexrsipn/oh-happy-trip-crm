@@ -76,7 +76,7 @@ El color pinta el renglón completo y siempre va acompañado del nombre del esta
 
 | Estado | Acción principal | Dentro de "Más" |
 | --- | --- | --- |
-| Nuevo | WhatsApp, y Ya confirmó como segunda | En espera, Perdido |
+| Nuevo | WhatsApp en primer lugar y más ancho; Ya confirmó después | En espera, Perdido |
 | Contactado | Ya confirmó | En espera, Perdido |
 | Por cotizar | Ya coticé | En espera, Perdido |
 | Cotización enviada | Ya reservó | En espera, Perdido |
@@ -84,6 +84,7 @@ El color pinta el renglón completo y siempre va acompañado del nombre del esta
 | En espera | Ya abrió | Perdido |
 | Perdido | Reabrir | Sin opciones adicionales |
 
+- **WhatsApp** (fase 2, tarea 5) va en la barra en todos los estados, también en Reservado y Perdido. Salvo en Nuevo, va después de la acción principal.
 - **Canceló** (fase 2, tarea 4) pasa de Reservado a Perdido, con el motivo "Canceló el viaje" ya elegido. En la fase 2, Reservado solo tiene esa opción; las demás de su renglón llegan en las fases 3 y 4.
 - **Perdido** pide un motivo opcional: No respondió, Presupuesto, Eligió otra agencia, Canceló el viaje u Otro.
 - **Reabrir** regresa al estado que tenía antes de Perdido. Un cliente que llegó de la hoja ya como Perdido regresa a Nuevo.
@@ -108,6 +109,22 @@ Desde la fase 3, al reservar se piden solo fecha, producto, monto y fechas de vi
 ### WhatsApp
 
 Se elige una plantilla y "Editar" convierte la vista previa en un campo de texto. El cambio vale solo para ese envío. El historial guarda el nombre de la plantilla y si se editó, no el texto completo.
+
+- Hay cuatro plantillas fijas. Andy y Alex cambian su nombre y su texto desde la cuenta, solo en modo app; no se agregan ni se borran. En cada estado se propone una y se puede elegir cualquiera:
+
+| Plantilla | Se propone en |
+| --- | --- |
+| Confirmar datos | Nuevo, Contactado, Por cotizar |
+| Dar seguimiento | Cotización enviada, Perdido |
+| Antes del viaje | Reservado |
+| Ya abrieron las fechas | En espera |
+
+- El texto lleva datos del cliente entre llaves, como {nombre}. Una plantilla con una llave que no es un dato conocido no se guarda.
+- Un dato que falta se escribe "por confirmar" y se resalta en la vista previa. Si falta el nombre, el saludo queda sin él: "Hola."
+- La app sabe que se abrió WhatsApp, no que el mensaje se envió: el historial dice "Abrió WhatsApp".
+- Desde Nuevo, abrirlo pasa al cliente a Contactado y ofrece Deshacer. Los 7 s empiezan al volver a la app. En los demás estados solo queda en el historial.
+- Sin red, WhatsApp se abre de todos modos y el registro se reintenta al volver, sin repetirse.
+- **Teléfono inválido:** en lugar del mensaje, la hoja pide corregirlo. El corregido reemplaza al que se ve; el que llegó sigue en Respuestas. El historial dice que se corrigió, sin mostrar números.
 
 ## En espera (fase 2, tarea 8)
 

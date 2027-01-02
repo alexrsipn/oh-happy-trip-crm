@@ -2,6 +2,7 @@
 // la API decide con ella qué se permite, así que no pueden contradecirse.
 
 import type { LeadDetail, LeadStatusId } from './leads';
+import type { TemplateId } from './templates';
 
 interface ActionRule {
   from: readonly LeadStatusId[];
@@ -10,7 +11,7 @@ interface ActionRule {
 }
 
 /**
- * De Nuevo a Contactado no hay acción: pasa solo al abrir WhatsApp (fase 2, tarea 5).
+ * De Nuevo a Contactado no hay acción: pasa solo al abrir WhatsApp (`POST /:id/whatsapp`).
  * «Comisión lista», «Ya liquidó» y «Calendario» llegan en las fases 3 y 4.
  */
 export const LEAD_ACTIONS = {
@@ -91,7 +92,26 @@ export interface LeadUndoRequest {
   eventId: string;
 }
 
-/** Respuesta 200 de las dos: el cliente como quedó. */
+/**
+ * Cuerpo de `POST /api/leads/:id/whatsapp`: se abrió WhatsApp. Desde Nuevo pasa a Contactado y se
+ * deshace con el mismo `requestId`; en los demás estados solo queda en el historial. Sin versión:
+ * abrirlo nunca es un conflicto.
+ */
+export interface LeadWhatsappRequest {
+  requestId: string;
+  template: TemplateId;
+  /** Si Andy cambió el texto en ese envío. El texto no se guarda. */
+  edited: boolean;
+}
+
+/** Cuerpo de `PUT /api/leads/:id/phone`. */
+export interface LeadPhoneRequest {
+  requestId: string;
+  version: number;
+  phone: string;
+}
+
+/** Respuesta 200 de todas: el cliente como quedó. */
 export interface LeadChangeResponse {
   lead: LeadDetail;
 }

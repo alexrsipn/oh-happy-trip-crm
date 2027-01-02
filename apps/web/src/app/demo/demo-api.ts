@@ -94,6 +94,7 @@ function detail(lead: DemoLead, index: number, unread: ReadonlySet<string>): Lea
   return {
     ...listItem(lead, unread),
     phone: lead.phone,
+    phoneE164: lead.phoneE164,
     email: lead.email,
     budget: lead.budget,
     channel: lead.channel,

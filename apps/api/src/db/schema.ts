@@ -1,5 +1,5 @@
-// Esquema de Drizzle para migrations/0001_fase1.sql, 0002_fase2_modo.sql, 0003_fase2_avisos.sql y
-// 0004_fase2_estados.sql.
+// Esquema de Drizzle para migrations/0001_fase1.sql, 0002_fase2_modo.sql, 0003_fase2_avisos.sql,
+// 0004_fase2_estados.sql y 0005_fase2_plantillas.sql.
 //
 // La migración SQL es la fuente de verdad: este archivo la describe para tener consultas
 // tipadas, pero no crea ni altera tablas. test/schema.test.ts comprueba que ambos coinciden.
@@ -8,7 +8,7 @@
 //
 // Instantes (ISO 8601 UTC) y fechas de viaje (YYYY-MM-DD) se guardan como texto, sin Date.
 
-import { LEAD_FIELDS, WORK_MODES } from '@oht/shared';
+import { LEAD_FIELDS, WORK_MODES, type TemplateId } from '@oht/shared';
 import { sql } from 'drizzle-orm';
 import {
   customType,
@@ -328,3 +328,16 @@ export const pushDeliveries = sqliteTable(
     index('push_deliveries_lead').on(t.leadId),
   ],
 );
+
+// ---------- Plantillas de WhatsApp (migración 0005) ----------
+
+/** Cuatro filas fijas, con los textos que Andy edita desde su cuenta. */
+export const messageTemplates = sqliteTable('message_templates', {
+  id: text('id').$type<TemplateId>().primaryKey(),
+  name: text('name').notNull(),
+  body: text('body').notNull(),
+  sort: integer('sort').notNull(),
+  version: integer('version').notNull().default(1),
+  updatedAt: text('updated_at').notNull(),
+  updatedBy: text('updated_by').references(() => users.id, { onDelete: 'set null' }),
+});
