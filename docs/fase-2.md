@@ -87,7 +87,7 @@ Una rama y una sesión limpia por tarea. `opusplan` planea con Opus y construye 
 | 4 | Estados, historial y Deshacer | Opus 5.6 | Alto | B | En revisión |
 | 5 | WhatsApp con plantillas | opusplan | Medio | B | En revisión |
 | 6 | Edición y próximo contacto | opusplan | Medio | B | En revisión |
-| 7 | Alta rápida y duplicados | opusplan | Medio | B | Pendiente |
+| 7 | Alta rápida y duplicados | opusplan | Medio | B | En revisión |
 | 8 | Filtros y en espera | opusplan | Medio | B | Pendiente |
 | 9 | Campos propios | Opus 5.6 | Alto | B | Pendiente |
 | 10 | Diseño y seguridad | Opus 5.6 | Muy alto (`xhigh`) | B | Pendiente |
@@ -250,9 +250,11 @@ Va en un solo PR, porque no lleva migración. Falta la aceptación en el iPhone:
 
 ### 7. Alta rápida y duplicados
 
-- [ ] “+” abre Cliente con nombre y teléfono; lo demás en “Agregar más detalles”. No se muestran Reservación ni Tarea.
-- [ ] Si el teléfono ya existe, avisa antes de guardar y ofrece abrir al cliente. Permite continuar: un cliente puede tener otro viaje.
-- [ ] El detalle indica si hay otros registros con el mismo teléfono. No se fusionan.
+- [x] “+” abre Cliente con nombre y teléfono; lo demás en “Agregar más detalles”. No se muestran Reservación ni Tarea.
+- [x] Si el teléfono ya existe, avisa antes de guardar y ofrece abrir al cliente. Permite continuar: un cliente puede tener otro viaje.
+- [x] El detalle indica si hay otros registros con el mismo teléfono. No se fusionan.
+
+Falta medir los 20 segundos en el iPhone de Andy. Hasta entonces la tarea sigue en revisión.
 
 **Aceptación:** Andy da de alta a alguien en menos de 20 segundos. Dos toques en Guardar o un reintento con mala señal crean un solo cliente. `55…`, `+52 55…` y `521 55…` se reconocen como el mismo teléfono.
 

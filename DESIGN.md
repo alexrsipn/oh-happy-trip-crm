@@ -487,7 +487,8 @@ Círculo con las iniciales en blanco, 700, sobre el tono oscuro del estado: 42 p
 ### Navigation
 - **Barra inferior:** blanca, con una línea superior `line`, cinco columnas iguales y 52 px por elemento. Solo íconos de 28 px, sin texto, cada uno con `aria-label`.
 - **Activo:** ícono `blue-deep` con relleno `status-por-cotizar` y un punto `blue` de 6 px debajo. Inactivo en `nav-idle`.
-- **"+":** ícono de 36 px en `blue`, al centro.
+- **"+":** ícono de 36 px en `blue`, al centro. En la fase 2 son cuatro columnas: Hoy, Clientes, "+" y la cuenta; en la barra lateral va debajo de Clientes.
+- **Clientes con el mismo teléfono:** en la hoja y en el detalle van con el renglón de Clientes (Lead Row), en un grupo con esquinas de 20 px.
 - **Encabezado de pestaña:** franja `blue` con título Headline blanco y subtítulo de 15 px en `header-subtext`, 20 por 18 px de relleno. El botón de cuenta o el de ocultar montos va a la derecha: círculo de 48 px en blanco al 15 %.
 
 ### Tabs (detalle)
